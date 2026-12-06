@@ -906,7 +906,7 @@ body.quiz-mode {
 .quiz-mode main {
   flex: 1;
   min-height: 0;
-  padding: 14px 24px 20px;
+  padding: 10px 24px 8px;
   overflow: hidden;
 }
 .quiz-mode #message, .quiz-mode .error-panel {
@@ -927,7 +927,7 @@ body.quiz-mode {
   margin: 0 auto;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: 6px;
 }
 .quiz-top {
   display: flex;
@@ -1158,7 +1158,7 @@ mark.target {
 }
 
 .answer-status {
-  margin: 6px 0 0;
+  margin: 0 0 6px;
   font-size: 12.5px;
   color: var(--muted);
   display: flex;
@@ -1513,11 +1513,14 @@ mark.target {
     height: var(--quiz-height, 100dvh);
   }
   .quiz-mode .app-header { display: none; }
-  .quiz-mode main, .quiz-mode.keyboard-open main {
-    padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+  .quiz-mode main {
+    padding: 6px 10px max(4px, env(safe-area-inset-bottom));
+  }
+  .quiz-mode.keyboard-open main {
+    padding: 6px 10px 4px;
   }
   .quiz-mode .error-panel { top: calc(var(--quiz-top, 0px) + 48px); }
-  .quiz-mode .quiz-layout { gap: 6px; }
+  .quiz-mode .quiz-layout { gap: 5px; }
   .quiz-mode .quiz-question { padding: 10px 13px; }
   .quiz-mode .quiz-translation { font-size: 13.5px; line-height: 1.45; }
   .quiz-mode .sentence { font-size: 19.5px; line-height: 1.95; margin: 4px 0; }
@@ -1526,7 +1529,7 @@ mark.target {
   .quiz-mode .input-box .answer-input { font-size: 17px !important; height: 42px; min-height: 42px; padding: 6px 10px; }
   .quiz-mode .hint-prefix { font-size: 17px; min-width: 34px; padding: 0 9px; }
   .quiz-mode .answer-action .button { height: 44px; padding: 0 13px; font-size: 14px; }
-  .quiz-mode .answer-status { font-size: 11.5px; margin-top: 4px; }
+  .quiz-mode .answer-status { font-size: 11.5px; margin: 0 0 4px; }
   .quiz-mode .typo-tokens { font-size: 13.5px; padding: 1px 6px; }
   .quiz-mode .typo-reason { font-size: 11.5px; }
   .quiz-mode .result-block .answer { font-size: 20px; }
@@ -2735,7 +2738,7 @@ function topFeedbackHtml(feedback){
   const xp=feedback.xp?'+'+feedback.xp+' XP':'重練完成';
   return `<span class="top-result ${win?'win':''}" role="status"><span>${title}</span><span class="top-xp">${xp}</span>${feedback.mastered?'<span class="top-mastered">⭐ 已熟記</span>':''}</span>`;
 }
-function feedbackTop(feedback){return `<div class="feedback-head"><div class="feedback-title ${state.praise?'win':''}"><strong>${state.praise?'✓ '+esc(state.praise.title):feedback.correct?'✓ 答對了':'這題先記起來'}</strong><span class="${state.praise&&feedback.xp?'xp-pop':''}">${feedback.xp?'+'+feedback.xp+' XP':'重練完成'}</span></div>${feedback.mastered?`<p class="mastered-badge">⭐ 這個字升級為已熟記</p>`:''}${state.praise?.next?`<p class="learned-note">${esc(state.praise.next)}</p>`:feedback.first&&feedback.nextReview>Date.now()?`<p class="learned-note">下次複習：${when(feedback.nextReview)}</p>`:''}</div>`;}
+function feedbackTop(feedback){return `<div class="feedback-head"><div class="feedback-title ${state.praise?'win':''}"><strong>${state.praise?'✓ '+esc(state.praise.title):feedback.correct?'✓ 答對了':'這題先記起來'}</strong><span class="${state.praise&&feedback.xp?'xp-pop':''}">${feedback.xp?'+'+feedback.xp+' XP':'重練完成'}</span></div>${feedback.mastered?`<p class="mastered-badge">⭐ 這個字升級為已熟記</p>`:''}</div>`;}
 function aiFormatText(text){return esc(text).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');}
 function aiDrawerHtml(q){
   if(!state.ai.open||!q)return '';
@@ -2761,21 +2764,20 @@ function quizView(){
   const feedback=state.feedback,reading=q.mode==='reading',listening=q.mode==='listening',hints=state.draft.hints||0;
   const done=Learning.completedWords(session);
   const firstKana=hints>=1&&!feedback?Array.from(q.reading||'')[0]||'':'';
-  const nextNote=feedback?(state.praise?.next||(feedback.first&&feedback.nextReview>Date.now()?`下次複習：${when(feedback.nextReview)}`:'')):'';
   return `<div class="quiz-layout">
     <div class="quiz-top"><button class="text-link" data-action="home">← 暫停</button>${feedback?topFeedbackHtml(feedback):`<span class="tag ${q.overdue&&!q.round?'amber':''}">${q.round?'重練':q.overdue?'重新複習':q.wasNew?'新單字':'複習'} · ${esc(labels[q.mode])}</span>`}<span class="quiz-count">${!feedback&&session.combo>=2?`<span class="combo ${comboMilestone(session.combo)?'milestone':''}" aria-label="連續答對 ${session.combo} 題">🔥 ${session.combo} 連對</span>`:''}${done} / ${session.total}</span></div>
     ${progress(done/session.total*100)}
     <section class="quiz-question ${feedback?'is-feedback':''}" aria-live="polite">
       <p class="quiz-translation">${reading?'請輸入這個單字的假名。':listening?esc('聽完整句子，填入：'+q.meaning):zhHtml(q.translation)}</p>
-      <div class="sentence">${reading?esc(q.answer):listening&&!feedback?'<span class="listening-symbol">♫</span>':sentenceHtml(q.sentence,!feedback)}</div>${listening&&!feedback?button('無法播放？改用文字練習','text-fallback','ghost small'):''}${q.assistedAudio?'<small>已切換文字練習，記為提示</small>':''}${q.hint?`<p class="word-hint"><span>提示</span>${esc(q.hint)}</p>`:''}${q.form?`<p class="word-hint"><span>變化</span>${esc(q.form)}</p>`:''}${illustrationHtml(q)}${feedback?`<div class="result-block">${nextNote?`<p class="result-next-note">${esc(nextNote)}</p>`:''}<span class="result-label">答案</span><p class="answer">${esc(feedback.answer)}<small>${esc(feedback.reading)}</small></p>${wordInfoHtml(q)}${reading||listening?`<p class="result-zh">${zhHtml(q.translation)}</p>`:''}<span class="result-label">解析</span><p class="explanation">${esc(feedback.explanation)}</p></div>${reportHtml(q)}`:''}
+      <div class="sentence">${reading?esc(q.answer):listening&&!feedback?'<span class="listening-symbol">♫</span>':sentenceHtml(q.sentence,!feedback)}</div>${listening&&!feedback?button('無法播放？改用文字練習','text-fallback','ghost small'):''}${q.assistedAudio?'<small>已切換文字練習，記為提示</small>':''}${q.hint?`<p class="word-hint"><span>提示</span>${esc(q.hint)}</p>`:''}${q.form?`<p class="word-hint"><span>變化</span>${esc(q.form)}</p>`:''}${illustrationHtml(q)}${feedback?`<div class="result-block"><span class="result-label">答案</span><p class="answer">${esc(feedback.answer)}<small>${esc(feedback.reading)}</small></p>${wordInfoHtml(q)}${reading||listening?`<p class="result-zh">${zhHtml(q.translation)}</p>`:''}<span class="result-label">解析</span><p class="explanation">${esc(feedback.explanation)}</p></div>${reportHtml(q)}`:''}
     </section>
     <form id="answer-form" class="quiz-answer ${feedback?'is-done':''}">
       <label class="sr-only" for="answer-input">${feedback?'按 Enter 進入下一題':reading?'輸入假名':'輸入日文'}</label>
+      <div id="answer-status" class="answer-status" role="status" ${state.draft.pending?'':'hidden'}>${state.draft.pending?'正在儲存…':''}</div>
       <div class="answer-row">
         <div class="input-box">${firstKana?`<span class="hint-prefix" aria-label="提示首字">${esc(firstKana)}</span>`:''}<input id="answer-input" class="answer-input ${feedback?.correct?'correct':''}" type="text" lang="ja" autocomplete="off" spellcheck="false" enterkeyhint="${feedback?'next':'done'}" placeholder="${firstKana?'接續輸入其餘字元…':'輸入答案…'}" value="${esc(feedback?'':state.draft.answer||'')}" aria-busy="${!!state.draft.pending}"></div>
         <span class="answer-action">${feedback?`${button('✨ 問 AI','ai-open','secondary','type="button"')}${button(feedback.completed?'查看成果 →':'下一題 →','next','','type="button"')}`:button(hints===0?'提示':hints===1?'再提示':'看解答',hints>=2?'reveal':'hint','secondary',`type="button" title="${hints===0?'提示 1 · 首個假名':hints===1?'提示 2 · 朗讀整句':'看解答'}" ${state.draft.pending?'disabled':''}`)}</span>
       </div>
-      <div id="answer-status" class="answer-status" role="status" ${state.draft.pending?'':'hidden'}>${state.draft.pending?'正在儲存…':''}</div>
     </form>
   </div>${aiDrawerHtml(q)}`;
 }
@@ -2992,7 +2994,7 @@ function wordRows(){
         ${w.mastered?'<span class="tag amber">⭐ 已熟記</span>':`<span class="tag ${w.status==='weak'?'amber':w.status==='learning'?'green':''}">${labels[w.status]}</span>`}
       </div>
       <p>${esc(w.meaning)}</p>
-      <small>${esc(w.level)}${w.pitch?' · '+esc(w.pitch):''}${w.progress.seen?' · 下次複習 '+when(w.progress.due):''}</small>
+      <small>${esc(w.level)}${w.pitch?' · '+esc(w.pitch):''}</small>
     </div>
     <div class="word-actions">
       <button class="icon-button" data-speak="${esc(w.id)}" aria-label="播放${esc(w.word)}的讀音">▶</button>
@@ -3192,7 +3194,7 @@ function wordInfoHtml(q){const pos=[...new Set(String(q.pos||'').split('・').ma
 function praiseFor(f){if(!f.correct||f.helped)return null;const lines=[];
   if(comboMilestone(f.combo))lines.push(`🔥 ${f.combo} 連對！`);
   if(f.round)lines.push('重練答對，記回來了！');else if(f.wasNew)lines.push('第一次見就答對！');else if(f.gapDays>=2)lines.push(`隔了 ${f.gapDays} 天還記得！`);else lines.push(PRAISE[Math.floor(Math.random()*PRAISE.length)]);
-  return {title:lines.join(' '),next:f.first&&f.nextReview>Date.now()?`記得很牢，下次 ${later(f.nextReview-Date.now())}再見`:''};}
+  return {title:lines.join(' ')};}
 function celebrate(f){if(!f.correct||f.helped)return;const kind=f.mastered?'mastered':comboMilestone(f.combo)?'milestone':'correct';chime(kind);buzz(kind==='correct'?18:[20,40,20]);}
 function confetti(){if(!window.requestAnimationFrame||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;const c=document.createElement('canvas');const ctx=c.getContext?.('2d');if(!ctx||!document.body)return;c.className='confetti';document.body.appendChild(c);const dpr=devicePixelRatio||1;c.width=innerWidth*dpr;c.height=innerHeight*dpr;ctx.scale(dpr,dpr);const colors=['#0E5C63','#1FB5B0','#FFB36B','#F4E1C1','#c7eb93'];const bits=Array.from({length:120},()=>({x:innerWidth/2+(Math.random()-.5)*innerWidth*.4,y:innerHeight*.35,vx:(Math.random()-.5)*9,vy:-Math.random()*11-3,r:Math.random()*Math.PI,s:5+Math.random()*6,c:colors[Math.floor(Math.random()*colors.length)]}));const start=performance.now();(function frame(t){const k=(t-start)/1800;ctx.clearRect(0,0,innerWidth,innerHeight);bits.forEach(b=>{b.vy+=.32;b.x+=b.vx;b.y+=b.vy;b.r+=.15;ctx.save();ctx.globalAlpha=Math.max(0,1-k);ctx.translate(b.x,b.y);ctx.rotate(b.r);ctx.fillStyle=b.c;ctx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);ctx.restore();});if(k<1)requestAnimationFrame(frame);else c.remove();})(start);}
 function speak(text,slow=false){if(!('speechSynthesis'in window)){notify('此瀏覽器不支援語音播放，請改用回想或讀音模式。');return false;}speechUnlocked=true;const busy=speechSynthesis.speaking||speechSynthesis.pending;if(busy)speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=slow?.75:.9;const voice=preferredVoice();if(voice)u.voice=voice;u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))notify('語音播放失敗，請確認裝置日文語音可用。');};
