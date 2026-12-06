@@ -949,7 +949,6 @@ body.quiz-mode {
   padding: 16px 20px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-top: 4px solid var(--amber-accent);
   border-radius: 18px;
   box-shadow: var(--shadow-sm);
 }
@@ -1032,18 +1031,37 @@ mark.target {
 .hint-block .muted { font-size: 12.5px; }
 
 .result-block {
-  margin-top: 8px;
-  padding: 11px 14px;
-  border-radius: 13px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
   background: #F4EFE5;
   display: grid;
-  gap: 3px;
+  gap: 2px;
 }
-.result-label {
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  font-weight: 750;
-  color: var(--green);
+.result-divider {
+  border: 0;
+  border-top: 1px solid #DFD5C3;
+  margin: 5px 0 6px;
+}
+.meta-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin-left: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-soft);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1;
+  padding: 0;
+}
+.meta-toggle:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
 }
 .result-block .answer {
   font-family: var(--font-jp);
@@ -2589,7 +2607,7 @@ const topics = {all:'全部主題',daily:'日常生活',travel:'日本旅行',fo
 const WORD_PAGE_SIZE = 60, TYPO_DELAY_MS = 1500;
 const AUDIO_BASE = 'https://lsoadcuagkqahwobfrbq.supabase.co/storage/v1/object/public/audio/';
 const AUDIO_LEVELS = new Set(['N5']);
-const state = {page:'home',data:null,session:null,feedback:null,answeredQuestion:null,busy:false,filter:'all',levelFilter:'all',wordLimit:WORD_PAGE_SIZE,search:'',retry:null,draft:{},storage:true,ai:{open:false,loading:false,messages:[],questionId:''}};
+const state = {page:'home',data:null,session:null,feedback:null,answeredQuestion:null,busy:false,filter:'all',levelFilter:'all',wordLimit:WORD_PAGE_SIZE,search:'',retry:null,draft:{},storage:true,showPostHints:false,ai:{open:false,loading:false,messages:[],questionId:''}};
 function uid() {return window.crypto?.randomUUID ? crypto.randomUUID() : 'learner_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);}
 function readLocal(key) {try{return localStorage.getItem(key);}catch(e){state.storage=false;return null;}}
 function writeLocal(key,value) {try{localStorage.setItem(key,value);}catch(e){state.storage=false;}}
@@ -2764,12 +2782,14 @@ function quizView(){
   const feedback=state.feedback,reading=q.mode==='reading',listening=q.mode==='listening',hints=state.draft.hints||0;
   const done=Learning.completedWords(session);
   const firstKana=hints>=1&&!feedback?Array.from(q.reading||'')[0]||'':'';
+  const hasMeta=!!(q.hint||q.form),showMeta=!feedback||state.showPostHints;
+  const metaToggle=feedback&&hasMeta?`<button type="button" class="meta-toggle" data-action="toggle-hints" aria-expanded="${state.showPostHints?'true':'false'}" aria-label="${state.showPostHints?'收起提示與變化':'顯示提示與變化'}">${state.showPostHints?'▴':'▾'}</button>`:'';
   return `<div class="quiz-layout">
     <div class="quiz-top"><button class="text-link" data-action="home">← 暫停</button>${feedback?topFeedbackHtml(feedback):`<span class="tag ${q.overdue&&!q.round?'amber':''}">${q.round?'重練':q.overdue?'重新複習':q.wasNew?'新單字':'複習'} · ${esc(labels[q.mode])}</span>`}<span class="quiz-count">${!feedback&&session.combo>=2?`<span class="combo ${comboMilestone(session.combo)?'milestone':''}" aria-label="連續答對 ${session.combo} 題">🔥 ${session.combo} 連對</span>`:''}${done} / ${session.total}</span></div>
     ${progress(done/session.total*100)}
     <section class="quiz-question ${feedback?'is-feedback':''}" aria-live="polite">
       <p class="quiz-translation">${reading?'請輸入這個單字的假名。':listening?esc('聽完整句子，填入：'+q.meaning):zhHtml(q.translation)}</p>
-      <div class="sentence">${reading?esc(q.answer):listening&&!feedback?'<span class="listening-symbol">♫</span>':sentenceHtml(q.sentence,!feedback)}</div>${listening&&!feedback?button('無法播放？改用文字練習','text-fallback','ghost small'):''}${q.assistedAudio?'<small>已切換文字練習，記為提示</small>':''}${q.hint?`<p class="word-hint"><span>提示</span>${esc(q.hint)}</p>`:''}${q.form?`<p class="word-hint"><span>變化</span>${esc(q.form)}</p>`:''}${illustrationHtml(q)}${feedback?`<div class="result-block"><span class="result-label">答案</span><p class="answer">${esc(feedback.answer)}<small>${esc(feedback.reading)}</small></p>${wordInfoHtml(q)}${reading||listening?`<p class="result-zh">${zhHtml(q.translation)}</p>`:''}<span class="result-label">解析</span><p class="explanation">${esc(feedback.explanation)}</p></div>${reportHtml(q)}`:''}
+      <div class="sentence">${reading?esc(q.answer):listening&&!feedback?'<span class="listening-symbol">♫</span>':sentenceHtml(q.sentence,!feedback)}${metaToggle}</div>${listening&&!feedback?button('無法播放？改用文字練習','text-fallback','ghost small'):''}${q.assistedAudio?'<small>已切換文字練習，記為提示</small>':''}${showMeta&&q.hint?`<p class="word-hint"><span>提示</span>${esc(q.hint)}</p>`:''}${showMeta&&q.form?`<p class="word-hint"><span>變化</span>${esc(q.form)}</p>`:''}${illustrationHtml(q)}${feedback?`<div class="result-block"><p class="answer">${esc(feedback.answer)}<small>${esc(feedback.reading)}</small></p>${wordInfoHtml(q)}${reading||listening?`<p class="result-zh">${zhHtml(q.translation)}</p>`:''}<hr class="result-divider"><p class="explanation">${esc(feedback.explanation)}</p></div>${reportHtml(q)}`:''}
     </section>
     <form id="answer-form" class="quiz-answer ${feedback?'is-done':''}">
       <label class="sr-only" for="answer-input">${feedback?'按 Enter 進入下一題':reading?'輸入假名':'輸入日文'}</label>
@@ -2886,8 +2906,8 @@ async function submitAnswer(resolvedValue){
   if(!state.draft.pending){state.draft.answer=value;state.draft.pending={eventId:uid(),questionId:q.id,answer:value,hints:state.draft.hints||0,revealed:abandoned,autoHint:!!state.draft.autoHint,assistedAudio:!!state.draft.assistedAudio};saveDraft();}
   const input=$('answer-input');if(input){state.keepKeyboard=true;input.setAttribute('aria-busy','true');}answerStatus('正在儲存…','correct');await submitPending();
 }
-async function submitPending(){await task(async()=>{const q=state.session.queue[state.session.index];const submittedAnswer=state.draft.pending.answer;const result=await api('answerQuestion',state.session.id,state.draft.pending);state.submittedAnswer=submittedAnswer;state.answeredQuestion=q;state.feedback=result.feedback;state.praise=praiseFor(result.feedback);state.session=result.session;state.data=result.dashboard;state.draft={};state.ai={open:false,loading:false,messages:[],questionId:q.id};saveDraft();render();speakQuestion(q);celebrate(result.feedback);if(window.innerWidth>600)document.querySelector('[data-action="next"]')?.focus();},submitPending);}
-function next(){stopSpeech();clearTimeout(state.liveHintTimer);state.actionAt=Date.now();state.feedback=null;state.praise=null;state.reporting=false;state.ai={open:false,loading:false,messages:[],questionId:''};if(state.session.completedAt){state.page='summary';}else{loadDraft();state.page='quiz';}render();if(state.page==='summary'){chime('milestone');confetti();}if(state.page==='quiz'&&state.session.queue[state.session.index]?.mode==='listening')speakQuestion(state.session.queue[state.session.index]);}
+async function submitPending(){await task(async()=>{const q=state.session.queue[state.session.index];const submittedAnswer=state.draft.pending.answer;const result=await api('answerQuestion',state.session.id,state.draft.pending);state.submittedAnswer=submittedAnswer;state.answeredQuestion=q;state.feedback=result.feedback;state.praise=praiseFor(result.feedback);state.session=result.session;state.data=result.dashboard;state.draft={};state.showPostHints=false;state.ai={open:false,loading:false,messages:[],questionId:q.id};saveDraft();render();speakQuestion(q);celebrate(result.feedback);if(window.innerWidth>600)document.querySelector('[data-action="next"]')?.focus();},submitPending);}
+function next(){stopSpeech();clearTimeout(state.liveHintTimer);state.actionAt=Date.now();state.feedback=null;state.praise=null;state.reporting=false;state.showPostHints=false;state.ai={open:false,loading:false,messages:[],questionId:''};if(state.session.completedAt){state.page='summary';}else{loadDraft();state.page='quiz';}render();if(state.page==='summary'){chime('milestone');confetti();}if(state.page==='quiz'&&state.session.queue[state.session.index]?.mode==='listening')speakQuestion(state.session.queue[state.session.index]);}
 
 function openAi(){
   const q=state.answeredQuestion;if(!q)return;
@@ -3246,6 +3266,7 @@ document.addEventListener('click',e=>{
   if((action==='reveal'||action==='hint')&&Date.now()-(state.actionAt||0)<400)return;
   if(action==='ai-open'){openAi();return;}
   if(action==='ai-close'){closeAi();return;}
+  if(action==='toggle-hints'){state.showPostHints=!state.showPostHints;render();return;}
   if(action==='words-more'){state.wordLimit+=80;$('word-results').innerHTML=wordRows();return;}
   if(action==='push-toggle'){togglePush();return;}
   if(action==='push-test'){testPush();return;}
@@ -3269,7 +3290,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('pointerdown',e=>{
   const action=e.target.closest?.('[data-action]')?.dataset.action;
-  if(state.page==='quiz'&&['hint','reveal','next'].includes(action)&&document.activeElement===$('answer-input')){state.keepKeyboard=true;e.preventDefault();}
+  if(state.page==='quiz'&&['hint','reveal','next','toggle-hints'].includes(action)&&document.activeElement===$('answer-input')){state.keepKeyboard=true;e.preventDefault();}
 });
 document.addEventListener('submit',e=>{if(e.target.id==='answer-form'){e.preventDefault();if(!state.composing){if(state.feedback)next();else submitAnswer();}}if(e.target.id==='settings-form'){e.preventDefault();saveSettings();}if(e.target.id==='ai-form'){e.preventDefault();const inp=$('ai-input');if(inp&&inp.value.trim()){const t=inp.value.trim();inp.value='';sendAiQuestion(t);}}});
 document.addEventListener('compositionstart',e=>{if(e.target.id==='answer-input'){state.composing=true;clearTimeout(state.liveHintTimer);}});
