@@ -2341,7 +2341,7 @@ function wordAudioUrl(w){
 }
 function stopClip(){
   clearTimeout(clipTimer);clipTimer=null;
-  if(clipPlayer){try{clipPlayer.onplaying=null;clipPlayer.onerror=null;clipPlayer.pause();clipPlayer.currentTime=0;}catch(e){}}
+  if(clipPlayer){try{clipPlayer.onplaying=null;clipPlayer.onerror=null;clipPlayer.pause();if(clipPlayer.readyState>0)clipPlayer.currentTime=0;}catch(e){}}
 }
 function stopSpeech(){stopClip();speak.current=null;window.speechSynthesis?.cancel();}
 function go(page){
@@ -2768,6 +2768,24 @@ if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{const el=$('setti
 let speechUnlocked=false;
 function unlockSpeech(){if(speechUnlocked||!('speechSynthesis'in window))return;speechUnlocked=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}
 for(const type of ['pointerdown','keydown','touchend'])document.addEventListener(type,unlockSpeech,{capture:true});
+const SILENT_WAV='data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+let clipUnlocked=false;
+function unlockClip(){
+  if(clipUnlocked||typeof Audio!=='function')return;
+  try{
+    clipPlayer=clipPlayer||new Audio();
+    clipPlayer.playsInline=true;
+    if(clipPlayer.src&&clipPlayer.src!==SILENT_WAV&&!clipPlayer.paused){clipUnlocked=true;return;}
+    clipPlayer.muted=true;
+    clipPlayer.src=SILENT_WAV;
+    const p=clipPlayer.play();
+    if(p&&typeof p.then==='function'){
+      p.then(()=>{clipUnlocked=true;if(clipPlayer.src===SILENT_WAV){clipPlayer.pause();clipPlayer.muted=false;}})
+       .catch(()=>{if(clipPlayer.src===SILENT_WAV)clipPlayer.muted=false;});
+    }else{clipUnlocked=true;clipPlayer.muted=false;}
+  }catch(e){}
+}
+for(const type of ['pointerdown','keydown','touchend'])document.addEventListener(type,unlockClip,{capture:true});
 let audioCtx=null;
 function soundOn(){return readLocal('sound')!=='off';}
 function unlockAudio(){if(!soundOn())return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){audioCtx=null;}}
@@ -2797,10 +2815,13 @@ function playClip(url,fallbackText,slow=false){
   const fallback=()=>{if(fellBack)return;fellBack=true;stopClip();speak(fallbackText,slow);};
   try{
     clipPlayer=clipPlayer||new Audio();
+    clipPlayer.playsInline=true;
+    clipPlayer.muted=false;
+    clipPlayer.volume=1;
     clipPlayer.preload='auto';
     clipPlayer.playbackRate=slow?.8:1;
     clipPlayer.src=url;
-    clipPlayer.onplaying=()=>{clearTimeout(clipTimer);clipTimer=null;};
+    clipPlayer.onplaying=()=>{clipUnlocked=true;clearTimeout(clipTimer);clipTimer=null;};
     clipPlayer.onerror=fallback;
     clipTimer=setTimeout(fallback,2500);
     const p=clipPlayer.play();
