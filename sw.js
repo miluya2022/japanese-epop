@@ -1,4 +1,4 @@
-const CACHE='epop-69f84d091c1149';
+const CACHE='epop-306a4b421431d7';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./install.js','./supabase.js','./icon-192.png','./icon-512.png','./logo.svg'];
 // cache:'reload' skips the browser's HTTP cache, so a new version never stores an older page.
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'}))))));
@@ -6,7 +6,39 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const key of await caches.keys())if(key.startsWith('epop-')&&key!==CACHE)await caches.delete(key);
   await self.clients.claim();
 })()));
-self.addEventListener('message',event=>{if(event.data?.type==='ACTIVATE_UPDATE')self.skipWaiting();});
+self.addEventListener('message',event=>{
+  if(event.data?.type==='ACTIVATE_UPDATE')self.skipWaiting();
+  if(event.data?.type==='SHOW_TEST_NOTIFICATION'&&self.registration?.showNotification){
+    const d=event.data;
+    event.waitUntil(self.registration.showNotification(d.title||'日日勉強日',{
+      body:d.body||'今天也花幾分鐘完成每日日文計畫吧！',
+      icon:'./icon-192.png',badge:'./icon-192.png',tag:'epop-daily-reminder',renotify:true,data:{url:'./#home'}
+    }));
+  }
+});
+self.addEventListener('push',event=>{
+  let payload={};
+  try{payload=event.data?event.data.json():{};}catch(e){payload={body:event.data?event.data.text():''};}
+  const title=payload.title||'日日勉強日';
+  const options={
+    body:payload.body||'今天的學習計畫還沒完成，回來維持你的連勝吧！',
+    icon:'./icon-192.png',
+    badge:'./icon-192.png',
+    tag:payload.tag||'epop-daily-reminder',
+    renotify:true,
+    data:{url:payload.url||'./#home'}
+  };
+  event.waitUntil(self.registration.showNotification(title,options));
+});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  const target=event.notification.data?.url||'./';
+  event.waitUntil((async()=>{
+    const list=await self.clients?.matchAll?.({type:'window',includeUncontrolled:true})||[];
+    for(const client of list){if('focus' in client)return client.focus();}
+    return self.clients?.openWindow?.(target);
+  })());
+});
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url),scope=new URL(self.registration.scope);
   if(event.request.method!=='GET'||url.origin!==scope.origin||url.pathname.includes('/api/'))return;

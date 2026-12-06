@@ -5,107 +5,1339 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/svg+xml" href="./logo.svg">
   <meta name="theme-color" content="#FFF9EF">
   <title>日日勉強日｜每天一點，真的記住</title>
   <style>
-:root{color-scheme:dark;--bg:#101510;--panel:#192119;--panel2:#202b21;--line:#344034;--ink:#f1f5eb;--muted:#b4bfad;--green:#c7eb93;--green-dark:#263719;--amber:#f2cf87;--error:#ffb3a9;--radius:22px;font-family:Inter,"Noto Sans JP","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:#0b0f0c;color:var(--ink);font-size:15px;line-height:1.6}button,input,select{font:inherit}button,a,input,select{-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:4px}button{color:inherit}a{color:var(--green)}[hidden]{display:none!important}.app-shell{max-width:900px;min-height:100dvh;margin:auto;background:var(--bg);padding-bottom:106px}.app-header{padding:25px 34px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;font-size:19px;letter-spacing:.03em}.brand b{font-weight:750}.brand small{display:block;font-size:11px;color:var(--muted);letter-spacing:.12em}.brand-icon{width:46px;height:46px;border-radius:15px;background:var(--green);color:#24321a;display:grid;place-items:center;font-size:29px;font-weight:800}.header-progress{width:155px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;font-size:12px}.header-progress small{color:var(--muted);margin-left:auto}.xp-track{height:5px;width:100%;background:var(--line);border-radius:8px;overflow:hidden}.xp-track i{display:block;height:100%;background:var(--green);transition:width .3s}main{padding:32px 34px}.eyebrow{color:var(--green);font-size:11px;letter-spacing:.14em;font-weight:700;text-transform:uppercase}.title-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}h1{font-size:30px;line-height:1.3;margin:7px 0 12px;font-weight:750;letter-spacing:-.03em}h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:0 0 9px}p{margin:0 0 13px}.muted,small{color:var(--muted)}.hero{padding:28px;background:linear-gradient(120deg,#2a3924,#1b281d);border:1px solid #4a5a3d;border-radius:var(--radius);position:relative;margin-bottom:20px}.hero h2{font-size:26px;max-width:75%}.hero-mark{position:absolute;right:25px;top:22px;font-size:56px;color:#bedda3;opacity:.8}.hero .muted{max-width:80%}.button{border:1px solid transparent;border-radius:12px;padding:12px 20px;background:var(--green);color:#243119;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px}.button.secondary{background:var(--panel2);border-color:var(--line);color:var(--ink)}.button.ghost{background:transparent;color:var(--muted);border-color:var(--line)}.button.small{padding:7px 12px;min-height:38px;font-size:13px}.button.full{width:100%}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.tile,.panel{border:1px solid var(--line);border-radius:var(--radius);padding:20px;background:var(--panel)}.tile strong{display:block;font-size:28px;font-weight:700;line-height:1.4;margin:5px 0}.tile small{font-size:12px}.tile .number-green{color:var(--green)}.section-label{display:flex;justify-content:space-between;align-items:center;margin:27px 0 12px}.section-label h2{margin:0;font-size:17px}.tag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}.tag.green{color:var(--green);background:var(--green-dark)}.tag.amber{color:var(--amber)}.progress-track{height:8px;background:#111a12;border-radius:10px;overflow:hidden;margin:16px 0 9px}.progress-track span{height:100%;background:var(--green);display:block;transition:width .25s}.between{display:flex;justify-content:space-between;align-items:center;gap:12px}.text-link{border:0;background:none;padding:0;color:var(--green);font-weight:600}.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(900px,100%);background:rgba(16,21,16,.97);backdrop-filter:blur(18px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:10px 14px max(10px,env(safe-area-inset-bottom));z-index:10}.bottom-nav button{border:0;background:none;color:var(--muted);font-size:11px;display:flex;align-items:center;flex-direction:column;gap:1px;padding:6px}.bottom-nav button span{font-size:22px;line-height:1.25}.bottom-nav button.active{color:var(--green)}.quiz-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:30px;margin:18px 0}.quiz-prompt{font-size:21px;margin:20px 0 16px;line-height:1.7}.sentence{font-size:27px;line-height:2.5;overflow-wrap:anywhere;margin:12px 0 22px}.sentence ruby{ruby-align:center}.sentence rt{font-size:11px;color:var(--muted)}.blank{display:inline-block;border-bottom:2px solid var(--green);color:var(--green);min-width:85px;text-align:center;padding:0 8px;line-height:1.5}.answer-label{font-size:12px;color:var(--muted);display:block;margin:12px 0 6px}.answer-input,input[type=search],select,input[type=time],input[type=text]{width:100%;background:#111812;color:var(--ink);border:1px solid #58684c;border-radius:11px;padding:13px 14px;min-height:48px}.answer-input{font-size:23px!important;letter-spacing:.05em}.answer-input.correct{border-color:var(--green)}.answer-input.incorrect{border-color:var(--error)}.hint{padding:10px 14px;background:#302b1d;border-radius:10px;color:var(--amber);margin-top:12px;font-size:14px}.feedback{border:1px solid #5b7444;background:#202e1b;padding:20px;border-radius:16px;margin-top:18px}.feedback.wrong{background:#302521;border-color:#815b4e}.feedback h3{color:var(--green)}.feedback.wrong h3{color:var(--amber)}.feedback p{margin-bottom:9px}.feedback .answer{font-size:22px}.quiz-meta{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted)}.audio-stage{padding:24px;text-align:center;background:#131d16;border-radius:15px;margin:18px 0}.audio-stage .button{margin-bottom:10px}.summary-icon{font-size:44px;margin-bottom:10px}.summary{text-align:center}.summary .hero h2,.summary .hero .muted{max-width:100%}.word-row{display:flex;justify-content:space-between;gap:15px;border-bottom:1px solid var(--line);padding:17px 0}.word-row:last-child{border:0}.word-row h3{font-size:20px;margin:0}.word-row .kana{color:var(--green);font-size:12px}.word-row p{margin:4px 0;font-size:13px}.word-actions{display:flex;align-items:center;gap:7px}.icon-button{border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:42px;min-height:42px;color:var(--muted)}.icon-button.selected{color:var(--amber);border-color:#807047}.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}.filter-row button{font-size:12px;border-radius:20px;border:1px solid var(--line);padding:7px 13px;background:none;color:var(--muted)}.filter-row button.active{color:var(--green);border-color:var(--green);background:var(--green-dark)}.field{margin-bottom:20px}.field label{display:block;font-size:14px;margin-bottom:6px}.field small{display:block;margin-top:6px;font-size:12px}.badge-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.badge{padding:15px 10px;text-align:center;border:1px solid var(--line);border-radius:15px;background:var(--panel)}.badge .badge-icon{font-size:29px}.badge.locked{opacity:.5;filter:grayscale(1)}.badge strong{display:block;font-size:13px}.badge small{display:block;font-size:11px}.history-row{display:flex;justify-content:space-between;padding:12px 0;gap:12px;border-bottom:1px solid var(--line);font-size:13px}.history-row:last-child{border:0}.week{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:18px}.day{text-align:center;font-size:11px;color:var(--muted)}.day span{display:grid;place-items:center;background:#131b14;border:1px solid var(--line);border-radius:12px;height:36px;margin-top:6px}.day.done span{background:var(--green-dark);color:var(--green);border-color:#658248}.empty{text-align:center;padding:35px 15px;color:var(--muted)}.loading-state{text-align:center;padding:70px 20px;color:var(--muted)}#message{margin:15px 34px 0;border:1px solid #647d45;padding:10px 15px;border-radius:10px;color:var(--green);font-size:13px}.error-panel{margin:15px 34px 0;border:1px solid #91665b;padding:12px 15px;background:#332522;border-radius:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:13px}.preview-banner{text-align:center;font-size:11px;color:var(--amber);background:#28261d;padding:5px 10px}.note{font-size:12px;color:var(--muted);margin:14px 0}.mini-list{padding-left:20px;font-size:14px}.mini-list li{margin-bottom:7px}.celebrate{animation:arrive .4s ease-out}@keyframes arrive{from{opacity:.3;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}@media(max-width:600px){.app-header{padding:18px 19px}.brand{font-size:16px;gap:9px}.brand-icon{width:39px;height:39px}.brand small{font-size:9px}.header-progress{width:125px;font-size:11px}main{padding:25px 19px}h1{font-size:26px}.hero{padding:22px}.hero h2{font-size:23px}.hero-mark{font-size:45px;right:18px}.tile,.panel{padding:16px}.tile strong{font-size:25px}.grid{gap:8px}.tile small{font-size:10px}.quiz-card{padding:22px 18px}.sentence{font-size:24px}.quiz-prompt{font-size:19px}.badge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.two{grid-template-columns:1fr}.actions .button{flex:1}.word-actions{gap:5px}.icon-button{min-width:38px}.error-panel,#message{margin-left:19px;margin-right:19px}.error-panel{align-items:flex-start}.hero .muted{font-size:13px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
-.answer-status{min-height:28px;margin-top:10px;color:var(--muted);font-size:14px}.answer-status.near{color:var(--amber)}.answer-status.correct{color:var(--green)}
-
-.device-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 24px;color:var(--muted);font-size:11px;border-bottom:1px solid var(--line)}
-.next-input{font-size:16px!important;min-height:44px}
-@media(max-width:600px){
-  .app-header{padding:12px 16px}.quiz-card{padding:18px 16px}.sentence{font-size:clamp(21px,5vw,26px)}
-  .quiz-card .actions{position:sticky;bottom:0;background:var(--panel);padding:10px 0;z-index:2}
-  .keyboard-open .bottom-nav{display:none}.keyboard-open .app-shell{padding-bottom:12px}
-  .keyboard-open .app-header{position:static}.keyboard-open main{padding-top:12px}
-  input,select{font-size:16px}.icon-button{min-width:44px;min-height:44px}
-  .word-row>div:first-child{min-width:0}.word-row h3{overflow-wrap:anywhere}
-  .answer-input{scroll-margin-top:24px;scroll-margin-bottom:100px}
+:root {
+  color-scheme: light;
+  --bg: #FFF9EF;
+  --panel: #FFFDF9;
+  --panel-soft: #FBF3E4;
+  --panel2: #F4E1C1;
+  --line: #E3D6C0;
+  --line-strong: #CBBBA0;
+  --ink: #163839;
+  --muted: #5D6D68;
+  --green: #0E5C63;
+  --green-hover: #0A494F;
+  --green-soft: #D6EEEA;
+  --teal: #1FB5B0;
+  --amber: #9A5018;
+  --amber-soft: #FFF1DA;
+  --amber-accent: #FFB36B;
+  --error: #AE3F2E;
+  --error-soft: #FFEAE5;
+  --radius: 20px;
+  --radius-sm: 13px;
+  --shadow-sm: 0 2px 10px rgba(22, 56, 57, 0.04);
+  --shadow-cta: 0 6px 18px rgba(14, 92, 99, 0.22);
+  font-family: Inter, "Noto Sans TC", "Noto Sans JP", "PingFang TC", "Hiragino Sans", "Microsoft JhengHei", system-ui, sans-serif;
 }
-@media(max-width:380px){.brand small{display:none}.grid{grid-template-columns:1fr}.header-progress{width:110px}.actions{gap:6px}.button{padding:10px 12px}}
-.question-illustration{margin:18px 0}.question-illustration img{display:block;width:100%;max-height:280px;object-fit:contain;border-radius:12px}.question-illustration figcaption{font-size:12px;color:var(--muted);margin-top:6px}
-/* Palette supplied by the user. */
-:root{color-scheme:light;--bg:#FFF9EF;--panel:#fffdf8;--panel2:#F4E1C1;--line:#ddcfb8;--ink:#173b3c;--muted:#63716c;--green:#0E5C63;--green-dark:#d6eeea;--amber:#94501d;--error:#ab4635}
-body{background:#F4E1C1}.brand-icon,.button{background:#0E5C63;color:#FFF9EF}.hero{background:#F4E1C1;border-color:#dec59c}.hero-mark{color:#0E5C63}.bottom-nav{background:#FFF9EFf5}.progress-track,.day span{background:#e8dfcf}.tag.amber{background:#FFB36B;color:#55351c}.preview-banner{background:#0E5C63;color:#FFF9EF}.device-bar{background:#FFF9EF}.answer-input,input[type=search],select,input[type=time],input[type=text],input[type=email],input[type=password]{background:#fffdf8;color:var(--ink);border-color:#cbbdA6}.answer-input:focus{outline:2px solid #1FB5B0;outline-offset:2px}.hint,.feedback{background:#F4E1C1;color:#173b3c;border-color:#ddcfb8}#message{background:#d6eeea;color:#0E5C63}.error-panel{background:#fff0e5;color:#713b24}.audio-stage{background:#d6eeea}
-body.quiz-mode{height:var(--quiz-height,100dvh);overflow:hidden;overscroll-behavior:none}.quiz-mode .app-shell{height:100%;min-height:0;padding-bottom:0;display:flex;flex-direction:column}.quiz-mode .app-header{padding:10px 24px;flex:none}.quiz-mode .brand-icon{width:34px;height:34px;font-size:23px}.quiz-mode .brand small{display:none}.quiz-mode .bottom-nav,.quiz-mode .device-bar,.quiz-mode .preview-banner{display:none!important}.quiz-mode main{flex:1;min-height:0;padding:18px 32px 24px;overflow:hidden}.quiz-mode #message,.quiz-mode .error-panel{position:fixed;z-index:30;left:50%;transform:translateX(-50%);width:min(90%,700px);margin:6px 0;top:0;box-shadow:0 4px 18px #173b3c20}.quiz-layout{height:100%;max-width:700px;margin:auto;display:grid;grid-template-rows:28px 6px minmax(80px,1fr) 108px minmax(100px,170px) 84px;gap:12px}.quiz-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}.quiz-layout .progress-track{height:6px;margin:0}.quiz-question{min-height:0;overflow:auto;align-content:center;padding:12px 18px;background:var(--panel);border:1px solid var(--line);border-radius:18px}.quiz-translation{font-size:17px;margin:8px 0}.quiz-layout .sentence{font-size:clamp(21px,2.5vw,30px);line-height:2.1;margin:6px 0}.quiz-answer{min-height:0}.quiz-answer .answer-label{margin:0 0 5px}.quiz-answer .answer-input{height:52px;padding:8px 14px}.quiz-answer .answer-status{font-size:12px;min-height:20px;margin:5px 0}.quiz-help{height:100%;overflow:auto;background:#F4E1C1;border:1px solid #e4cfab;border-radius:16px;padding:15px 20px;font-size:14px;scrollbar-gutter:stable}.quiz-help p{margin:5px 0}.quiz-help.is-feedback{background:#d8eeea;border-color:#9dcac4}.feedback-title{display:flex;justify-content:space-between;gap:12px;color:#0E5C63}.quiz-help .answer{font-size:23px;line-height:1.4}.quiz-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-content:start}.quiz-controls .full{grid-column:1/-1}.quiz-controls small{grid-column:1/-1;text-align:center;font-size:11px}.listening-symbol{color:#0E5C63;font-size:42px}.quiz-layout .question-illustration{margin:4px 0}.quiz-layout .question-illustration img{max-height:100px}
-@media(min-width:900px){.quiz-mode .app-shell{max-width:1100px}.quiz-mode main{padding-top:22px}.quiz-layout{max-height:850px}}
-@media(max-width:600px){.quiz-mode .app-header{padding:8px 16px}.quiz-mode .header-progress{width:110px}.quiz-mode main{padding:10px 14px max(12px,env(safe-area-inset-bottom))}.quiz-layout{grid-template-rows:26px 5px minmax(64px,1fr) 100px minmax(86px,145px) 80px;gap:9px}.quiz-question{padding:10px 14px}.quiz-translation{font-size:14px}.quiz-layout .sentence{font-size:23px}.quiz-help{padding:10px 14px;font-size:13px}.quiz-top .tag{font-size:10px}.quiz-controls .button{padding:10px 8px;min-height:44px}.quiz-mode .answer-input{scroll-margin:0}.quiz-mode.keyboard-open .app-header{display:none}.quiz-mode.keyboard-open .quiz-layout{grid-template-rows:22px 4px minmax(45px,1fr) 86px 76px 68px;gap:5px}.quiz-mode.keyboard-open main{padding:5px 10px}.quiz-mode.keyboard-open .quiz-question{padding:5px 10px}.quiz-mode.keyboard-open .quiz-translation{font-size:12px;margin:2px 0}.quiz-mode.keyboard-open .quiz-layout .sentence{font-size:19px;line-height:1.65;margin:2px 0}.quiz-mode.keyboard-open .quiz-question .eyebrow{display:none}.quiz-mode.keyboard-open .quiz-help{padding:7px 12px;font-size:12px}.quiz-mode.keyboard-open .quiz-help .answer{font-size:18px}.quiz-mode.keyboard-open .answer-input{height:44px;min-height:44px;font-size:20px!important}.quiz-mode.keyboard-open .quiz-controls .button{min-height:40px;padding:7px}.quiz-mode.keyboard-open .question-illustration{display:none}}
 
-.quiz-layout .progress-track span{background:#FFB36B}.xp-track i{background:#1FB5B0}.quiz-question{border-top:4px solid #FFB36B}.quiz-help:not(.is-feedback) .eyebrow{color:#885020}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
-/* Compact, fixed slots. The single action retains its position in all hint states. */
-.quiz-layout{grid-template-rows:28px 6px minmax(64px,1fr) 94px minmax(80px,150px) 46px}
-.quiz-layout .sentence{font-size:23px;line-height:1.9}.quiz-translation{font-size:15px}
-.quiz-answer .answer-input{font-size:18px!important;height:46px;min-height:46px}
-.quiz-help{font-size:13px}.quiz-help .answer{font-size:19px}.quiz-controls{grid-template-columns:1fr}
-.quiz-help .learned-note{font-size:11px;color:var(--green)}
-@media(max-width:600px){
- body.quiz-mode{position:fixed;top:var(--quiz-top,0px);left:0;right:0;width:100%;height:var(--quiz-height,100dvh)}
- .quiz-mode .app-header{display:none}
- .quiz-mode main,.quiz-mode.keyboard-open main{padding:8px 12px max(8px,env(safe-area-inset-bottom))}
- .quiz-mode .quiz-layout,.quiz-mode.keyboard-open .quiz-layout{grid-template-rows:24px 4px minmax(44px,1.25fr) 82px minmax(50px,1fr) 44px;gap:5px;max-height:none}
- .quiz-mode .quiz-question,.quiz-mode.keyboard-open .quiz-question{padding:6px 10px;align-content:center}
- .quiz-mode .quiz-question .eyebrow{display:none}
- .quiz-mode .quiz-translation,.quiz-mode.keyboard-open .quiz-translation{font-size:12px;line-height:1.4;margin:2px 0}
- .quiz-mode .quiz-layout .sentence,.quiz-mode.keyboard-open .quiz-layout .sentence{font-size:18px;line-height:1.9;margin:3px 0}
- .quiz-mode .sentence rt{font-size:9px}.quiz-mode .blank{min-width:48px;padding:0 4px}
- .quiz-mode .answer-label{font-size:11px;line-height:16px;margin:0 0 3px}
- .quiz-mode .answer-input,.quiz-mode.keyboard-open .answer-input{font-size:16px!important;line-height:22px;height:42px;min-height:42px;padding:8px 10px;scroll-margin:0}
- .quiz-mode .answer-status{font-size:11px;line-height:16px;min-height:16px;margin:3px 0}
- .quiz-mode .quiz-help,.quiz-mode.keyboard-open .quiz-help{padding:7px 10px;font-size:12px;line-height:1.5}
- .quiz-mode .quiz-help .answer,.quiz-mode.keyboard-open .quiz-help .answer{font-size:17px;line-height:1.4;margin:3px 0}
- .quiz-mode .quiz-help p{margin:3px 0}.quiz-mode .quiz-help .eyebrow{font-size:10px}
- .quiz-mode .quiz-controls .button,.quiz-mode.keyboard-open .quiz-controls .button{height:44px;min-height:44px;padding:8px;font-size:14px}
- .quiz-mode .question-illustration{display:none}
+body {
+  margin: 0;
+  background: #F4E1C1;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
-dialog{max-width:420px;width:calc(100% - 36px);border:1px solid var(--line);border-radius:22px;padding:24px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#173b3c88}dialog p{font-size:14px}.brand-icon{object-fit:contain}
-.blank{border-bottom-color:var(--amber);color:var(--amber);font-weight:700}mark.target{background:none;color:var(--amber);font-weight:700;border-bottom:2px solid var(--amber)}
-.word-hint{display:flex;gap:8px;align-items:baseline;margin:0 0 12px;font-size:14px;color:var(--ink)}.word-hint span{flex:none;font-size:11px;padding:2px 8px;border-radius:20px;background:var(--panel2);color:var(--amber);font-weight:700}
-.warning-panel{border:1px solid var(--amber);background:#fff1dc;color:var(--ink);border-radius:16px;padding:14px 18px;margin:0 0 18px}.warning-panel strong{color:var(--amber)}.warning-panel p{margin:6px 0 0;font-size:14px}
-.report-link{margin-top:6px;font-size:13px}.report-form{margin-top:10px;display:grid;gap:6px}.report-form select,.report-form textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel);color:var(--ink);font:inherit;font-size:14px}.report-form .actions{margin-top:4px}
+
+button, input, select, textarea { font: inherit; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; color: inherit; }
+button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none !important; transform: none !important; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+a { color: var(--green); }
+
+/* App Shell & Header */
+.app-shell {
+  max-width: 820px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--bg);
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 0 40px rgba(22, 56, 57, 0.06);
+}
+
+.app-header {
+  padding: 16px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 249, 239, 0.92);
+  backdrop-filter: blur(12px);
+  position: sticky;
+  top: 0;
+  z-index: 15;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.brand-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--green);
+  object-fit: contain;
+  flex: none;
+}
+.brand-text b {
+  display: block;
+  font-size: 17px;
+  font-weight: 760;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+.brand-text small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+
+.header-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.streak-pill.achieved {
+  background: #FFE5C4;
+  border-color: #F0BE82;
+  color: #7D3F0C;
+}
+.xp-box {
+  width: 112px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.xp-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.xp-meta small {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.xp-track {
+  height: 5px;
+  width: 100%;
+  background: #E7DCCB;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.xp-track i {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+  border-radius: 8px;
+  transition: width 0.3s ease;
+}
+
+main {
+  padding: 24px 26px 28px;
+}
+
+/* Typography & Layout Helpers */
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.page-date {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+h1 {
+  font-size: 25px;
+  line-height: 1.3;
+  margin: 0;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+}
+h2 {
+  font-size: 18px;
+  line-height: 1.35;
+  margin: 0 0 8px;
+  font-weight: 740;
+}
+h3 {
+  font-size: 15.5px;
+  line-height: 1.4;
+  margin: 0 0 6px;
+  font-weight: 720;
+}
+p { margin: 0 0 10px; }
+.muted, small { color: var(--muted); }
+.note { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
+.between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.section-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 24px 0 10px;
+}
+.section-label h2 {
+  margin: 0;
+  font-size: 15.5px;
+  color: var(--ink);
+}
+
+/* Clear 3-Tier Button Hierarchy */
+.button {
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 11px 20px;
+  background: var(--green);
+  color: #FFF9EF;
+  font-weight: 700;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  box-shadow: var(--shadow-cta);
+  transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  touch-action: manipulation;
+}
+.button:hover:not(:disabled) { background: var(--green-hover); }
+.button:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 2px 8px rgba(14, 92, 99, 0.18); }
+
+.button.cta {
+  width: 100%;
+  min-height: 52px;
+  font-size: 16.5px;
+  border-radius: 15px;
+  letter-spacing: 0.02em;
+}
+
+/* Tier 2: Secondary Action */
+.button.secondary {
+  background: var(--panel);
+  border-color: var(--line-strong);
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 14px;
+  min-height: 43px;
+  box-shadow: 0 1px 3px rgba(22, 56, 57, 0.04);
+}
+.button.secondary:hover:not(:disabled) {
+  background: var(--panel-soft);
+  border-color: var(--green);
+}
+
+/* Tier 3: Tertiary / Ghost Action */
+.button.ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13.5px;
+  min-height: 38px;
+  padding: 7px 13px;
+  box-shadow: none;
+}
+.button.ghost:hover:not(:disabled) {
+  background: rgba(22, 56, 57, 0.04);
+  color: var(--ink);
+}
+
+.button.small {
+  padding: 6px 12px;
+  min-height: 36px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.button.full { width: 100%; }
+
+.pill-action {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.pill-action:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--ink);
+  background: var(--panel-soft);
+}
+
+.text-link {
+  border: 0;
+  background: none;
+  padding: 4px 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  box-shadow: none;
+}
+.text-link:hover:not(:disabled) { color: var(--green); }
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.actions.stack {
+  flex-direction: column;
+}
+.sub-action-row {
+  margin-top: 10px;
+  text-align: center;
+}
+
+/* Hero & Cards */
+.hero {
+  padding: 22px 24px;
+  background: linear-gradient(145deg, #F6E6C9 0%, #EFE0C2 100%);
+  border: 1px solid #DEC69F;
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+  box-shadow: 0 6px 20px rgba(154, 80, 24, 0.06);
+}
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.hero h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.hero-sub {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 4px 0 14px;
+}
+.hero-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+.hero .progress-track {
+  height: 10px;
+  background: rgba(255, 253, 249, 0.78);
+  margin: 0 0 18px;
+}
+.hero .progress-track span {
+  background: var(--green);
+}
+
+.panel, .tile {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+.panel + .panel { margin-top: 14px; }
+.auth-panel { max-width: 440px; margin: 20px auto; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+  margin: 14px 0;
+}
+.grid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tile {
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.tile-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tile strong {
+  display: block;
+  font-size: 26px;
+  font-weight: 780;
+  line-height: 1.25;
+  margin: 4px 0 2px;
+  color: var(--ink);
+}
+.tile .number-green { color: var(--green); }
+.tile small { font-size: 11.5px; line-height: 1.35; }
+
+.practice-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+}
+.practice-card p {
+  font-size: 13px;
+  margin: 2px 0 0;
+}
+.practice-card .button {
+  width: 100%;
+}
+
+/* Tags & Progress */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--panel-soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.tag.green {
+  color: var(--green);
+  background: var(--green-soft);
+  border-color: #B3DDD6;
+}
+.tag.amber {
+  background: var(--amber-accent);
+  color: #4D2C10;
+  border-color: #EAA057;
+}
+
+.progress-track {
+  height: 8px;
+  background: #EAE0CF;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+.progress-track span {
+  height: 100%;
+  background: var(--green);
+  display: block;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.stacked-bar {
+  height: 12px;
+  background: #EAE0CF;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  margin: 10px 0 14px;
+}
+.stacked-bar i { display: block; height: 100%; }
+.stacked-bar .seg-mastered { background: var(--teal); }
+.stacked-bar .seg-learning { background: var(--green); }
+.stacked-bar .seg-weak { background: var(--amber-accent); }
+
+.stat-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  font-size: 13px;
+}
+.stat-legend div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--panel-soft);
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+/* Bottom Navigation */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(820px, 100%);
+  background: rgba(255, 249, 239, 0.96);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 10px max(8px, env(safe-area-inset-bottom));
+  z-index: 20;
+}
+.bottom-nav button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.bottom-nav button svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  padding: 2px 10px;
+  box-sizing: content-box;
+  border-radius: 999px;
+  transition: background 0.15s ease;
+}
+.bottom-nav button.active {
+  color: var(--green);
+  font-weight: 750;
+}
+.bottom-nav button.active svg {
+  background: var(--green-soft);
+}
+
+/* Inputs & Forms */
+.field { margin-bottom: 16px; }
+.field:last-child { margin-bottom: 0; }
+.field label, .answer-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.field small {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.answer-input,
+input[type=search],
+input[type=time],
+input[type=text],
+input[type=email],
+input[type=password],
+select,
+textarea {
+  width: 100%;
+  background: #FFFDF9;
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 11px 14px;
+  min-height: 46px;
+  font-size: 15px;
+}
+.answer-input {
+  font-size: 20px !important;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.check-field label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.check-field input[type=checkbox] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  accent-color: var(--green);
+  margin: 0;
+}
+
+/* Alerts & Notices */
+#message {
+  margin: 12px 26px 0;
+  border: 1px solid #A8D8D0;
+  background: var(--green-soft);
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: var(--green);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.error-panel {
+  margin: 12px 26px 0;
+  border: 1px solid #E2A99D;
+  padding: 11px 14px;
+  background: var(--error-soft);
+  color: #7A291C;
+  border-radius: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+}
+.warning-panel {
+  border: 1px solid #E8B87D;
+  background: var(--amber-soft);
+  color: var(--ink);
+  border-radius: 15px;
+  padding: 13px 16px;
+  margin: 0 0 14px;
+}
+.warning-panel strong { color: var(--amber); font-size: 14px; }
+.warning-panel p { margin: 4px 0 0; font-size: 13px; color: #5C4328; }
+
+dialog {
+  max-width: 400px;
+  width: calc(100% - 32px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 22px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 18px 44px rgba(22, 56, 57, 0.22);
+}
+dialog::backdrop { background: rgba(22, 56, 57, 0.48); }
+
+/* Words Collection Page */
+.search-box {
+  position: relative;
+  margin-bottom: 10px;
+}
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.filter-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-row button {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  padding: 6px 13px;
+  background: var(--panel);
+  color: var(--muted);
+  box-shadow: none;
+}
+.filter-row button.active {
+  color: var(--green);
+  border-color: var(--green);
+  background: var(--green-soft);
+  font-weight: 700;
+}
+.filter-row.levels button.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #FFF9EF;
+}
+
+.word-list-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+.word-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+}
+.word-row:first-child { padding-top: 2px; }
+.word-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+.word-main { min-width: 0; flex: 1; }
+.word-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.word-row h3 {
+  font-size: 18.5px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.word-row .kana {
+  color: var(--green);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.word-row p {
+  margin: 3px 0 4px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.word-row small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.word-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.icon-button {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel-soft);
+  min-width: 40px;
+  min-height: 40px;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  box-shadow: none;
+}
+.icon-button:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.icon-button.selected {
+  color: #B86B11;
+  background: #FFF0D4;
+  border-color: #E5BC7A;
+}
+
+/* Stats Page */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+  margin-top: 12px;
+}
+.day {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.day span {
+  display: grid;
+  place-items: center;
+  background: var(--panel-soft);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  height: 36px;
+  margin-top: 5px;
+  font-size: 14px;
+}
+.day.done span {
+  background: var(--green-soft);
+  color: var(--green);
+  border-color: #9ED2C9;
+  font-weight: 800;
+}
+
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.badge {
+  padding: 14px 10px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.badge .badge-icon { font-size: 26px; margin-bottom: 3px; }
+.badge.locked { opacity: 0.48; filter: grayscale(1); }
+.badge strong { display: block; font-size: 13px; margin-bottom: 2px; }
+.badge small { display: block; font-size: 11px; }
+
+.history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 0;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.history-row:first-child { padding-top: 2px; }
+.history-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+
+/* Settings Page */
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.push-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.push-badge.on { background: var(--green-soft); color: var(--green); }
+.push-badge.off { background: var(--panel-soft); color: var(--muted); }
+
+/* Summary Page */
+.summary { text-align: center; margin-bottom: 16px; }
+.summary-icon { font-size: 38px; line-height: 1; margin-bottom: 6px; color: var(--green); }
+.summary-wins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  justify-content: center;
+  color: var(--green);
+  margin: 8px 0 12px;
+}
+.summary-wins b { font-size: 17px; }
+.mini-list { padding-left: 18px; font-size: 13.5px; margin: 8px 0; }
+.mini-list li { margin-bottom: 6px; }
+
+.empty { text-align: center; padding: 32px 15px; color: var(--muted); font-size: 14px; }
+.loading-state { text-align: center; padding: 70px 20px; color: var(--muted); }
+.celebrate { animation: arrive 0.35s ease-out; }
+@keyframes arrive { from { opacity: 0.3; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Quiz Mode & Layout */
+body.quiz-mode {
+  height: var(--quiz-height, 100dvh);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.quiz-mode .app-shell {
+  height: 100%;
+  min-height: 0;
+  padding-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+.quiz-mode .app-header {
+  padding: 10px 22px;
+  flex: none;
+  position: static;
+}
+.quiz-mode .brand-icon { width: 32px; height: 32px; }
+.quiz-mode .brand-text small { display: none; }
+.quiz-mode .bottom-nav { display: none !important; }
+.quiz-mode main {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 24px 20px;
+  overflow: hidden;
+}
+.quiz-mode #message, .quiz-mode .error-panel {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 680px);
+  margin: 6px 0;
+  top: 0;
+  box-shadow: 0 4px 18px rgba(22, 56, 57, 0.14);
+}
+.quiz-mode #message { pointer-events: none; }
+
+.quiz-layout {
+  height: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.quiz-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.quiz-layout .progress-track { height: 6px; margin: 0; }
+.quiz-layout .progress-track span { background: var(--amber-accent); }
+
+.quiz-question {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 16px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--amber-accent);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.quiz-question.is-feedback { justify-content: flex-start; }
+
+.quiz-translation {
+  font-size: 15.5px;
+  color: var(--muted);
+  margin: 2px 0;
+  line-height: 1.5;
+}
+mark.target {
+  background: none;
+  color: var(--amber);
+  font-weight: 750;
+  border-bottom: 2px solid var(--amber-accent);
+  padding: 0 1px;
+}
+
+.sentence {
+  font-size: clamp(22px, 2.8vw, 28px);
+  line-height: 2.1;
+  overflow-wrap: anywhere;
+  margin: 6px 0 8px;
+  color: var(--ink);
+}
+.sentence ruby { ruby-align: center; }
+.sentence rt { font-size: 10.5px; color: var(--muted); font-weight: 500; }
+.blank {
+  display: inline-block;
+  border-bottom: 2.5px solid var(--amber);
+  color: var(--amber);
+  font-weight: 750;
+  min-width: 64px;
+  text-align: center;
+  padding: 0 6px;
+  line-height: 1.45;
+  background: rgba(255, 179, 107, 0.14);
+  border-radius: 6px 6px 0 0;
+}
+.listening-symbol { color: var(--green); font-size: 40px; }
+
+.word-hint {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.word-hint span {
+  flex: none;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel2);
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.hint-block {
+  margin-top: 8px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: var(--amber-soft);
+  border: 1px solid #F0D19E;
+  color: #3D2A12;
+  font-size: 14px;
+}
+.hint-block .eyebrow {
+  color: #A5560F;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+.hint-block p { margin: 3px 0 0; font-size: 14px; }
+.hint-block strong { font-size: 18px; color: #A5560F; }
+.hint-block .muted { font-size: 12.5px; }
+
+.result-block {
+  margin-top: 8px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: #F4EFE5;
+  display: grid;
+  gap: 3px;
+}
+.result-label {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  font-weight: 750;
+  color: var(--green);
+}
+.result-block .answer {
+  font-size: 21px;
+  font-weight: 760;
+  line-height: 1.35;
+  margin: 0 0 4px;
+  color: var(--ink);
+}
+.result-block .answer small {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+  margin-left: 8px;
+}
+.result-block .word-info {
+  margin: -2px 0 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.result-block .result-zh { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+.result-block .explanation { font-size: 14px; line-height: 1.65; margin: 0; color: var(--ink); }
+
+.quiz-question .report-link {
+  align-self: flex-end;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.report-form { margin-top: 10px; display: grid; gap: 6px; }
+.report-form select, .report-form textarea { font-size: 14px; padding: 8px 10px; min-height: 38px; }
+
+.question-illustration { margin: 6px 0; }
+.question-illustration img { display: block; width: 100%; max-height: 110px; object-fit: contain; border-radius: 10px; }
+.question-illustration figcaption { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+/* Quiz Answer Box & Near-Answer Typo Correction */
+.quiz-answer { position: relative; min-height: 0; }
+.quiz-answer .answer-label { font-size: 12px; color: var(--muted); margin: 0 0 4px; font-weight: 600; }
+.answer-row { display: flex; gap: 8px; align-items: stretch; }
+.answer-row .answer-input { flex: 1; min-width: 0; height: 48px; min-height: 48px; padding: 8px 13px; }
+.answer-action { flex: none; display: flex; }
+.answer-action .button { min-height: 0; height: 48px; padding: 0 18px; white-space: nowrap; }
+
+.answer-status {
+  min-height: 24px;
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.answer-status.near { color: var(--amber); font-weight: 600; }
+.answer-status.correct { color: var(--green); font-weight: 700; }
+
+.typo-tokens {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--amber-soft);
+  border: 1px solid #ECC992;
+  font-family: "Noto Sans JP", "Hiragino Sans", sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+}
+.typo-ch.ok { color: var(--ink); font-weight: 600; }
+.typo-ch.wrong {
+  background: #FFDCD5;
+  color: #9E2B1B;
+  font-weight: 800;
+  padding: 0 3px;
+  border-radius: 4px;
+  border-bottom: 2px solid #C94430;
+}
+.typo-ch.missing {
+  background: #FFE8BF;
+  color: #9A4E0D;
+  font-weight: 800;
+  padding: 0 4px;
+  border-radius: 4px;
+  border-bottom: 2px dashed #C9721C;
+}
+.typo-ch.extra {
+  color: #9E2B1B;
+  background: #FFEAE5;
+  padding: 0 3px;
+  border-radius: 4px;
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+.typo-ch.swap {
+  background: #FFE5C2;
+  color: #8C460A;
+  font-weight: 800;
+  padding: 0 3px;
+  border-radius: 4px;
+  border-bottom: 2px wavy #C9721C;
+}
+.typo-reason {
+  font-size: 12.5px;
+  color: var(--amber);
+  font-weight: 650;
+}
+
+/* Combo, Celebrations & Floating Result Pop */
+.quiz-count { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; }
+.combo {
+  font-weight: 750;
+  color: #B5560F;
+  background: #FFE3C4;
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 12px;
+  animation: combo-bump 0.35s ease-out;
+}
+.combo.milestone {
+  background: var(--amber-accent);
+  color: #4A2A0E;
+  animation: combo-big 0.6s ease-out;
+}
+@keyframes combo-bump { 0% { transform: scale(0.85); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes combo-big { 0% { transform: scale(0.7) rotate(-6deg); } 50% { transform: scale(1.3) rotate(4deg); } 100% { transform: scale(1) rotate(0); } }
+
+.answer-input.correct {
+  border-color: var(--teal) !important;
+  background: #E6F7F4 !important;
+  animation: answer-glow 0.7s ease-out;
+}
+@keyframes answer-glow { 0% { box-shadow: 0 0 0 0 rgba(31, 181, 176, 0.55); } 70% { box-shadow: 0 0 0 12px rgba(31, 181, 176, 0); } 100% { box-shadow: 0 0 0 0 rgba(31, 181, 176, 0); } }
+
+.feedback-title.win strong { display: inline-block; transform-origin: left center; animation: praise-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes praise-pop { 0% { transform: scale(0.6); opacity: 0.2; } 100% { transform: scale(1); opacity: 1; } }
+.xp-pop { font-weight: 700; animation: xp-rise 0.6s ease-out; }
+@keyframes xp-rise { 0% { transform: translateY(8px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+
+.mastered-badge {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #FFE3C4;
+  color: #7A4510;
+  font-size: 13px;
+  font-weight: 750;
+  animation: praise-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.result-pop {
+  position: fixed;
+  z-index: 40;
+  top: calc(env(safe-area-inset-top, 0px) + 64px);
+  left: 50%;
+  width: min(420px, calc(100% - 32px));
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  border: 1px solid #9DCAC4;
+  border-radius: 14px;
+  background: #FFFDF8;
+  box-shadow: 0 10px 28px rgba(22, 56, 57, 0.2);
+  pointer-events: none;
+  animation: result-pop 1.6s ease forwards;
+}
+.result-pop.anchored {
+  position: absolute;
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  width: auto;
+  transform: none;
+  animation: result-pop-up 1.6s ease forwards;
+}
+.result-pop .feedback-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 760;
+  color: var(--green);
+  margin: 0;
+}
+.result-pop .feedback-title span {
+  flex: none;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green);
+  background: var(--green-soft);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.result-pop .learned-note { font-size: 12px; color: var(--muted); margin: 3px 0 0; }
+@keyframes result-pop { 0% { opacity: 0; transform: translate(-50%, -10px) scale(0.96); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1); } 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes result-pop-up { 0% { opacity: 0; transform: translateY(10px) scale(0.96); } 12% { opacity: 1; transform: translateY(0) scale(1); } 75% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(6px); } }
+
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+
+/* Mobile & Software Keyboard Responsiveness */
+@media (max-width: 600px) {
+  .app-header { padding: 12px 16px; }
+  .brand-icon { width: 35px; height: 35px; }
+  .brand-text b { font-size: 15.5px; }
+  .brand-text small { display: none; }
+  .xp-box { width: 92px; }
+  main { padding: 18px 16px 24px; }
+  #message, .error-panel { margin-left: 16px; margin-right: 16px; }
+  h1 { font-size: 22px; }
+  .hero { padding: 18px; }
+  .hero h2 { font-size: 20px; }
+  .panel, .tile { padding: 14px 15px; }
+  .tile strong { font-size: 22px; }
+  .grid { gap: 8px; }
+  .grid.two { grid-template-columns: 1fr; }
+  .badge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  input, select, textarea { font-size: 16px; }
+  .icon-button { min-width: 42px; min-height: 42px; }
+
+  body.quiz-mode {
+    position: fixed;
+    top: var(--quiz-top, 0px);
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: var(--quiz-height, 100dvh);
+  }
+  .quiz-mode .app-header { display: none; }
+  .quiz-mode main, .quiz-mode.keyboard-open main {
+    padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+  }
+  .quiz-mode .error-panel { top: calc(var(--quiz-top, 0px) + 48px); }
+  .quiz-mode .quiz-layout { gap: 6px; }
+  .quiz-mode .quiz-question { padding: 10px 13px; }
+  .quiz-mode .quiz-translation { font-size: 13.5px; line-height: 1.45; }
+  .quiz-mode .sentence { font-size: 19.5px; line-height: 1.95; margin: 4px 0; }
+  .quiz-mode .sentence rt { font-size: 9.5px; }
+  .quiz-mode .blank { min-width: 50px; padding: 0 5px; }
+  .quiz-mode .answer-label { font-size: 11px; margin: 0 0 3px; }
+  .quiz-mode .answer-row .answer-input { font-size: 17px !important; height: 44px; min-height: 44px; padding: 8px 11px; }
+  .quiz-mode .answer-action .button { height: 44px; padding: 0 13px; font-size: 14px; }
+  .quiz-mode .answer-status { font-size: 11.5px; min-height: 20px; margin-top: 4px; }
+  .quiz-mode .typo-tokens { font-size: 13.5px; padding: 1px 6px; }
+  .quiz-mode .typo-reason { font-size: 11.5px; }
+  .quiz-mode .result-block .answer { font-size: 19px; }
+  .quiz-mode .result-block .explanation { font-size: 13.5px; }
+  .quiz-mode .question-illustration { display: none; }
+}
+
+@media (max-width: 370px) {
+  .xp-box { display: none; }
+  .grid { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 </style>
-<style>
-/* Correct-answer feedback */
-.quiz-count{display:inline-flex;align-items:center;gap:8px}.combo{font-weight:700;color:#b5560f;background:#FFE3C4;border-radius:20px;padding:1px 9px;font-size:12px;animation:combo-bump .35s ease-out}.combo.milestone{background:#FFB36B;color:#4a2a0e;animation:combo-big .6s ease-out}@keyframes combo-bump{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}@keyframes combo-big{0%{transform:scale(.7) rotate(-6deg)}50%{transform:scale(1.3) rotate(4deg)}100%{transform:scale(1) rotate(0)}}.answer-input.correct{border-color:#1FB5B0!important;background:#e6f7f4!important;animation:answer-glow .7s ease-out}@keyframes answer-glow{0%{box-shadow:0 0 0 0 #1FB5B099}70%{box-shadow:0 0 0 12px #1FB5B000}100%{box-shadow:0 0 0 0 #1FB5B000}}.feedback-title.win strong{display:inline-block;transform-origin:left center;animation:praise-pop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes praise-pop{0%{transform:scale(.6);opacity:.2}100%{transform:scale(1);opacity:1}}.xp-pop{font-weight:700;animation:xp-rise .6s ease-out}@keyframes xp-rise{0%{transform:translateY(8px);opacity:0}100%{transform:translateY(0);opacity:1}}.mastered-badge{display:inline-block;margin:4px 0;padding:3px 10px;border-radius:20px;background:#FFE3C4;color:#7a4510;font-weight:700;animation:praise-pop .5s cubic-bezier(.2,1.6,.4,1)}.summary-wins{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;color:#0E5C63}.summary-wins b{font-size:18px}.check-field label{display:flex;align-items:center;gap:8px}.check-field input{width:20px;height:20px;min-height:0;accent-color:#0E5C63}.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}@media(prefers-reduced-motion:reduce){.combo,.combo.milestone,.answer-input.correct,.feedback-title.win strong,.xp-pop,.mastered-badge{animation:none!important}}
-</style>
-<style>
-/* Quiz layout: question box takes the freed space; hints and results live inside it; action button sits beside the input */
-.quiz-layout,.quiz-mode.keyboard-open .quiz-layout{grid-template-rows:auto auto minmax(0,1fr) auto!important}.quiz-question{display:flex;flex-direction:column;justify-content:center;gap:2px}.quiz-question.is-feedback{justify-content:flex-start}.quiz-question .feedback-title{font-size:15px;margin-bottom:2px}.quiz-question .answer{font-size:21px;line-height:1.4;margin:4px 0}.quiz-question .explanation{font-size:14px;margin:4px 0}.quiz-question .learned-note,.quiz-question .muted{font-size:13px;margin:2px 0}.hint-block{margin-top:6px;padding:7px 11px;border-radius:10px;background:#F4E1C1;color:#173b3c;font-size:14px}.hint-block p{margin:2px 0}.hint-block .eyebrow{color:#0E5C63}.answer-row{display:flex;gap:8px;align-items:stretch}.answer-row .answer-input{flex:1;min-width:0}.answer-action{flex:none;display:flex}.answer-action .button{min-height:0;height:100%;padding:0 16px;white-space:nowrap}@media(max-width:600px){.answer-action .button{padding:0 12px;font-size:14px}.quiz-question .answer{font-size:19px}}
-</style>
-<style>
-/* Question-box hierarchy: result header > sentence > answer > explanation > meta */
-.quiz-question .feedback-head{padding-bottom:8px;margin-bottom:6px;border-bottom:1px solid #e4d8c4}.quiz-question .feedback-title{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:750;color:#0E5C63;margin:0}.quiz-question .feedback-title{gap:10px}.quiz-question .feedback-title span{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:#0E5C63;background:#d6eeea;border-radius:20px;padding:2px 9px}.quiz-question .learned-note{font-size:12px;color:var(--muted);margin:3px 0 0}.quiz-question .mastered-badge{margin:5px 0 0;font-size:13px}.quiz-question .quiz-translation{font-size:15px;color:var(--muted);margin:4px 0 2px}.quiz-question .word-hint{margin:6px 0 0;font-size:13.5px;line-height:1.55}.hint-block{margin-top:8px;padding:8px 12px;border-radius:10px;background:#FFF1DA;border:1px solid #F2D3A2;color:#3d2a12}.hint-block .eyebrow{color:#a5560f;font-size:10.5px}.hint-block p{margin:3px 0 0;font-size:14px}.hint-block strong{font-size:18px;color:#a5560f}.hint-block .muted{font-size:12.5px}.result-block{margin-top:10px;padding:10px 12px;border-radius:12px;background:#f3efe6;display:grid;gap:2px}.result-label{font-size:10.5px;letter-spacing:.12em;font-weight:700;color:#0E5C63}.result-block .answer{font-size:22px;font-weight:700;line-height:1.35;margin:0 0 6px;color:var(--ink)}.result-block .answer small{font-size:13px;font-weight:500;color:var(--muted);margin-left:8px}.result-block .result-zh{font-size:13px;color:var(--muted);margin:0 0 6px}.result-block .explanation{font-size:14px;line-height:1.7;margin:0;color:var(--ink)}.quiz-question .report-link{align-self:flex-end;font-size:12px;font-weight:500;color:var(--muted);margin-top:6px}@media(max-width:600px){.quiz-question .feedback-title{font-size:16px}.result-block .answer{font-size:20px}.result-block .explanation{font-size:13.5px}}
-</style>
-<style>
-/* Result pop-up: a floating card under the header for about a second; takes no layout space */
-.result-pop{position:fixed;z-index:40;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;width:min(420px,calc(100% - 32px));transform:translateX(-50%);padding:10px 14px;border:1px solid #9dcac4;border-radius:14px;background:#fffdf8;box-shadow:0 10px 28px #173b3c33;pointer-events:none;animation:result-pop 1.6s ease forwards}.result-pop .feedback-title{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px;font-weight:750;color:#0E5C63;margin:0}.result-pop .feedback-title span{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:#0E5C63;background:#d6eeea;border-radius:20px;padding:2px 9px}.result-pop .learned-note{font-size:12px;color:#5d6b66;margin:3px 0 0}.result-pop .mastered-badge{margin:5px 0 0;font-size:13px}@keyframes result-pop{0%{opacity:0;transform:translate(-50%,-10px) scale(.96)}12%{opacity:1;transform:translate(-50%,0) scale(1)}75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-8px)}}@media(prefers-reduced-motion:reduce){.result-pop{animation:none!important}}
-</style>
-<style>
-/* Anchored variant: the result card floats just above the answer input */
-.quiz-answer{position:relative}.result-pop.anchored{position:absolute;top:auto;bottom:calc(100% + 8px);left:0;right:0;width:auto;transform:none;animation:result-pop-up 1.6s ease forwards}@keyframes result-pop-up{0%{opacity:0;transform:translateY(10px) scale(.96)}12%{opacity:1;transform:translateY(0) scale(1)}75%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){.result-pop.anchored{animation:none!important}}
-</style>
-<style>.result-block .word-info{margin:-2px 0 6px;font-size:.82rem;color:var(--muted,#6b6b6b);font-family:"Noto Sans JP","Hiragino Sans",sans-serif}</style>
-<style>/* In a quiz on phones the header is hidden: notices must not cover 「← 暫停練習」. */.quiz-mode #message{pointer-events:none}@media(max-width:600px){.quiz-mode .error-panel{top:calc(var(--quiz-top,0px) + 56px)}}.answer-action .button{touch-action:manipulation}</style>
 
 </head>
 <body>
   <div class="app-shell">
     <header class="app-header">
-      <a class="brand" href="#home" aria-label="回到今日首頁"><img class="brand-icon" src="./logo.svg" alt=""><span><b>日日勉強日</b><small>每天一點，真的記住。</small></span></a>
-      <div class="header-progress"><span id="header-streak">🔥 0 天</span><span id="header-level">Lv. 1</span><div class="xp-track"><i id="xp-fill"></i></div><small id="xp-text">0 / 100 XP</small></div>
+      <a class="brand" href="#home" aria-label="回到今日首頁">
+        <img class="brand-icon" src="./logo.svg" alt="">
+        <span class="brand-text"><b>日日勉強日</b><small>每天一點，真的記住</small></span>
+      </a>
+      <div class="header-stats">
+        <span id="header-streak" class="streak-pill">🔥 0 天</span>
+        <div class="xp-box">
+          <div class="xp-meta"><span id="header-level">Lv. 1</span><small id="xp-text">0 / 100 XP</small></div>
+          <div class="xp-track"><i id="xp-fill"></i></div>
+        </div>
+      </div>
     </header>
     <span id="sync-status" hidden></span>
-    <dialog id="app-update-dialog" aria-labelledby="update-title"><h2 id="update-title">日日勉強日有新版本</h2><p>更新後會重新開啟，已儲存的學習進度會保留。</p><div class="actions"><button id="update-later" class="button ghost">稍後</button><button id="update-now" class="button">立即更新</button></div></dialog>
+    <dialog id="app-update-dialog" aria-labelledby="update-title">
+      <h2 id="update-title">有新版本可更新</h2>
+      <p class="muted">更新後會重新整理畫面，目前的學習進度與設定都會完整保留。</p>
+      <div class="actions">
+        <button id="update-now" class="button primary">立即更新</button>
+        <button id="update-later" class="button ghost">稍後</button>
+      </div>
+    </dialog>
     <div id="message" role="status" aria-live="polite" hidden></div>
-    <div id="error-panel" class="error-panel" role="alert" hidden><span id="error-text"></span><button id="retry-button" class="button small">重試</button></div>
+    <div id="error-panel" class="error-panel" role="alert" hidden>
+      <span id="error-text"></span>
+      <button id="retry-button" class="button secondary small">重試</button>
+    </div>
     <main id="main" tabindex="-1"><div class="loading-state">正在準備你的學習內容…</div></main>
     <nav class="bottom-nav" aria-label="主要導覽">
-      <button data-page="home" class="active"><span>⌂</span>今日學習</button>
-      <button data-page="words"><span>▤</span>我的單字</button>
-      <button data-page="stats"><span>◴</span>成長紀錄</button>
-      <button data-page="settings"><span>⚙</span>學習設定</button>
+      <button data-page="home" class="active">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1v-9.5z"/></svg>
+        <span>今日學習</span>
+      </button>
+      <button data-page="words">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H7a2 2 0 0 1-2-2V4zm2 12h10V7a1 1 0 0 0-1-1H7v10zm0 2v1h10v-1H7z"/></svg>
+        <span>我的單字</span>
+      </button>
+      <button data-page="stats">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11h3.5v8H5zm5.25 0V5h3.5v14h-3.5zm5.25 0V14H19v5h-3.5z"/></svg>
+        <span>成長紀錄</span>
+      </button>
+      <button data-page="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.2 3.5c0-.4-.04-.8-.1-1.18l2.02-1.58-1.9-3.3-2.44.98a8.2 8.2 0 0 0-2.04-1.18L15.36 3h-3.8l-.38 2.74c-.73.28-1.42.68-2.04 1.18l-2.44-.98-1.9 3.3 2.02 1.58a8.5 8.5 0 0 0 0 2.36L4.8 14.76l1.9 3.3 2.44-.98c.62.5 1.31.9 2.04 1.18L11.56 21h3.8l.38-2.74c.73-.28 1.42-.68 2.04-1.18l2.44.98 1.9-3.3-2.02-1.58c.06-.38.1-.78.1-1.18z"/></svg>
+        <span>學習設定</span>
+      </button>
     </nav>
   </div>
   <script>window.EPOP_PWA=true;</script><script>
@@ -115,7 +1347,7 @@ var Learning = (function () {
   // FSRS-5 default weights; retention 0.9 makes the interval equal to stability.
   var W = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
   var DECAY = -0.5, FACTOR = 19 / 81, RETENTION = 0.9, MAX_INTERVAL = 36500;
-  var OVERDUE_SHARE = 0.2, FORECAST_DAYS = 30;
+  var OVERDUE_SHARE = 0.2, FORECAST_DAYS = 30, GOAL_STREAK_FROM = '2026-12-06';
   var RATING = {again: 1, hard: 2, good: 3, easy: 4};
   function normalize(value) {
     return String(value || '').normalize('NFKC').replace(/([\u3400-\u9fff々])[ヶヵケカかゖゕ](?=[\u3400-\u9fff々])/g, '$1か').replace(/[ァ-ヶ]/g, function (c) {
@@ -299,15 +1531,15 @@ var Learning = (function () {
     }
     return picked;
   }
-  function slots(s, kind) {
-    var total = kind === 'review' ? 5 : s.goal, ratio = kind === 'review' ? 0 : s.newRatio;
+  function slots(s) {
+    var total = s.goal, ratio = s.newRatio;
     var fresh = Math.round(total * ratio / 100);
     return {total: total, fresh: fresh, review: total - fresh};
   }
   // Reviews come first: overdue words fill 20% of review slots, words due today the rest,
   // either pool covers the other's shortfall, and any remaining slots take new words.
-  function plan(words, records, s, kind, now) {
-    var n = slots(s, kind), today = day(now);
+  function plan(words, records, s, now) {
+    var n = slots(s), today = day(now);
     var due = candidates(words, records, s, 'review', now);
     var overdue = due.filter(function (w) { return day(records[w.id].due) < today; });
     var dueToday = due.filter(function (w) { return day(records[w.id].due) >= today; });
@@ -326,13 +1558,14 @@ var Learning = (function () {
   }
   function start(words, records, profile, kind, now, id) {
     var s = settings(profile.settings), picked, available;
-    if (kind === 'daily' || kind === 'review') {
-      var result = plan(words, records, s, kind, now); picked = result.picked; available = result.available;
+    var normalizedKind = kind === 'weak' || kind === 'favorites' ? kind : 'daily';
+    if (normalizedKind === 'daily') {
+      var result = plan(words, records, s, now); picked = result.picked; available = result.available;
     } else {
-      var list = candidates(words, records, s, kind, now); available = list.length;
+      var list = candidates(words, records, s, normalizedKind, now); available = list.length;
       picked = list.slice(0, s.goal).map(function (w) { return {word: w, overdue: false}; });
     }
-    return {id: id, kind: kind, startedAt: now, completedAt: 0, index: 0,
+    return {id: id, kind: normalizedKind, startedAt: now, completedAt: 0, index: 0,
       total: picked.length, available: available, fresh: picked.filter(function(x) {return !(records[x.word.id] || {}).seen;}).length,
       queue: picked.map(function(x, i) {return question(x.word, records[x.word.id] || progress(), s.mode, i, {overdue: x.overdue});}),
       firstCorrect: 0, assisted: 0, mistakes: 0, reviewTotal: 0, reviewCorrect: 0, xp: 0, events: {}, results: {}};
@@ -343,6 +1576,28 @@ var Learning = (function () {
     var next = start(words, records, profile, kind, now, id);
     if(!next.total) throw new Error('目前設定沒有可用題目，原練習已保留。');
     next.startRequestId=requestId;return next;
+  }
+  function markStreakDay(profile, today, yesterday) {
+    profile.days = profile.days || [];
+    if (profile.lastDay === today) {
+      profile.streak = profile.streak || 1;
+    } else {
+      profile.streak = profile.lastDay === yesterday ? (profile.streak || 0) + 1 : 1;
+      profile.lastDay = today;
+    }
+    if (profile.days.indexOf(today) < 0) profile.days.push(today);
+  }
+  function checkGoalStreak(records, profile, now, session) {
+    var today = day(now), yesterday = day(now - DAY);
+    if (today < GOAL_STREAK_FROM) {
+      markStreakDay(profile, today, yesterday);
+      return;
+    }
+    if (profile.lastDay === today) return;
+    var goal = settings(profile.settings).goal;
+    var todayDone = Object.keys(records).filter(function(id) { return records[id] && records[id].lastDay === today; }).length;
+    var exhausted = !!(session && session.kind === 'daily' && session.available > 0 && session.available < goal && todayDone >= session.available);
+    if (todayDone >= goal || exhausted) markStreakDay(profile, today, yesterday);
   }
   // Applies one rated review to a word and the learner profile; returns the XP earned.
   function review(records, profile, wordId, mode, correct, helped, g, now, session) {
@@ -362,13 +1617,10 @@ var Learning = (function () {
     else p.lastFailed = true;
     // A first answer without hints is an Easy review; wrong edits and automatic reminders are not hints.
     schedule(p, g, now);
-    var today = day(now), yesterday = day(now - DAY);
-    profile.streak = profile.lastDay === today ? (profile.streak || 1) : profile.lastDay === yesterday ? (profile.streak || 0) + 1 : 1;
-    profile.lastDay = today; profile.days = profile.days || [];
-    if (profile.days.indexOf(today) < 0) profile.days.push(today);
     var xp = correct ? (helped ? 5 : 10) : 2;
     profile.xp = (profile.xp || 0) + xp;
     records[wordId] = p;
+    checkGoalStreak(records, profile, now, session);
     return {xp: xp, progress: p};
   }
   // Every way the blank may be typed: each kanji run in its kanji, its reading, or its leading
@@ -402,6 +1654,105 @@ var Learning = (function () {
       : spellings(q.answer, q.reading).concat([normalize(q.reading)], (q.aliases || []).map(normalize),
           [].concat.apply([], (q.alt || []).map(function (a) { return [normalize(a)].concat(spellings(a, q.reading)); })));
     return list.filter(function (a, i) { return a && list.indexOf(a) === i; });
+  }
+  var SMALL_KANA = {'ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お','っ':'つ','ゃ':'や','ゅ':'ゆ','ょ':'よ','ゎ':'わ','ゕ':'か','ゖ':'け'};
+  function baseVoice(c) { return String(c || '').normalize('NFD').replace(/[\u3099\u309A]/g, ''); }
+  function baseSmall(c) { return SMALL_KANA[c] || c; }
+  function sameVoiceBase(a, b) { return a !== b && baseVoice(a) === baseVoice(b); }
+  function sameSmallBase(a, b) { return a !== b && baseSmall(a) === baseSmall(b); }
+  function hasKanji(s) { return /[\u3400-\u9fff々〆ヵヶ]/.test(s || ''); }
+  function isLongVowel(ch, prev) {
+    if (ch === 'ー') return true;
+    if (!prev) return false;
+    if (ch === prev && /^[あいうえお]$/.test(ch)) return true;
+    if (ch === 'う' && /[おこそとのほもよろをごぞどぼぽうくすつぬふむゆるぐずづぶぷゅょ]/.test(prev)) return true;
+    if (ch === 'い' && /[えけせてねへめれゑげぜでべぺいきしちにひみりぎじぢびぴ]/.test(prev)) return true;
+    return false;
+  }
+  // Diagnoses near-miss answers within edit distance <= 2 without revealing target characters.
+  function diagnoseAnswer(value, targetListOrQuestion) {
+    var raw = String(value || '').normalize('NFKC').replace(/[\s　]/g, '');
+    var norm = normalize(value);
+    if (!norm) return null;
+    var answers = Array.isArray(targetListOrQuestion) ? targetListOrQuestion.map(normalize).filter(Boolean) : acceptedAnswers(targetListOrQuestion || {});
+    if (answers.indexOf(norm) >= 0) return null;
+    var uChars = Array.from(norm), dChars = Array.from(raw);
+    if (dChars.length !== uChars.length) dChars = uChars;
+    var userKanji = hasKanji(raw), best = null;
+    answers.forEach(function (ans) {
+      var tChars = Array.from(ans), n = uChars.length, m = tChars.length;
+      if (!m || Math.abs(n - m) > 2) return;
+      var dp = [];
+      for (var i = 0; i <= n; i++) { dp[i] = []; dp[i][0] = i; }
+      for (var j = 0; j <= m; j++) dp[0][j] = j;
+      for (i = 1; i <= n; i++) {
+        for (j = 1; j <= m; j++) {
+          var cost = uChars[i - 1] === tChars[j - 1] ? 0 : 1;
+          var v = Math.min(dp[i - 1][j - 1] + cost, dp[i - 1][j] + 1, dp[i][j - 1] + 1);
+          if (i > 1 && j > 1 && uChars[i - 1] === tChars[j - 2] && uChars[i - 2] === tChars[j - 1]) {
+            v = Math.min(v, dp[i - 2][j - 2] + 1);
+          }
+          dp[i][j] = v;
+        }
+      }
+      var dist = dp[n][m];
+      if (dist < 1 || dist > 2) return;
+      var ops = [], x = n, y = m;
+      while (x > 0 || y > 0) {
+        if (x > 0 && y > 0 && uChars[x - 1] === tChars[y - 1] && dp[x][y] === dp[x - 1][y - 1]) {
+          ops.unshift({type: 'ok', text: dChars[x - 1]}); x--; y--;
+        } else if (x > 1 && y > 1 && uChars[x - 1] === tChars[y - 2] && uChars[x - 2] === tChars[y - 1] && dp[x][y] === dp[x - 2][y - 2] + 1) {
+          ops.unshift({type: 'swap', text: dChars[x - 2] + dChars[x - 1]}); x -= 2; y -= 2;
+        } else if (x > 0 && y > 0 && dp[x][y] === dp[x - 1][y - 1] + 1) {
+          ops.unshift({type: 'sub', text: dChars[x - 1], u: uChars[x - 1], t: tChars[y - 1]}); x--; y--;
+        } else if (y > 0 && dp[x][y] === dp[x][y - 1] + 1) {
+          ops.unshift({type: 'ins', text: '_', t: tChars[y - 1], prevT: y > 1 ? tChars[y - 2] : ''}); y--;
+        } else {
+          ops.unshift({type: 'del', text: dChars[x - 1], u: uChars[x - 1]}); x--;
+        }
+      }
+      var okCount = 0, relatedCount = 0;
+      ops.forEach(function (op) {
+        if (op.type === 'ok') okCount++;
+        else if (op.type === 'swap') okCount += 2;
+        else if (op.type === 'sub' && (sameVoiceBase(op.u, op.t) || sameSmallBase(op.u, op.t))) relatedCount++;
+      });
+      var affinity = okCount + relatedCount;
+      if (dist === 1 && affinity < 1) return;
+      if (dist === 2 && affinity < 2) return;
+      var sameScript = userKanji === hasKanji(ans) ? 1 : 0;
+      var score = -dist * 1000 + sameScript * 100 + affinity * 10 + okCount;
+      if (!best || score > best.score) best = {dist: dist, ops: ops, score: score};
+    });
+    if (!best) return null;
+    var hasVoicing = false, hasSmall = false, otherSub = 0, insOps = [], delCount = 0, swapCount = 0;
+    best.ops.forEach(function (op) {
+      if (op.type === 'sub') {
+        if (sameVoiceBase(op.u, op.t)) hasVoicing = true;
+        else if (sameSmallBase(op.u, op.t)) hasSmall = true;
+        else otherSub++;
+      } else if (op.type === 'ins') insOps.push(op);
+      else if (op.type === 'del') delCount++;
+      else if (op.type === 'swap') swapCount++;
+    });
+    var reasons = [];
+    if (hasVoicing) reasons.push('注意清濁音／半濁音');
+    if (hasSmall) reasons.push('注意促音／拗音大小字');
+    if (otherSub) reasons.push(userKanji ? '標記處漢字或假名有誤' : '標記處假名有誤');
+    if (insOps.length) {
+      if (insOps.some(function (op) { return isLongVowel(op.t, op.prevT); })) reasons.push('注意長音（少 ' + insOps.length + ' 字）');
+      else if (insOps.some(function (op) { return op.t === 'っ'; })) reasons.push('注意促音（少 ' + insOps.length + ' 字）');
+      else if (insOps.some(function (op) { return op.t === 'ん'; })) reasons.push('注意撥音（少 ' + insOps.length + ' 字）');
+      else reasons.push('標記「_」處少 ' + insOps.length + ' 字');
+    }
+    if (delCount) reasons.push('刪除線處多打了 ' + delCount + ' 字');
+    if (swapCount) reasons.push('標記處字序顛倒');
+    return {
+      distance: best.dist,
+      tokens: best.ops.map(function (op) { return {type: op.type, text: op.text}; }),
+      reasons: reasons,
+      message: reasons.join(' · ')
+    };
   }
   function answer(session, records, profile, input, now, recorded) {
     if (session.events && session.events[input.eventId]) return session.events[input.eventId];
@@ -528,8 +1879,13 @@ var Learning = (function () {
       var result = s.results[id], at = result.answeredAt || s.completedAt;
       if (at && day(at) === today) todayWords[id] = true;
     });});
-    var active = sessions.filter(function(s) {return !s.completedAt && !s.closedAt && s.total;}).sort(function(a,b) {return b.startedAt-a.startedAt;})[0] || null;
-    var recent = sessions.filter(function(s){return s.completedAt||s.closedAt;}).sort(function(a,b) {return (b.completedAt||b.closedAt)-(a.completedAt||a.closedAt);}).slice(0,7);
+    var active = sessions.filter(function(s) {return !s.completedAt && !s.closedAt && s.total && day(s.startedAt) === today;}).sort(function(a,b) {return b.startedAt-a.startedAt;})[0] || null;
+    var recent = sessions.map(function(s) {
+      if (!s.completedAt && !s.closedAt && s.total && day(s.startedAt) < today && Object.keys(s.results || {}).length) {
+        return summarize(Object.assign({}, s, {closedAt: startOfDay(s.startedAt) + DAY - 1, closedReason: 'expired'}));
+      }
+      return s;
+    }).filter(function(s){return s.completedAt||s.closedAt;}).sort(function(a,b) {return (b.completedAt||b.closedAt)-(a.completedAt||a.closedAt);}).slice(0,7);
     var totalFirst = 0, correctFirst = 0, reviewTotal = 0, reviewCorrect = 0;
     sessions.forEach(function(s) {totalFirst += Object.keys(s.results || {}).length; correctFirst += s.firstCorrect || 0; reviewTotal += s.reviewTotal || 0; reviewCorrect += s.reviewCorrect || 0;});
     var modes = {};
@@ -550,7 +1906,7 @@ var Learning = (function () {
       reviewAccuracy: reviewTotal ? Math.round(reviewCorrect/reviewTotal*100) : null, reviewTotal: reviewTotal,
       completedSessions: completed.length, forecast: forecast(words, records, profile.settings, now),
       available: candidates(words, records, profile.settings, 'daily', now).length,
-      words: words.map(function(w) {return Object.assign({},w,{progress: records[w.id] || progress(),status: status(records[w.id])});})};
+      words: words.map(function(w) {var p = records[w.id] || progress(); return Object.assign({}, w, {progress: p, status: status(records[w.id]), mastered: mastered(p)});})};
   }
 
   // --- Event log: every change is an event; state is rebuilt by replaying events in time order.
@@ -581,7 +1937,7 @@ var Learning = (function () {
   function closeActive(state, at, except) {
     state.sessions = state.sessions.map(function(s) {
       if (s.id === except || s.completedAt || s.closedAt || !s.total) return s;
-      s.closedAt = at; s.closedReason = 'replaced';
+      s.closedAt = at; s.closedReason = at && day(s.startedAt) < day(at) ? 'expired' : 'replaced';
       return summarize(s);
     });
   }
@@ -600,6 +1956,7 @@ var Learning = (function () {
       });
     } else if (event.kind === 'settings') {
       state.profile.settings = settings(Object.assign({}, payload.settings, {onboarding: true}));
+      if (at && day(at) >= GOAL_STREAK_FROM) checkGoalStreak(state.records, state.profile, at, null);
     } else if (event.kind === 'favorite') {
       var fav = migrate(state.records[payload.wordId]); fav.favorite = !!payload.value; state.records[payload.wordId] = fav;
     } else if (event.kind === 'start') {
@@ -630,9 +1987,9 @@ var Learning = (function () {
     }).forEach(function(event) { apply(state, words, Object.assign({}, event, {merged: true})); });
     return state;
   }
-  return {textFallback: textFallback, normalize: normalize, acceptedAnswers: acceptedAnswers, day: day, defaults: defaults, settings: settings, progress: progress, status: status,
+  return {textFallback: textFallback, normalize: normalize, acceptedAnswers: acceptedAnswers, diagnoseAnswer: diagnoseAnswer, day: day, defaults: defaults, settings: settings, progress: progress, status: status,
     candidates: candidates, openNew: openNew, start: start, answer: answer, dashboard: dashboard, forecast: forecast, examples: examples,
-    isDue: isDue, summarize: summarize, completedWords: completedWords, mastered: mastered, migrate: migrate, compact: compact, apply: apply, replay: replay, emptyState: emptyState, RATING: RATING,
+    isDue: isDue, summarize: summarize, completedWords: completedWords, mastered: mastered, migrate: migrate, compact: compact, apply: apply, replay: replay, emptyState: emptyState, RATING: RATING, GOAL_STREAK_FROM: GOAL_STREAK_FROM,
     fsrs: {schedule: schedule, intervalDays: intervalDays, retrievability: retrievability}};
 })();
 
@@ -761,15 +2118,85 @@ var Learning = (function () {
     return syncing;
   }
 
+  const PUSH_KEY='epop-push-enabled';
+  const base64ToBytes=b64=>{const pad='='.repeat((4-b64.length%4)%4),raw=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0));};
+  const pushSupported=()=>typeof Notification!=='undefined'&&'serviceWorker' in navigator;
+  function pushState(){
+    if(!pushSupported())return 'unsupported';
+    if(Notification.permission==='denied')return 'denied';
+    if(Notification.permission==='granted'&&localStorage.getItem(PUSH_KEY)==='1')return 'enabled';
+    return 'disabled';
+  }
+  async function syncPushSubscription(enabled){
+    if(!user||!pushSupported()||!('PushManager' in window))return false;
+    try{
+      const reg=await navigator.serviceWorker.ready;
+      if(!reg?.pushManager)return false;
+      let sub=await reg.pushManager.getSubscription();
+      if(!enabled){
+        if(sub){
+          const endpoint=sub.endpoint;
+          try{await sub.unsubscribe();}catch(e){}
+          try{await client.from('push_subscriptions').delete().eq('user_id',user.id).eq('endpoint',endpoint);}catch(e){}
+        }
+        return false;
+      }
+      if(!sub){
+        const meta=await timeout(client.from('app_meta').select('value').eq('key','vapid_public_key').maybeSingle(),6000);
+        const vapid=meta?.data?.value;
+        if(!vapid)return false;
+        sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64ToBytes(vapid)});
+      }
+      const json=sub.toJSON?sub.toJSON():{};
+      if(json.endpoint&&json.keys?.p256dh&&json.keys?.auth){
+        await client.from('push_subscriptions').upsert({
+          user_id:user.id,endpoint:json.endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth,
+          enabled:true,updated_at:new Date().toISOString()
+        },{onConflict:'user_id,endpoint'});
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+  async function enablePush(){
+    if(!pushSupported())throw new Error('請先將此網站「加入主畫面」，從手機主畫面開啟 App 即可啟用通知。');
+    const perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+    if(perm!=='granted')throw new Error('通知權限未開啟，請到手機或瀏覽器的網站設定中允許通知。');
+    localStorage.setItem(PUSH_KEY,'1');
+    await syncPushSubscription(true);
+    return pushState();
+  }
+  async function disablePush(){
+    localStorage.removeItem(PUSH_KEY);
+    await syncPushSubscription(false);
+    return pushState();
+  }
+  async function testNotification(info={}){
+    const goal=Number(info.goal)||20,done=Number(info.todayCount)||0,streak=Number(info.streak)||0;
+    const remaining=Math.max(0,goal-done);
+    const title=remaining>0?(streak>0?`🔥 維持 ${streak} 天連勝！`:'今日日文練習提醒'):`✓ 今日目標已達成（🔥 ${streak} 天）`;
+    const body=remaining>0?`今天還差 ${remaining} 題就達成每日目標了，花幾分鐘完成吧！`:`測試通知成功！未完成目標時，會在設定時間、22:00 與 23:00 提醒你。`;
+    if(!pushSupported())return {shown:false,title,body};
+    const perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+    if(perm!=='granted')throw new Error('請先允許瀏覽器通知權限，才能預覽手機通知。');
+    try{
+      const reg=await navigator.serviceWorker?.getRegistration?.();
+      if(reg?.showNotification){await reg.showNotification(title,{body,icon:'./icon-192.png',badge:'./icon-192.png',tag:'epop-daily-reminder',renotify:true,data:{url:'./#home'}});return {shown:true,title,body};}
+      if(reg?.active){reg.active.postMessage({type:'SHOW_TEST_NOTIFICATION',title,body});return {shown:true,title,body};}
+    }catch(e){}
+    try{new Notification(title,{body,icon:'./icon-192.png',tag:'epop-daily-reminder'});return {shown:true,title,body};}catch(e){}
+    return {shown:false,title,body};
+  }
+
   const fresh=()=>Learning.dashboard(words,state.records,state.profile,state.sessions,Date.now());
   const released=s=>({...Learning.settings(s),topic:'all',mode:'recall'});
   async function run(method,args){
     if(!user)throw new Error('請先登入。');
     state.profile.settings=released(state.profile.settings);
-    const active=()=>state.sessions.find(s=>!s.completedAt&&!s.closedAt&&s.total);
+    const active=()=>{const today=Learning.day(Date.now());return state.sessions.find(s=>!s.completedAt&&!s.closedAt&&s.total&&Learning.day(s.startedAt)===today);};
     if(method==='getDashboard')return fresh();
     if(method==='exportLearningBackup')return {format:'jepop-backup',version:2,exportedAt:Date.now(),data:clone({profile:state.profile,records:state.records,sessions:state.sessions}),events:[...events.values()].map(({synced,...e})=>e)};
-    if(method==='updateSettings'){await record('settings',{settings:released(args[0])});return fresh();}
+    if(method==='updateSettings'){await record('settings',{settings:released(args[0])});if(pushState()==='enabled')syncPushSubscription(true);return fresh();}
     if(method==='startSession'){
       const current=active();if(current)return clone(current);
       const next=Learning.start(words,state.records,state.profile,args[0],Date.now(),uid());
@@ -806,7 +2233,7 @@ var Learning = (function () {
 
   function loginView(){
     const nav=document.querySelector('.bottom-nav');if(nav)nav.hidden=true;
-    $('main').innerHTML='<section class="panel"><h1>登入你的日文學習帳號</h1><p>題庫與進度會存在這台裝置，並同步到雲端，換裝置登入也能繼續練習。</p><form id="cloud-auth"><div class="field"><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="username" required></div><div class="field"><label for="auth-password">密碼</label><input id="auth-password" type="password" minlength="8" autocomplete="current-password" required></div><div class="field"><label for="auth-invite">邀請碼（註冊時需要）</label><input id="auth-invite" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></div><div class="actions"><button class="button" type="submit">登入</button><button class="button ghost" type="submit" name="signup">註冊帳號</button></div><p id="auth-message" role="status"></p></form></section>';
+    $('main').innerHTML='<section class="panel auth-panel"><h1>登入你的學習帳號</h1><p class="muted">進度會保存在此裝置並同步雲端，換裝置也能接續。</p><form id="cloud-auth"><div class="field"><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="username" required></div><div class="field"><label for="auth-password">密碼</label><input id="auth-password" type="password" minlength="8" autocomplete="current-password" required></div><div class="field"><label for="auth-invite">邀請碼（新註冊時填寫）</label><input id="auth-invite" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></div><div class="actions stack"><button class="button primary full" type="submit">登入</button><button class="button ghost full" type="submit" name="signup">使用邀請碼註冊新帳號</button></div><p id="auth-message" class="note" role="status"></p></form></section>';
     $('cloud-auth').addEventListener('submit',async event=>{
       event.preventDefault();event.stopPropagation();const form=event.currentTarget,notice=$('auth-message'),signup=event.submitter?.name==='signup';
       const credentials={email:$('auth-email').value,password:$('auth-password').value},invite=$('auth-invite').value.trim();
@@ -832,6 +2259,7 @@ var Learning = (function () {
       rebuild();
       // Wait briefly for other devices' answers; after that, sync continues in the background.
       await Promise.race([sync(),new Promise(resolve=>setTimeout(resolve,4000))]);
+      if(pushState()==='enabled')syncPushSubscription(true);
       if(!listening){
         listening=true;
         window.addEventListener?.('online',()=>sync());
@@ -844,14 +2272,20 @@ var Learning = (function () {
     status,
     pending:()=>unsynced().length,
     forecast:settings=>Learning.forecast(words,state.records,released(settings),Date.now()),
+    pushSupported,
+    pushState,
+    enablePush,
+    disablePush,
+    testNotification,
     onChange:null,
     async logout(){
       let reports=0;try{reports=(await db?.all('outbox'))?.length||0;}catch(e){}
       const pending=unsynced().length;
       if((pending||reports)&&!confirm('還有 '+(pending?pending+' 筆作答':'')+(pending&&reports?'和 ':'')+(reports?reports+' 筆題目回報':'')+'尚未同步到雲端，登出會刪除這些資料。確定要登出嗎？'))return;
+      try{await syncPushSubscription(false);}catch(e){}
       // Local sign-out works offline too; the server session simply expires.
       try{await client.auth.signOut({scope:'local'});}catch(e){}
-      await db?.drop?.();localStorage.removeItem('jepop-draft');localStorage.removeItem(LAST_USER);location.reload();
+      await db?.drop?.();localStorage.removeItem('jepop-draft');localStorage.removeItem(PUSH_KEY);localStorage.removeItem(LAST_USER);location.reload();
     }
   };
 })();
@@ -861,9 +2295,10 @@ var Learning = (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const labels = {recall:'句子回想',reading:'漢字讀音',listening:'聽力填空',usage:'助詞・活用',mixed:'適性混合',new:'未學習',learning:'熟悉中',weak:'待加強'};
+const labels = {recall:'句子回想',reading:'漢字讀音',listening:'聽力填空',usage:'助詞・活用',mixed:'適性混合',new:'未學習',learning:'熟悉中',weak:'待加強',mastered:'已熟記'};
 const topics = {all:'全部主題',daily:'日常生活',travel:'日本旅行',food:'飲食點餐',grammar:'助詞與活用'};
-const state = {page:'home',data:null,session:null,feedback:null,answeredQuestion:null,busy:false,filter:'all',search:'',retry:null,draft:{},storage:true};
+const WORD_PAGE_SIZE = 60, TYPO_DELAY_MS = 1500;
+const state = {page:'home',data:null,session:null,feedback:null,answeredQuestion:null,busy:false,filter:'all',levelFilter:'all',wordLimit:WORD_PAGE_SIZE,search:'',retry:null,draft:{},storage:true};
 function uid() {return window.crypto?.randomUUID ? crypto.randomUUID() : 'learner_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);}
 function readLocal(key) {try{return localStorage.getItem(key);}catch(e){state.storage=false;return null;}}
 function writeLocal(key,value) {try{localStorage.setItem(key,value);}catch(e){state.storage=false;}}
@@ -877,15 +2312,29 @@ async function task(action,retry) {
   try{await action();state.retry=null;}catch(e){$('error-text').textContent=e.message||'發生錯誤，請重試。';$('error-panel').hidden=false;state.retry=retry||(()=>task(action));}
   finally{state.busy=false;document.querySelectorAll('button').forEach(b=>{if(b.dataset.wasDisabled!==undefined){b.disabled=b.dataset.wasDisabled==='1';delete b.dataset.wasDisabled;}});$('retry-button').disabled=false;window.epopUpdates?.offer();}
 }
-function notify(text){$('message').textContent=text;$('message').hidden=false;clearTimeout(state.toast);state.toast=setTimeout(()=>$('message').hidden=true,6000);}
+function notify(text){$('message').textContent=text;$('message').hidden=false;clearTimeout(state.toast);state.toast=setTimeout(()=>$('message').hidden=true,5500);}
 function day(ts=Date.now()){return new Date(ts+8*3600000).toISOString().slice(0,10);}
 function when(ts){if(!ts)return '完成學習後安排';return new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Taipei'}).format(ts);}
 function todayText(){return new Intl.DateTimeFormat('zh-TW',{month:'long',day:'numeric',weekday:'long',timeZone:'Asia/Taipei'}).format(new Date());}
 function progress(percent){return `<div class="progress-track"><span style="width:${Math.max(0,Math.min(100,percent))}%"></span></div>`;}
 function button(text,action,kind='secondary',extra=''){return `<button class="button ${kind}" data-action="${action}" ${extra}>${text}</button>`;}
-function header(){const d=state.data;if(!d)return;$('header-streak').textContent=`🔥 ${d.streak} 天`;$('header-level').textContent=`Lv. ${1+Math.floor(d.profile.xp/100)}`;$('xp-fill').style.width=(d.profile.xp%100)+'%';$('xp-text').textContent=`${d.profile.xp%100} / 100 XP`;}
+function header(){
+  const d=state.data;if(!d)return;
+  const streakEl=$('header-streak'),achieved=d.todayCount>=d.profile.settings.goal||d.profile.lastDay===day();
+  streakEl.textContent=`🔥 ${d.streak} 天`;
+  streakEl.classList?.toggle?.('achieved',!!achieved);
+  $('header-level').textContent=`Lv. ${1+Math.floor(d.profile.xp/100)}`;
+  $('xp-fill').style.width=(d.profile.xp%100)+'%';
+  $('xp-text').textContent=`${d.profile.xp%100} / 100 XP`;
+}
 function stopSpeech(){speak.current=null;window.speechSynthesis?.cancel();}
-function go(page){if(state.busy)return;state.keepKeyboard=false;state.composing=false;stopSpeech();state.page=page;render();window.scrollTo({top:0,behavior:'instant'});}
+function go(page){
+  if(state.busy)return;
+  clearTimeout(state.liveHintTimer);
+  state.keepKeyboard=false;state.composing=false;stopSpeech();
+  if(page==='words')state.wordLimit=WORD_PAGE_SIZE;
+  state.page=page;render();window.scrollTo({top:0,behavior:'instant'});
+}
 function render(){
   if(!state.data)return;header();
   document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===state.page||(state.page==='quiz'&&b.dataset.page==='home'));b.setAttribute('aria-current',b.classList.contains('active')?'page':'false');});
@@ -902,24 +2351,54 @@ function render(){
     input.setAttribute('enterkeyhint',source.getAttribute('enterkeyhint'));
     input.setAttribute('aria-busy',source.getAttribute('aria-busy'));
     input.value=source.value;
-    form.querySelector('.answer-status').textContent=nextForm.querySelector('.answer-status').textContent;
+    form.querySelector('.answer-status').innerHTML=nextForm.querySelector('.answer-status').innerHTML;
     form.querySelector('.answer-status').className=nextForm.querySelector('.answer-status').className;
   }else $('main').innerHTML=markup;
   document.body.classList.toggle('quiz-mode',state.page==='quiz');if(state.page==='quiz'&&state.feedback&&state.keepKeyboard)$('answer-input')?.focus({preventScroll:true});
   if(state.page==='quiz'&&!state.feedback){const input=$('answer-input');if(input){input.value=state.draft.answer||'';if(window.innerWidth>600||state.keepKeyboard)input.focus({preventScroll:true});}}
 }
-function homeView(){const d=state.data,s=d.profile.settings,active=d.active,done=d.todayCount>=s.goal;
-  return `<div class="title-row"><div><div class="eyebrow">${esc(todayText())}</div><h1>${done?'今天的努力，已經留下來了。':'今天，也往前一點。'}</h1><p class="muted">${esc(s.level==='all'?'不限程度':s.level+' 新字')} · 每天 ${s.goal} 題 · 新字 ${s.newRatio}%</p></div></div>
-  ${!s.onboarding?`<div class="panel" style="margin-bottom:18px"><h3>先選一個你想做到的小目標</h3><p class="muted">選擇每天的題數、新字比例與程度，用句子回想累積日文。</p>${button('設定我的學習計畫','settings','','')}</div>`:''}
+
+function homeView(){
+  const d=state.data,s=d.profile.settings,active=d.active,done=d.todayCount>=s.goal,remaining=Math.max(0,s.goal-d.todayCount);
+  const pct=Math.min(100,Math.round(d.todayCount/s.goal*100));
+  const subText=active?`本輪已完成 ${Learning.completedWords(active)} ／ ${active.total} 題，可隨時接著完成。`
+    :d.due?`待複習 ${d.due} 題${d.overdue?`（含逾期 ${d.overdue} 題）`:''}優先排入，新字 ${s.newRatio}%。`
+    :d.available?'目前無到期複習，這輪將安排新單字。'
+    :'目前設定下已無可安排題目，可切換程度或練習錯題與收藏。';
+  return `<div class="page-head">
+    <div><div class="page-date">${esc(todayText())}</div><h1>${done?'今日目標已達成':'今日學習'}</h1></div>
+    <button class="pill-action" data-action="settings">${esc(s.level==='all'?'不限程度':s.level)} · ${s.goal} 題 ⚙</button>
+  </div>
+  ${!s.onboarding?`<section class="panel" style="margin-bottom:14px"><div class="between"><div><h3>先設定你的每日目標</h3><p class="muted" style="margin:0">挑選每天題數與 JLPT 程度，做滿目標即可維持連勝。</p></div>${button('設定計畫','settings','secondary small')}</div></section>`:''}
   ${d.forecast?.overloaded?forecastHtml(d.forecast):''}
-  <section class="hero"><div class="eyebrow">YOUR DAILY PRACTICE</div><h2>${active?'上次的練習，接著完成。':done?'完成了，明天再一起。':'每天 '+s.goal+' 題，複習優先。'}</h2>
-  <p class="muted">${active?`已完成 ${active.index} 次作答，包含錯題重練。`:d.due?`目前有 ${d.due} 題到期複習${d.overdue?`（其中 ${d.overdue} 題已逾期）`:''}，會優先安排。`:d.available?'目前沒有到期複習，這輪以新字為主。':'目前沒有可安排的題目，可以練錯題、收藏，或換個程度。'}</p>
-  ${progress(d.todayCount/s.goal*100)}<div class="between"><small>今日已完成 ${d.todayCount}／${s.goal} 題</small><span class="tag green">${done?'今日目標達成':'每題立即累積'}</span></div>
-  <div class="actions">${button(active?'繼續練習 →':done?'再練一輪 →':'開始今日學習 →','start','','data-kind="daily" '+(!active&&!d.available?'disabled':''))}${active?button('開新練習','start-new','secondary','data-kind="daily" '+(!d.available?'disabled':'')):''}${button('調整計畫','settings','ghost')}${d.due?button('只複習 5 題','start','ghost','data-kind="review"'):''}</div></section>
-  <div class="grid"><div class="tile"><small>到期複習</small><strong class="number-green">${d.due}</strong><small>${d.overdue?'其中逾期 '+d.overdue+' 題':'優先鞏固記憶'}</small></div><div class="tile"><small>待加強</small><strong>${d.counts.weak}</strong><small>提示或錯題紀錄</small></div><div class="tile"><small>已學習單字</small><strong>${d.counts.learning+d.counts.weak}</strong><small>${d.mastered?`其中 ⭐ 已熟記 ${d.mastered} 個`:'練習過的單字'}</small></div></div>
-  <div class="grid two"><section class="panel"><h3>↻ 把忘記的，再記回來</h3><p class="muted">錯題與提示題有自己的練習入口。</p>${button('重練待加強 '+d.counts.weak+' 題','start','secondary','data-kind="weak" '+(!d.counts.weak&&!active?'disabled':''))}</section><section class="panel"><h3>☆ 你的專屬單字本</h3><p class="muted">收藏真正想用的詞，讓學習貼近生活。</p>${button('練習收藏 '+d.favorites+' 題','start','secondary','data-kind="favorites" '+(!d.favorites&&!active?'disabled':''))}</section></div>
-  <section class="panel"><div class="between"><h3>下次回來，已經安排好了</h3><span class="tag">台北時間</span></div><p class="muted">${d.due?`還有 ${d.due} 題可以複習。`:d.nextReview?`下一批複習：${when(d.nextReview)}。`:'完成第一輪，就會有你的複習安排。'}你的每日提醒時間是 ${esc(s.reminder)}。</p><button class="text-link" data-action="calendar">下載每日提醒到行事曆 ↗</button><p class="note">下載後需在行事曆中匯入，並確認通知設定。</p></section>`;
+  <section class="hero">
+    <div class="hero-top">
+      <h2>${active?'今日練習進行中':done?'太棒了，今天達標了！':`每日目標 ${s.goal} 題`}</h2>
+      <span class="tag ${done?'green':'amber'}">${done?'🔥 今日連勝已達成':`再 ${remaining} 題維持連勝`}</span>
+    </div>
+    <p class="hero-sub">${esc(subText)}</p>
+    <div class="hero-progress-meta"><span>今日完成 ${d.todayCount} ／ ${s.goal} 題</span><span>${pct}%</span></div>
+    ${progress(pct)}
+    ${button(active?'繼續練習 →':done?'再練一輪 →':'開始今日學習 →','start','cta','data-kind="daily" '+(!active&&!d.available?'disabled':''))}
+    ${active?`<div class="sub-action-row"><button class="text-link" data-action="start-new" data-kind="daily" ${!d.available?'disabled':''}>重新抽一輪題目</button></div>`:''}
+  </section>
+  <div class="grid">
+    <div class="tile"><span class="tile-label">到期複習</span><strong class="number-green">${d.due}</strong><small>${d.overdue?`逾期 ${d.overdue} 題`:'今日待鞏固'}</small></div>
+    <div class="tile"><span class="tile-label">待加強</span><strong>${d.counts.weak}</strong><small>曾用提示或答錯</small></div>
+    <div class="tile"><span class="tile-label">已學單字</span><strong>${d.counts.learning+d.counts.weak}</strong><small>${d.mastered?`⭐ 已熟記 ${d.mastered} 個`:'持續累積中'}</small></div>
+  </div>
+  <div class="grid two">
+    <section class="panel practice-card">
+      <div><h3>↻ 錯題與待加強</h3><p class="muted">針對曾答錯或使用提示的單字集中複習。</p></div>
+      ${button(`重練待加強 (${d.counts.weak})`,'start','secondary','data-kind="weak" '+(!d.counts.weak?'disabled':''))}
+    </section>
+    <section class="panel practice-card">
+      <div><h3>★ 收藏單字本</h3><p class="muted">隨時複習自己標記收藏的重點詞彙。</p></div>
+      ${button(`練習收藏 (${d.favorites})`,'start','secondary','data-kind="favorites" '+(!d.favorites?'disabled':''))}
+    </section>
+  </div>`;
 }
+
 function loadDraft(){state.submittedAnswer='';const q=state.session?.queue[state.session.index];const key=q?state.session.id+':'+q.id:'';let draft={};try{draft=JSON.parse(readLocal('jepop-draft')||'{}');}catch(e){}state.draft=draft.key===key?draft:{key,answer:'',hints:0,revealed:false,assistedAudio:false};}
 function saveDraft(){writeLocal('jepop-draft',JSON.stringify(state.draft));}
 function zhHtml(text){return esc(text).replace(/\*\*(.+?)\*\*/g,'<mark class="target">$1</mark>');}
@@ -932,8 +2411,9 @@ function speechText(text){return String(text).replace(/\{[^|}]+\|([^}]+)\}/g,'$1
 function illustrationHtml(q){
   if(!q.image_url)return '';
   let url;try{url=new URL(q.image_url);if(url.protocol!=='https:')return '';}catch(e){return '';}
-  return `<figure class="question-illustration"><img src="${esc(url.href)}" alt="${esc(q.image_alt||'題目示意圖')}" referrerpolicy="no-referrer"><figcaption>示意圖 · 答題參考（圖片未載入時可繼續作答）</figcaption></figure>`;
+  return `<figure class="question-illustration"><img src="${esc(url.href)}" alt="${esc(q.image_alt||'題目示意圖')}" referrerpolicy="no-referrer"><figcaption>題目示意圖</figcaption></figure>`;
 }
+
 function quizView(){
   const session=state.session,q=state.feedback?state.answeredQuestion:session?.queue[session.index];if(!q)return '<div class="empty">練習已完成</div>';
   const feedback=state.feedback,reading=q.mode==='reading',listening=q.mode==='listening',hints=state.draft.hints||0;
@@ -941,16 +2421,18 @@ function quizView(){
   return `<div class="quiz-layout">
     <div class="quiz-top"><button class="text-link" data-action="home">← 暫停練習</button><span class="tag ${q.overdue&&!q.round?'amber':''}">${q.round?'重練':q.overdue?'重新複習':q.wasNew?'新單字':'複習'} · ${esc(labels[q.mode])}</span><span class="quiz-count">${session.combo>=2?`<span class="combo ${comboMilestone(session.combo)?'milestone':''}" aria-label="連續答對 ${session.combo} 題">🔥 ${session.combo} 連對</span>`:''}${done} / ${session.total}</span></div>
     ${progress(done/session.total*100)}
-    <section class="quiz-question ${feedback?'is-feedback':''}" aria-live="polite">${feedback?'':`<div class="eyebrow">${reading?'READ THE WORD':listening?'LISTEN & RECALL':'RECALL IN CONTEXT'}</div>`}
-    <p class="quiz-translation">${reading?'請輸入這個單字的假名。':listening?esc('聽完整句子，填入：'+q.meaning):zhHtml(q.translation)}</p>
-    <div class="sentence">${reading?esc(q.answer):listening&&!feedback?'<span class="listening-symbol">♫</span>':sentenceHtml(q.sentence,!feedback)}</div>${listening&&!feedback?button('無法播放？改用文字練習','text-fallback','ghost small'):''}${q.assistedAudio?'<small>已切換文字練習，記為提示</small>':''}${q.hint?`<p class="word-hint"><span>提示</span>${esc(q.hint)}</p>`:''}${q.form?`<p class="word-hint"><span>變化</span>${esc(q.form)}</p>`:''}${illustrationHtml(q)}${feedback?`<div class="result-block"><span class="result-label">答案</span><p class="answer">${esc(feedback.answer)}<small>${esc(feedback.reading)}</small></p>${wordInfoHtml(q)}${reading||listening?`<p class="result-zh">${zhHtml(q.translation)}</p>`:''}<span class="result-label">解析</span><p class="explanation">${esc(feedback.explanation)}</p></div>${reportHtml(q)}`:hints?`<div class="hint-block"><span class="eyebrow">提示 ${hints} / 2</span><p>讀音開頭是「<strong>${esc(Array.from(q.reading)[0])}</strong>」。</p>${hints===2?'<p class="muted">已朗讀完整句子，試著回想答案。</p>':''}</div>`:''}</section>
-    <form id="answer-form" class="quiz-answer"><label class="answer-label" for="answer-input">${feedback?'你的答案':reading?'輸入假名':'輸入日文（漢字、假名或混用）'}</label>
-    <div class="answer-row"><input id="answer-input" class="answer-input ${feedback?.correct?'correct':''}" type="text" lang="ja" autocomplete="off" spellcheck="false" enterkeyhint="${feedback?'next':'done'}" placeholder="${feedback?'已記錄，按下一步繼續':'在這裡輸入答案…'}" value="${esc(feedback?state.submittedAnswer||'':state.draft.answer||'')}" aria-busy="${!!state.draft.pending}"><span class="answer-action">${feedback?button(feedback.completed?'查看成果 →':'下一題 →','next','','type="button"'):button(hints===0?'提示':hints===1?'再提示':'看解答',hints>=2?'reveal':'hint','secondary',`type="button" title="${hints===0?'提示 1 · 首個假名':hints===1?'提示 2 · 朗讀整句':'看解答'}" ${state.draft.pending?'disabled':''}`)}</span></div>
-    <div id="answer-status" class="answer-status" role="status">${feedback?'已儲存這次作答':state.draft.pending?'正在儲存…':'答對會自動送出，不限修改次數。'}</div></form>
+    <section class="quiz-question ${feedback?'is-feedback':''}" aria-live="polite">
+      <p class="quiz-translation">${reading?'請輸入這個單字的假名。':listening?esc('聽完整句子，填入：'+q.meaning):zhHtml(q.translation)}</p>
+      <div class="sentence">${reading?esc(q.answer):listening&&!feedback?'<span class="listening-symbol">♫</span>':sentenceHtml(q.sentence,!feedback)}</div>${listening&&!feedback?button('無法播放？改用文字練習','text-fallback','ghost small'):''}${q.assistedAudio?'<small>已切換文字練習，記為提示</small>':''}${q.hint?`<p class="word-hint"><span>提示</span>${esc(q.hint)}</p>`:''}${q.form?`<p class="word-hint"><span>變化</span>${esc(q.form)}</p>`:''}${illustrationHtml(q)}${feedback?`<div class="result-block"><span class="result-label">答案</span><p class="answer">${esc(feedback.answer)}<small>${esc(feedback.reading)}</small></p>${wordInfoHtml(q)}${reading||listening?`<p class="result-zh">${zhHtml(q.translation)}</p>`:''}<span class="result-label">解析</span><p class="explanation">${esc(feedback.explanation)}</p></div>${reportHtml(q)}`:hints?`<div class="hint-block"><span class="eyebrow">提示 ${hints} / 2</span><p>讀音開頭是「<strong>${esc(Array.from(q.reading)[0])}</strong>」。</p>${hints===2?'<p class="muted">已朗讀完整句子，試著回想答案。</p>':''}</div>`:''}
+    </section>
+    <form id="answer-form" class="quiz-answer">
+      <label class="answer-label" for="answer-input">${feedback?'你的答案':reading?'輸入假名':'輸入日文（漢字、假名或混用）'}</label>
+      <div class="answer-row"><input id="answer-input" class="answer-input ${feedback?.correct?'correct':''}" type="text" lang="ja" autocomplete="off" spellcheck="false" enterkeyhint="${feedback?'next':'done'}" placeholder="${feedback?'已記錄，按下一步繼續':'在這裡輸入答案…'}" value="${esc(feedback?state.submittedAnswer||'':state.draft.answer||'')}" aria-busy="${!!state.draft.pending}"><span class="answer-action">${feedback?button(feedback.completed?'查看成果 →':'下一題 →','next','','type="button"'):button(hints===0?'提示':hints===1?'再提示':'看解答',hints>=2?'reveal':'hint','secondary',`type="button" title="${hints===0?'提示 1 · 首個假名':hints===1?'提示 2 · 朗讀整句':'看解答'}" ${state.draft.pending?'disabled':''}`)}</span></div>
+      <div id="answer-status" class="answer-status" role="status">${feedback?'已儲存這次作答':state.draft.pending?'正在儲存…':'答對會自動送出，不限修改次數。'}</div>
+    </form>
   </div>`;
 }
-// The result pop-up sits just above the answer form (kept mounted across re-renders), so it stays in view
-// when the phone keyboard has scrolled the page down to the input.
+
 function popResult(feedback){document.querySelectorAll?.('.result-pop').forEach(el=>el.remove());if(!document.body?.appendChild||!document.createElement)return;const el=document.createElement('div'),anchor=document.querySelector?.('.quiz-answer');el.className='result-pop'+(anchor?' anchored':'');el.setAttribute('role','status');el.innerHTML=feedbackTop(feedback);(anchor||document.body).appendChild(el);setTimeout(()=>el.remove?.(),1700);}
 function feedbackTop(feedback){return `<div class="feedback-head"><div class="feedback-title ${state.praise?'win':''}"><strong>${state.praise?'✓ '+esc(state.praise.title):feedback.correct?'✓ 答對了':'這題先記起來'}</strong><span class="${state.praise&&feedback.xp?'xp-pop':''}">${feedback.xp?'+'+feedback.xp+' XP':'重練完成'}</span></div>${feedback.mastered?`<p class="mastered-badge">⭐ 這個字升級為已熟記</p>`:''}${state.praise?.next?`<p class="learned-note">${esc(state.praise.next)}</p>`:feedback.first&&feedback.nextReview>Date.now()?`<p class="learned-note">下次複習：${when(feedback.nextReview)}</p>`:''}</div>`;}
 function reportHtml(q){
@@ -959,41 +2441,51 @@ function reportHtml(q){
   return `<div class="report-form"><label class="answer-label" for="report-category">哪裡有問題？</label><select id="report-category">${options({sentence:'例句有誤',translation:'翻譯有誤',answer:'答案或讀音有誤',ambiguous:'有其他也說得通的答案',other:'其他'},'sentence')}</select><label class="answer-label" for="report-note">補充說明（選填）</label><textarea id="report-note" maxlength="1000" rows="2"></textarea><div class="actions">${button('送出回報','report-send','secondary small')}${button('取消','report-cancel','ghost small')}</div></div>`;
 }
 async function sendReport(){const q=state.answeredQuestion;if(!q)return;const report={word_id:q.wordId,word:q.word,sentence:q.sentence,translation:q.translation,category:$('report-category').value,note:$('report-note').value.trim().slice(0,1000)};await task(async()=>{await api('reportProblem',report);state.reporting=false;state.reportedId=q.id;render();notify('已收到回報，連線時會送到雲端。');});}
-async function start(kind,newRound=false){const requestId=uid();await task(async()=>{const s=await api(newRound?'startNewSession':'startSession',kind||'daily',requestId);if(!s.total){notify('目前沒有符合條件的題目。可以換個主題，或等到複習時間再回來。');return;}state.session=s;state.data.active=s;state.feedback=null;state.page='quiz';loadDraft();render();if(s.queue[s.index]?.mode==='listening')speak(speechText(s.queue[s.index].sentence));if(state.draft.pending){notify('找到尚未確認的作答，正在恢復。');setTimeout(()=>submitPending(),0);}});}
+async function start(kind,newRound=false){const requestId=uid();await task(async()=>{const s=await api(newRound?'startNewSession':'startSession',kind||'daily',requestId);if(!s.total){notify('目前沒有符合條件的題目，可調整程度或稍後再回來。');return;}state.session=s;state.data.active=s;state.feedback=null;state.page='quiz';loadDraft();render();if(s.queue[s.index]?.mode==='listening')speak(speechText(s.queue[s.index].sentence));if(state.draft.pending){notify('找到尚未確認的作答，正在恢復。');setTimeout(()=>submitPending(),0);}});}
+
 function normalizeAnswer(value){return Learning.normalize(value);}
 function acceptedAnswers(q){return Learning.acceptedAnswers(q);}
-function closeAnswerHint(value,answers){
-  const input=Array.from(normalizeAnswer(value));if(!input.length)return '';
-  for(const answer of answers){
-    const target=Array.from(answer);if(target.length<2||Math.abs(target.length-input.length)>1)continue;
-    let i=0;while(i<Math.min(input.length,target.length)&&input[i]===target[i])i++;
-    if(target.length===input.length+1&&input.slice(i).join('')===target.slice(i+1).join(''))return '很接近了，再確認讀音是否完整。';
-    if(input.length===target.length+1&&input.slice(i+1).join('')===target.slice(i).join(''))return '很接近了，再檢查一下字數。';
-    if(input.length===target.length&&i<target.length){
-      if(input.slice(i+1).join('')===target.slice(i+1).join(''))return '很接近了，注意假名的大小、清濁音或字形。';
-      if(i+1<target.length&&input[i]===target[i+1]&&input[i+1]===target[i]&&input.slice(i+2).join('')===target.slice(i+2).join(''))return '很接近了，再確認字的順序。';
-    }
-  }
-  return '';
+function diagnoseCloseAnswer(value,target){return Learning.diagnoseAnswer(value,target);}
+function closeAnswerHint(value,answers){const d=Learning.diagnoseAnswer(value,answers);return d?d.message:'';}
+function typoStatusHtml(diag){
+  if(!diag)return '';
+  const cls={ok:'ok',sub:'wrong',ins:'missing',del:'extra',swap:'swap'};
+  const tokens=diag.tokens.map(t=>`<span class="typo-ch ${cls[t.type]||'ok'}">${esc(t.text)}</span>`).join('');
+  return `<span class="typo-tokens" aria-label="輸入檢查標記">${tokens}</span><span class="typo-reason">${esc(diag.message)}</span>`;
 }
-function answerStatus(text,kind=''){const status=$('answer-status');if(status){status.textContent=text;status.className='answer-status '+kind;}const input=$('answer-input');if(input){input.classList.toggle('correct',kind==='correct');}}
+function answerStatus(text,kind='',html=''){
+  const status=$('answer-status');
+  if(status){
+    if(html)status.innerHTML=html;else status.textContent=text;
+    status.className='answer-status '+kind;
+  }
+  const input=$('answer-input');
+  if(input){input.classList.toggle('correct',kind==='correct');}
+}
+
 async function checkLiveAnswer(){
   if(state.page!=='quiz'||state.busy||state.feedback||state.draft.pending||state.composing)return;
   const q=state.session?.queue[state.session.index],input=$('answer-input');if(!q||!input)return;
   clearTimeout(state.liveHintTimer);
   state.draft.answer=input.value;saveDraft();
-  const value=normalizeAnswer(input.value),answers=acceptedAnswers(q);
-  if(!value){answerStatus('可以不限次修改，答對會自動送出。');return;}
+  const raw=input.value,value=normalizeAnswer(raw),answers=acceptedAnswers(q);
+  if(!value){answerStatus('答對會自動送出，不限修改次數。');return;}
   if(answers.includes(value)){answerStatus('答對了！正在送出…','correct');await submitAnswer();return;}
-  const near=closeAnswerHint(value,answers);
-  answerStatus('還沒答對，可以繼續修改。','near');
-  if(near){const draftKey=state.draft.key;state.liveHintTimer=setTimeout(()=>{
-    if(state.page!=='quiz'||state.composing||state.busy||state.feedback||state.draft.pending||state.draft.key!==draftKey||normalizeAnswer($('answer-input')?.value)!==value)return;
-    state.draft.autoHint=true;saveDraft();answerStatus(near,'near');
-  },450);}
+  answerStatus('還沒答對，繼續修改或停頓自動檢查…');
+  const diag=diagnoseCloseAnswer(raw,q);
+  if(diag){
+    const draftKey=state.draft.key;
+    state.liveHintTimer=setTimeout(()=>{
+      if(state.page!=='quiz'||state.composing||state.busy||state.feedback||state.draft.pending||state.draft.key!==draftKey||normalizeAnswer($('answer-input')?.value)!==value)return;
+      state.draft.autoHint=true;saveDraft();
+      answerStatus(diag.message,'near',typoStatusHtml(diag));
+    },TYPO_DELAY_MS);
+  }
 }
+
 async function hint(){
   if(state.busy||state.draft.pending||state.feedback||state.composing||(state.draft.hints||0)>=2)return;
+  clearTimeout(state.liveHintTimer);
   const q=state.session.queue[state.session.index];
   state.keepKeyboard=window.innerWidth<=600&&document.activeElement===$('answer-input')||state.keepKeyboard;
   state.draft.answer=$('answer-input')?.value??state.draft.answer??'';
@@ -1005,52 +2497,257 @@ async function hint(){
 async function revealAnswer(){
   if(state.busy||state.draft.pending||state.feedback)return;
   if(state.composing){notify('請先確定輸入的文字，再看解答。');return;}
+  clearTimeout(state.liveHintTimer);
   state.draft.answer=$('answer-input')?.value||'';
   state.draft.hints=3;state.draft.revealed=true;saveDraft();await submitAnswer();
 }
 async function submitAnswer(){
   if(state.busy||state.feedback||state.composing)return;
+  clearTimeout(state.liveHintTimer);
   const q=state.session.queue[state.session.index],value=$('answer-input')?.value??state.draft.answer??'';
   const abandoned=(state.draft.hints||0)>=3;
   if(!state.draft.pending&&!abandoned&&!acceptedAnswers(q).includes(normalizeAnswer(value))){
-    const near=closeAnswerHint(value,acceptedAnswers(q));if(near)state.draft.autoHint=true;
-    state.draft.answer=value;saveDraft();answerStatus(near||(value.trim()?'還沒答對，可以繼續修改。':'可以不限次修改，答對會自動送出。'),'near');return;
+    const diag=diagnoseCloseAnswer(value,q);
+    if(diag)state.draft.autoHint=true;
+    state.draft.answer=value;saveDraft();
+    if(diag)answerStatus(diag.message,'near',typoStatusHtml(diag));
+    else answerStatus(value.trim()?'還沒答對，可以繼續修改。':'答對會自動送出，不限修改次數。','near');
+    return;
   }
   if(!state.draft.pending){state.draft.answer=value;state.draft.pending={eventId:uid(),questionId:q.id,answer:value,hints:state.draft.hints||0,revealed:abandoned,autoHint:!!state.draft.autoHint,assistedAudio:!!state.draft.assistedAudio};saveDraft();}
   const input=$('answer-input');if(input){state.keepKeyboard=true;input.setAttribute('aria-busy','true');}answerStatus('正在儲存…','correct');await submitPending();
 }
 async function submitPending(){await task(async()=>{const q=state.session.queue[state.session.index];const submittedAnswer=state.draft.pending.answer;const result=await api('answerQuestion',state.session.id,state.draft.pending);state.submittedAnswer=submittedAnswer;state.answeredQuestion=q;state.feedback=result.feedback;state.praise=praiseFor(result.feedback);state.session=result.session;state.data=result.dashboard;state.draft={};saveDraft();render();popResult(result.feedback);speak(speechText(q.sentence));celebrate(result.feedback);if(window.innerWidth>600)document.querySelector('[data-action="next"]')?.focus();},submitPending);}
-function next(){stopSpeech();document.querySelectorAll?.('.result-pop').forEach(el=>el.remove());state.actionAt=Date.now();state.feedback=null;state.praise=null;state.reporting=false;if(state.session.completedAt){state.page='summary';}else{loadDraft();state.page='quiz';}render();if(state.page==='summary'){chime('milestone');confetti();}if(state.page==='quiz'&&state.session.queue[state.session.index]?.mode==='listening')speak(speechText(state.session.queue[state.session.index].sentence));}
-function summaryView(){const s=state.session;if(!s)return '<div class="empty">完成一輪後就能看到成果。</div>';const scoredTotal=s.closedAt?Object.keys(s.results).length:s.total;const weak=Object.values(s.results).filter(r=>!r.correct);return `<div class="summary celebrate"><div class="summary-icon">✦</div><div class="eyebrow">A LITTLE BETTER, EVERY DAY</div><h1>${s.closedAt?'這一輪，已結束。':'這一輪，完成了。'}</h1><p class="muted">今天的每一次回想，都留下了紀錄。</p></div>
-  <div class="grid"><div class="tile"><small>無提示完成</small><strong class="number-green">${s.firstCorrect}／${scoredTotal}</strong><small>${Object.keys(s.results).length?Math.round(s.firstCorrect/Object.keys(s.results).length*100):0}% 正確率</small></div><div class="tile"><small>本輪新學</small><strong>${s.closedAt?(s.answeredFresh??(s.queue||[]).filter(q=>q.round===0&&q.wasNew&&q.answered).length):s.fresh}</strong><small>個新內容</small></div><div class="tile"><small>獲得經驗</small><strong>+${s.xp}</strong><small>XP</small></div></div>
-  <section class="panel"><p>無提示完成 ${s.firstCorrect} 題 · 提示後完成 ${s.assisted} 題 · 揭露答案 ${s.mistakes} 題</p>${(s.bestCombo||0)>=2||(s.masteredNow||[]).length?`<p class="summary-wins">${(s.bestCombo||0)>=2?`<span>🔥 最多連對 <b>${s.bestCombo}</b> 題</span>`:''}${(s.masteredNow||[]).length?`<span>⭐ 升級為已熟記 <b>${s.masteredNow.length}</b> 個：${s.masteredNow.map(esc).join('、')}</span>`:''}</p>`:''}<h3>${weak.length?'這幾個，再給它們一點時間。':'這輪都能獨立回答，很好！'}</h3>${weak.length?`<ul class="mini-list">${weak.map(w=>`<li>${esc(w.word)}（${esc(w.reading)}）<span class="tag">${esc(labels[w.mode])}</span></li>`).join('')}</ul><p class="muted">重練成功也會保留本輪原始紀錄；隔一段時間再答對，才代表記憶更穩定。</p>`:'<p class="muted">系統已安排間隔複習，下次會換個句子確認記憶。</p>'}</section>
-  <section class="hero" style="margin-top:18px"><h2>你的下一步</h2><p class="muted">${state.data.due?'還有 '+state.data.due+' 題到期複習。':state.data.nextReview?'下一批複習在 '+when(state.data.nextReview)+'。':'可以更換主題，繼續探索。'}${state.data.available?'目前另有 '+state.data.available+' 題可安排。':''}</p><div class="actions">${button('完成今天，回首頁','home','')}${button('再練待加強','start','secondary','data-kind="weak" '+(!state.data.counts.weak?'disabled':''))}</div></section><p class="note">本頁是這一輪的成果，不代表全部題庫都已完成。每天完成一題就留下學習足跡；同日重練同字不重複計入目標。</p>`;}
-function wordsView(){return `<div class="eyebrow">YOUR WORD COLLECTION</div><h1>一個字，一個新可能。</h1><p class="muted">${state.data.words.length} 個內容 · 收藏 ${state.data.favorites} 個</p><label class="answer-label" for="word-search">搜尋日文、假名或中文</label><input id="word-search" type="search" placeholder="搜尋單字、讀音或意思…" value="${esc(state.search)}"><div class="filter-row">${[['all','全部'],['favorites','☆ 收藏'],['weak','待加強'],['learning','熟悉中'],['new','未學習']].map(([k,v])=>`<button data-filter="${k}" class="${state.filter===k?'active':''}">${v}</button>`).join('')}</div><div class="panel" id="word-results">${wordRows()}</div>`;}
-function wordRows(){const needle=state.search.trim().toLowerCase();const list=state.data.words.filter(w=>(state.filter==='all'||(state.filter==='favorites'?w.progress.favorite:w.status===state.filter))&&(!needle||[w.word,w.kana,w.meaning].some(t=>t.toLowerCase().includes(needle))));return list.length?list.map(w=>`<article class="word-row"><div><div class="between"><h3>${esc(w.word)}</h3><span class="tag ${w.status==='weak'?'amber':w.status==='learning'?'green':''}">${labels[w.status]}</span></div><div class="kana">${esc(w.kana)}</div><p>${esc(w.meaning)}</p><small>${esc(w.level)} · ${esc(topics[w.topic]||w.topic)}${w.progress.seen?' · 下次 '+when(w.progress.due):''}</small></div><div class="word-actions"><button class="icon-button ${w.progress.favorite?'selected':''}" data-favorite="${esc(w.id)}" aria-label="${w.progress.favorite?'取消收藏':'收藏'}${esc(w.word)}" aria-pressed="${w.progress.favorite}">${w.progress.favorite?'★':'☆'}</button><button class="icon-button" data-speak="${esc(w.id)}" aria-label="播放${esc(w.word)}的讀音">▶</button></div></article>`).join(''):'<div class="empty">沒有符合的內容，試試其他關鍵字或分類。</div>';}
-function statsView(){const d=state.data,days=d.profile.days||[],week=Array.from({length:7},(_,i)=>day(Date.now()-(6-i)*86400000));return `<div class="eyebrow">PROGRESS THAT MEANS SOMETHING</div><h1>看見自己，慢慢變強。</h1><p class="muted">經驗值記錄投入，無提示回想記錄學習表現。</p><div class="grid"><div class="tile"><small>累積經驗值</small><strong>${d.profile.xp}</strong><small>XP</small></div><div class="tile"><small>無提示完成率</small><strong class="number-green">${d.accuracy===null?'—':d.accuracy+'%'}</strong><small>包含進行中的練習</small></div><div class="tile"><small>累積學習日</small><strong>${days.length}</strong><small>連續 ${d.streak} 天</small></div></div><section class="panel"><h3>隔天以後，還記得多少？</h3><p><strong style="font-size:28px;color:var(--green)">${d.reviewAccuracy===null?'—':d.reviewAccuracy+'%'}</strong> <span class="muted">跨日無提示回想率</span></p><p class="note">共 ${d.reviewTotal} 次跨日複習。當天反覆練習不計入，每題完成後更新。</p></section><section class="panel" style="margin-top:18px"><h3>最近七天的足跡 · ${week.filter(k=>days.includes(k)).length}／7 天</h3><div class="week">${week.map(dayKey=>`<div class="day ${days.includes(dayKey)?'done':''}">${dayKey.slice(5)}<span>${days.includes(dayKey)?'✓':'·'}</span></div>`).join('')}</div></section>
-  <div class="section-label"><h2>每一種能力，都分開看</h2></div><div class="panel">${['recall','reading','listening','usage'].map(mode=>{const m=d.modes[mode]||{seen:0,correct:0};return `<div style="margin-bottom:18px"><div class="between"><span>${labels[mode]}</span><small>${m.seen?`${m.correct}／${m.seen} 次無提示完成`:'還沒有紀錄'}</small></div>${progress(m.seen?m.correct/m.seen*100:0)}</div>`;}).join('')}<p class="note">無提示完成允許修改答案，並不表示一次輸入就答對。提示後完成與揭露答案會分開記錄。這些數字不等同 JLPT 程度測驗。</p></div>
-  <div class="section-label"><h2>記憶狀態</h2></div><div class="panel">${Object.entries(d.counts).map(([k,v])=>`<div class="between"><span>${labels[k]}</span><span>${v} 個</span></div>${progress(v/d.words.length*100)}`).join('')}<p class="note">學過但忘記會保留在「待加強」，不會變回未學習。複習間隔由 FSRS 依每個字的記憶狀況安排，記得越牢，間隔越長。</p></div>
-  <div class="section-label"><h2>你的里程碑</h2></div><div class="badge-grid">${d.badges.map(b=>`<div class="badge ${b.unlocked?'':'locked'}"><div class="badge-icon">${b.icon}</div><strong>${esc(b.name)}</strong><small>${esc(b.detail)}</small><small>${b.unlocked?'已解鎖':'尚未解鎖'}</small></div>`).join('')}</div>
-  <div class="section-label"><h2>最近練習</h2></div><div class="panel">${d.recent.length?d.recent.map(s=>`<div class="history-row"><span>${when(s.completedAt||s.closedAt)}<br><small>${s.closedAt?'已結束 · 已答 '+Object.keys(s.results).length+'/':''}${s.total} 題 · 新學 ${s.fresh} 題</small><br><button class="text-link" data-session="${esc(s.id)}">查看這輪成果</button></span><span>無提示完成 ${s.firstCorrect}／${s.closedAt?Object.keys(s.results).length:s.total}<br><small>+${s.xp} XP · ${Math.max(1,Math.round(((s.completedAt||s.closedAt)-s.startedAt)/60000))} 分鐘（含暫停）</small></span></div>`).join(''):'<div class="empty">完成第一輪，留下你的第一筆成長紀錄。</div>'}</div>`;}
-function options(values,selected){return Object.entries(values).map(([v,label])=>`<option value="${esc(v)}" ${String(selected)===v?'selected':''}>${esc(label)}</option>`).join('');}
-function settingsView(){const s=state.data.profile.settings,ratios={};for(let r=0;r<=100;r+=10)ratios[r]=r+'%';return `<div class="eyebrow">MAKE IT YOURS</div><h1>找到適合你的節奏。</h1><p class="muted">設定會套用到下一輪；進行中的練習可以繼續完成。每輪先安排到期複習，其中約兩成是逾期的「重新複習」，剩下的名額才給新字。</p><form id="settings-form" class="panel"><div class="grid two"><div class="field"><label for="setting-goal">每天想完成幾題？</label><select id="setting-goal">${options({10:'10 題',20:'20 題',30:'30 題',40:'40 題'},s.goal)}</select></div><div class="field"><label for="setting-new-ratio">新字比例</label><select id="setting-new-ratio">${options(ratios,s.newRatio)}</select><small>例如 20 題、新字 30%，就是最多 6 個新字；複習不夠時，空位會補新字。</small></div><div class="field"><label for="setting-level">新字的程度</label><select id="setting-level">${options({N5:'N5 · 基礎日文',N4:'N4 · 進階基礎',N3:'N3 · 中級日文',N2:'N2 · 中高級日文',N1:'N1 · 高級日文',all:'不限程度'},s.level)}</select><small>到期複習不受程度篩選限制。</small></div><div class="field"><label for="setting-mode">練習方式</label><select id="setting-mode">${options({recall:'句子回想'},'recall')}</select></div></div><div id="forecast-warning">${forecastHtml(window.epopCloud?.forecast(s))}</div><div class="field"><label for="setting-reminder">每日提醒時間（台北時間）</label><input id="setting-reminder" type="time" value="${esc(s.reminder)}" required><small>儲存後可下載行事曆提醒。網頁本身不會在背景發送通知。</small></div><button class="button" type="submit">儲存我的學習計畫</button></form>
-  <section class="panel" style="margin-top:20px"><h3>讓明天的自己記得回來</h3><p class="muted">將每天的練習放進行事曆，匯入後可自行調整通知。</p>${button('下載每日提醒 .ics','calendar','secondary')}</section>
-  <section class="panel" style="margin-top:20px"><h3>朗讀語音</h3><div class="field"><label for="setting-voice">日文語音（只套用在這台裝置）</label><select id="setting-voice">${voiceOptions()}</select><small>下載裝置的「增強版」或「高品質」日文語音後，會自動優先使用。沒看到新語音時，重新開啟 App。</small></div><div class="actions">${button('試聽','voice-test','secondary')}</div><div class="field check-field"><label for="setting-sound"><input id="setting-sound" type="checkbox" ${soundOn()?'checked':''}> 答對時播放音效</label><small>只套用在這台裝置；手機在靜音模式時不會發出聲音。</small></div></section><section class="panel" style="margin-top:20px"><h3>版本與安裝</h3><div class="actions"><button data-action="install" class="button secondary">安裝到主畫面</button><button class="button ghost" data-action="check-update">檢查新版本</button></div></section><section class="panel" style="margin-top:20px"><h3>你的學習檔案</h3><p class="muted">已登入：${esc(window.epopCloud?.email()||'')}。作答會先存在這台裝置，連線時自動同步到雲端；離線也能練習，換裝置登入同一帳號即可接續。</p><p class="note">${esc(window.epopCloud?.status()||'')}</p><div class="actions">${button('立即同步','sync-now','secondary')}${button('登出帳號','cloud-logout','ghost')}</div></section><section class="panel" style="margin-top:20px"><h3>備份</h3><p class="muted">匯出包含學習進度、設定與所有作答紀錄。</p><div class="actions">${button('匯出進度 JSON','backup-export','secondary')}</div><p class="note">可加入主畫面；第一次開啟需要連線下載題庫，之後可離線練習。離線語音取決於裝置日文語音是否可用。</p></section>`;}
+function next(){stopSpeech();clearTimeout(state.liveHintTimer);document.querySelectorAll?.('.result-pop').forEach(el=>el.remove());state.actionAt=Date.now();state.feedback=null;state.praise=null;state.reporting=false;if(state.session.completedAt){state.page='summary';}else{loadDraft();state.page='quiz';}render();if(state.page==='summary'){chime('milestone');confetti();}if(state.page==='quiz'&&state.session.queue[state.session.index]?.mode==='listening')speak(speechText(state.session.queue[state.session.index].sentence));}
 
-async function saveSettings(){const settings={goal:Number($('setting-goal').value),newRatio:Number($('setting-new-ratio').value),level:$('setting-level').value,topic:'all',mode:'recall',reminder:$('setting-reminder').value,onboarding:true};await task(async()=>{state.data=await api('updateSettings',settings);state.page='home';render();notify('計畫已儲存，下一輪會使用新的設定。');});}
-// Downloaded enhanced/premium system voices sound far more natural than the defaults, so they are
-// preferred automatically; a voice chosen in settings is remembered per device (voices differ by device).
+function summaryView(){
+  const s=state.session,d=state.data;if(!s)return '<div class="empty">完成一輪後就能看到成果。</div>';
+  const scoredTotal=s.closedAt?Object.keys(s.results).length:s.total;
+  const weak=Object.values(s.results).filter(r=>!r.correct);
+  const goalDone=d.todayCount>=d.profile.settings.goal;
+  return `<div class="summary celebrate">
+    <div class="summary-icon">✦</div>
+    <h1>${s.closedAt?'這一輪，已結束。':'這一輪，完成了。'}</h1>
+    <p class="muted">${goalDone?`🔥 今日目標已達成（連續 ${d.streak} 天）！`:`今日累計完成 ${d.todayCount} ／ ${d.profile.settings.goal} 題`}</p>
+  </div>
+  <div class="grid">
+    <div class="tile"><span class="tile-label">無提示完成</span><strong class="number-green">${s.firstCorrect}／${scoredTotal}</strong><small>${Object.keys(s.results).length?Math.round(s.firstCorrect/Object.keys(s.results).length*100):0}% 正確率</small></div>
+    <div class="tile"><span class="tile-label">本輪新學</span><strong>${s.closedAt?(s.answeredFresh??(s.queue||[]).filter(q=>q.round===0&&q.wasNew&&q.answered).length):s.fresh}</strong><small>個新單字</small></div>
+    <div class="tile"><span class="tile-label">獲得經驗</span><strong>+${s.xp}</strong><small>XP</small></div>
+  </div>
+  <section class="panel">
+    <p class="muted" style="font-size:13.5px">無提示 ${s.firstCorrect} 題 · 使用提示 ${s.assisted} 題 · 看解答 ${s.mistakes} 題</p>
+    ${(s.bestCombo||0)>=2||(s.masteredNow||[]).length?`<p class="summary-wins">${(s.bestCombo||0)>=2?`<span>🔥 最高連對 <b>${s.bestCombo}</b> 題</span>`:''}${(s.masteredNow||[]).length?`<span>⭐ 新熟記 <b>${s.masteredNow.length}</b> 個：${s.masteredNow.map(esc).join('、')}</span>`:''}</p>`:''}
+    <h3>${weak.length?'這幾個字，下次再鞏固一次':'這輪全部獨立答對！'}</h3>
+    ${weak.length?`<ul class="mini-list">${weak.map(w=>`<li><b>${esc(w.word)}</b>（${esc(w.reading)}）</li>`).join('')}</ul>`:'<p class="muted" style="margin:0">系統已依記憶狀態排好下次複習間隔。</p>'}
+  </section>
+  <div class="actions stack" style="margin-top:16px">
+    ${button('完成並回到首頁','home','cta')}
+    ${d.counts.weak?button(`重練待加強 (${d.counts.weak})`,'start','secondary full','data-kind="weak"'):''}
+  </div>`;
+}
+
+function filteredWords(){
+  const needle=state.search.trim().toLowerCase();
+  return state.data.words.filter(w=>{
+    if(state.levelFilter!=='all'&&w.level!==state.levelFilter)return false;
+    if(state.filter==='favorites'&&!w.progress.favorite)return false;
+    else if(state.filter==='mastered'&&!w.mastered)return false;
+    else if(['weak','learning','new'].includes(state.filter)&&w.status!==state.filter)return false;
+    if(needle&&![w.word,w.kana,w.meaning].some(t=>String(t||'').toLowerCase().includes(needle)))return false;
+    return true;
+  });
+}
+function wordsView(){
+  const d=state.data;
+  return `<div class="page-head">
+    <div><div class="page-date">共 ${d.words.length.toLocaleString()} 個詞彙 · 收藏 ${d.favorites} 個</div><h1>我的單字</h1></div>
+  </div>
+  <div class="search-box">
+    <input id="word-search" type="search" aria-label="搜尋日文、假名或中文" placeholder="搜尋單字、假名讀音或中文意思…" value="${esc(state.search)}">
+  </div>
+  <div class="filter-group">
+    <div class="filter-row" role="group" aria-label="學習狀態篩選">
+      ${[['all','全部'],['favorites','★ 收藏'],['weak','待加強'],['learning','熟悉中'],['mastered','⭐ 已熟記'],['new','未學習']].map(([k,v])=>`<button data-filter="${k}" class="${state.filter===k?'active':''}">${v}</button>`).join('')}
+    </div>
+    <div class="filter-row levels" role="group" aria-label="JLPT 等級篩選">
+      ${[['all','全部等級'],['N5','N5'],['N4','N4'],['N3','N3'],['N2','N2'],['N1','N1']].map(([k,v])=>`<button data-level="${k}" class="${state.levelFilter===k?'active':''}">${v}</button>`).join('')}
+    </div>
+  </div>
+  <div id="word-results">${wordRows()}</div>`;
+}
+function wordRows(){
+  const list=filteredWords();
+  if(!list.length)return '<div class="panel"><div class="empty">沒有符合篩選條件的單字。</div></div>';
+  const shown=list.slice(0,state.wordLimit),rest=list.length-shown.length;
+  return `<div class="word-list-meta"><span>符合條件 ${list.length.toLocaleString()} 筆</span><span>顯示前 ${shown.length.toLocaleString()} 筆</span></div>
+  <div class="panel">${shown.map(w=>`<article class="word-row">
+    <div class="word-main">
+      <div class="word-head">
+        <h3>${esc(w.word)}</h3>
+        <span class="kana">${esc(w.kana)}</span>
+        ${w.mastered?'<span class="tag amber">⭐ 已熟記</span>':`<span class="tag ${w.status==='weak'?'amber':w.status==='learning'?'green':''}">${labels[w.status]}</span>`}
+      </div>
+      <p>${esc(w.meaning)}</p>
+      <small>${esc(w.level)}${w.pitch?' · '+esc(w.pitch):''}${w.progress.seen?' · 下次複習 '+when(w.progress.due):''}</small>
+    </div>
+    <div class="word-actions">
+      <button class="icon-button" data-speak="${esc(w.id)}" aria-label="播放${esc(w.word)}的讀音">▶</button>
+      <button class="icon-button ${w.progress.favorite?'selected':''}" data-favorite="${esc(w.id)}" aria-label="${w.progress.favorite?'取消收藏':'收藏'}${esc(w.word)}" aria-pressed="${w.progress.favorite}">${w.progress.favorite?'★':'☆'}</button>
+    </div>
+  </article>`).join('')}</div>
+  ${rest>0?`<div class="sub-action-row"><button class="button secondary full" data-action="words-more">載入更多單字（還有 ${rest.toLocaleString()} 個）</button></div>`:''}`;
+}
+
+function statsView(){
+  const d=state.data,days=d.profile.days||[],week=Array.from({length:7},(_,i)=>day(Date.now()-(6-i)*86400000));
+  const totalWords=Math.max(1,d.words.length),learningOnly=Math.max(0,d.counts.learning-d.mastered);
+  return `<div class="page-head">
+    <div><div class="page-date">持續累積的學習軌跡</div><h1>成長紀錄</h1></div>
+  </div>
+  <div class="grid">
+    <div class="tile"><span class="tile-label">連續達標</span><strong class="number-green">🔥 ${d.streak}</strong><small>天連勝</small></div>
+    <div class="tile"><span class="tile-label">累積達標日</span><strong>${days.length}</strong><small>個學習日</small></div>
+    <div class="tile"><span class="tile-label">總經驗值</span><strong>${d.profile.xp}</strong><small>XP</small></div>
+  </div>
+  <div class="grid two">
+    <section class="panel">
+      <div class="between"><h3>最近 7 天足跡</h3><span class="tag green">${week.filter(k=>days.includes(k)).length} ／ 7 天達標</span></div>
+      <div class="week">${week.map(dayKey=>`<div class="day ${days.includes(dayKey)?'done':''}">${dayKey.slice(5)}<span>${days.includes(dayKey)?'✓':'·'}</span></div>`).join('')}</div>
+    </section>
+    <section class="panel">
+      <h3>跨日記憶保持率</h3>
+      <p style="margin:6px 0 4px"><strong style="font-size:28px;color:var(--green)">${d.reviewAccuracy===null?'—':d.reviewAccuracy+'%'}</strong> <small>隔天以上無提示答對</small></p>
+      <p class="note">共 ${d.reviewTotal} 次跨日複習 · 整體初次答對率 ${d.accuracy===null?'—':d.accuracy+'%'}</p>
+    </section>
+  </div>
+  <div class="section-label"><h2>單字記憶分佈</h2><small>共 ${d.words.length.toLocaleString()} 字</small></div>
+  <section class="panel">
+    <div class="stacked-bar" aria-label="單字記憶分佈比例">
+      <i class="seg-mastered" style="width:${d.mastered/totalWords*100}%"></i>
+      <i class="seg-learning" style="width:${learningOnly/totalWords*100}%"></i>
+      <i class="seg-weak" style="width:${d.counts.weak/totalWords*100}%"></i>
+    </div>
+    <div class="stat-legend">
+      <div><span><i class="dot" style="background:var(--teal)"></i>⭐ 已熟記</span><b>${d.mastered}</b></div>
+      <div><span><i class="dot" style="background:var(--green)"></i>熟悉中</span><b>${learningOnly}</b></div>
+      <div><span><i class="dot" style="background:var(--amber-accent)"></i>待加強</span><b>${d.counts.weak}</b></div>
+      <div><span><i class="dot" style="background:#D8CCB8"></i>未學習</span><b>${d.counts.new}</b></div>
+    </div>
+  </section>
+  <div class="section-label"><h2>里程碑</h2></div>
+  <div class="badge-grid">${d.badges.map(b=>`<div class="badge ${b.unlocked?'':'locked'}"><div class="badge-icon">${b.icon}</div><strong>${esc(b.name)}</strong><small>${esc(b.detail)}</small></div>`).join('')}</div>
+  <div class="section-label"><h2>最近完成的練習</h2></div>
+  <section class="panel">${d.recent.length?d.recent.map(s=>`<div class="history-row"><div><strong>${when(s.completedAt||s.closedAt)}</strong><br><small>${s.closedAt?(s.closedReason==='expired'?'跨日未完 · 已答 ':'提前結束 · 已答 ')+Object.keys(s.results).length+'/':''}${s.total} 題 · 新字 ${s.fresh}</small></div><div style="text-align:right"><span>無提示 ${s.firstCorrect}／${s.closedAt?Object.keys(s.results).length:s.total}</span><br><button class="text-link" data-session="${esc(s.id)}">查看成果 →</button></div></div>`).join(''):'<div class="empty">完成第一輪練習後，這裡會顯示你的歷史紀錄。</div>'}</section>`;
+}
+
+function options(values,selected){return Object.entries(values).map(([v,label])=>`<option value="${esc(v)}" ${String(selected)===v?'selected':''}>${esc(label)}</option>`).join('');}
+
+function pushStatusUi(){
+  const st=window.epopCloud?.pushState?.()||'unsupported';
+  if(st==='enabled')return {badge:'<span class="push-badge on">● 已開啟通知</span>',btn:button('關閉此裝置通知','push-toggle','ghost small'),note:'未達成當日目標時，將於設定時間、22:00 與 23:00 自動跳出提醒。'};
+  if(st==='denied')return {badge:'<span class="push-badge off">權限已封鎖</span>',btn:button('重新檢查權限','push-toggle','secondary small'),note:'請先到手機「設定 → 通知」允許日日勉強日的通知權限。'};
+  if(st==='unsupported')return {badge:'<span class="push-badge off">需加入主畫面</span>',btn:button('開啟手機通知','push-toggle','secondary small'),note:'在手機瀏覽器點選「加入主畫面」，從主畫面開啟 App 後即可啟用系統通知。'};
+  return {badge:'<span class="push-badge off">尚未開啟</span>',btn:button('開啟手機通知','push-toggle','secondary small'),note:'開啟後若當天還沒做滿目標題數，會在設定時間、22:00 與 23:00 跳通知提醒你維持連勝。'};
+}
+
+function settingsView(){
+  const s=state.data.profile.settings,ratios={};for(let r=0;r<=100;r+=10)ratios[r]=r+'%';
+  const pushUi=pushStatusUi();
+  return `<div class="page-head">
+    <div><div class="page-date">依你的步調調整每日計畫</div><h1>學習設定</h1></div>
+  </div>
+  <form id="settings-form" class="panel">
+    <h2>每日學習計畫</h2>
+    <div class="grid two">
+      <div class="field">
+        <label for="setting-goal">每日目標題數</label>
+        <select id="setting-goal">${options({10:'10 題',20:'20 題',30:'30 題',40:'40 題'},s.goal)}</select>
+        <small>當天完成此題數即計入連勝。</small>
+      </div>
+      <div class="field">
+        <label for="setting-new-ratio">新字比例</label>
+        <select id="setting-new-ratio">${options(ratios,s.newRatio)}</select>
+        <small>到期複習優先排入，剩餘名額補新單字。</small>
+      </div>
+      <div class="field">
+        <label for="setting-level">新單字程度</label>
+        <select id="setting-level">${options({N5:'N5 · 基礎日文',N4:'N4 · 進階基礎',N3:'N3 · 中級日文',N2:'N2 · 中高級日文',N1:'N1 · 高級日文',all:'不限程度'},s.level)}</select>
+        <small>已學過的到期複習不受程度限制。</small>
+      </div>
+      <div class="field">
+        <label for="setting-reminder">每日提醒時間（台北時間）</label>
+        <input id="setting-reminder" type="time" value="${esc(s.reminder)}" required>
+        <small>未達標時於此時間、22:00、23:00 提醒。</small>
+      </div>
+    </div>
+    <div id="forecast-warning">${forecastHtml(window.epopCloud?.forecast(s))}</div>
+    <div class="actions" style="margin-top:16px"><button class="button cta" type="submit">儲存學習計畫</button></div>
+  </form>
+
+  <section class="panel">
+    <div class="setting-row">
+      <div><h3>🔔 維持連勝 · 手機通知</h3></div>
+      ${pushUi.badge}
+    </div>
+    <p class="note">${esc(pushUi.note)}</p>
+    <div class="actions">
+      ${pushUi.btn}
+      ${button('發送測試通知','push-test','ghost small')}
+    </div>
+  </section>
+
+  <section class="panel">
+    <h3>🔊 朗讀語音與音效</h3>
+    <div class="field" style="margin-top:10px">
+      <label for="setting-voice">日文語音（僅套用此裝置）</label>
+      <select id="setting-voice">${voiceOptions()}</select>
+    </div>
+    <div class="field check-field">
+      <label for="setting-sound"><input id="setting-sound" type="checkbox" ${soundOn()?'checked':''}> 答對時播放回饋音效</label>
+    </div>
+    <div class="actions">${button('試聽語音','voice-test','secondary small')}</div>
+  </section>
+
+  <section class="panel">
+    <h3>☁️ 帳號同步與備份</h3>
+    <p class="muted" style="font-size:13.5px;margin-bottom:4px">帳號：${esc(window.epopCloud?.email()||'本機預覽')}</p>
+    <p class="note" style="margin-top:0">${esc(window.epopCloud?.status()||'')}</p>
+    <div class="actions">
+      ${button('立即同步','sync-now','secondary small')}
+      ${button('匯出備份 JSON','backup-export','secondary small')}
+      ${button('安裝到主畫面','install','secondary small')}
+    </div>
+    <div class="actions" style="margin-top:10px">
+      ${button('檢查新版本','check-update','ghost small')}
+      ${button('登出帳號','cloud-logout','ghost small')}
+    </div>
+  </section>`;
+}
+
+async function saveSettings(){const settings={goal:Number($('setting-goal').value),newRatio:Number($('setting-new-ratio').value),level:$('setting-level').value,topic:'all',mode:'recall',reminder:$('setting-reminder').value,onboarding:true};await task(async()=>{state.data=await api('updateSettings',settings);state.page='home';render();notify('學習計畫已儲存！');});}
+async function togglePush(){
+  await task(async()=>{
+    const cur=window.epopCloud?.pushState?.();
+    if(cur==='enabled'){await window.epopCloud.disablePush();render();notify('已關閉此裝置的手機學習提醒。');}
+    else{await window.epopCloud.enablePush();render();notify('已開啟手機學習提醒！未達標時將於設定時間、22:00 與 23:00 通知你。');}
+  });
+}
+async function testPush(){
+  await task(async()=>{
+    const d=state.data,res=await window.epopCloud?.testNotification?.({goal:d.profile.settings.goal,todayCount:d.todayCount,streak:d.streak});
+    notify(res?.shown?`已送出測試通知：「${res.title}」`:`通知內容預覽：${res?.title||''} — ${res?.body||''}`);
+  });
+}
+
 function voiceQuality(v){const id=v.name+' '+v.voiceURI;return /premium/i.test(id)?2:/enhanced|高品質|增強|強化|拡張|neural|natural/i.test(id)?1:0;}
 function japaneseVoices(){return(window.speechSynthesis?.getVoices()||[]).filter(v=>/^ja/i.test(v.lang)).sort((a,b)=>voiceQuality(b)-voiceQuality(a));}
 function preferredVoice(){const voices=japaneseVoices(),chosen=readLocal('voice');return voices.find(v=>v.voiceURI===chosen)||voices[0];}
 function voiceOptions(){const chosen=readLocal('voice'),voices=japaneseVoices();return `<option value="">自動（優先使用高品質語音）</option>`+voices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===chosen?'selected':''}>${esc(v.name)}${['',' · 增強版',' · 高品質'][voiceQuality(v)]}</option>`).join('');}
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{const el=$('setting-voice');if(el)el.innerHTML=voiceOptions();};
-// iOS/Safari only allow speech after it has been started once inside a user gesture; the
-// first tap or key press speaks a silent utterance so later automatic playback works.
 let speechUnlocked=false;
 function unlockSpeech(){if(speechUnlocked||!('speechSynthesis'in window))return;speechUnlocked=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}
 for(const type of ['pointerdown','keydown','touchend'])document.addEventListener(type,unlockSpeech,{capture:true});
-// Correct-answer feedback: a short chime (per-device setting), a light buzz where supported, and praise text.
 let audioCtx=null;
 function soundOn(){return readLocal('sound')!=='off';}
 function unlockAudio(){if(!soundOn())return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){audioCtx=null;}}
@@ -1069,29 +2766,46 @@ function praiseFor(f){if(!f.correct||f.helped)return null;const lines=[];
   return {title:lines.join(' '),next:f.first&&f.nextReview>Date.now()?`記得很牢，下次 ${later(f.nextReview-Date.now())}再見`:''};}
 function celebrate(f){if(!f.correct||f.helped)return;const kind=f.mastered?'mastered':comboMilestone(f.combo)?'milestone':'correct';chime(kind);buzz(kind==='correct'?18:[20,40,20]);}
 function confetti(){if(!window.requestAnimationFrame||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;const c=document.createElement('canvas');const ctx=c.getContext?.('2d');if(!ctx||!document.body)return;c.className='confetti';document.body.appendChild(c);const dpr=devicePixelRatio||1;c.width=innerWidth*dpr;c.height=innerHeight*dpr;ctx.scale(dpr,dpr);const colors=['#0E5C63','#1FB5B0','#FFB36B','#F4E1C1','#c7eb93'];const bits=Array.from({length:120},()=>({x:innerWidth/2+(Math.random()-.5)*innerWidth*.4,y:innerHeight*.35,vx:(Math.random()-.5)*9,vy:-Math.random()*11-3,r:Math.random()*Math.PI,s:5+Math.random()*6,c:colors[Math.floor(Math.random()*colors.length)]}));const start=performance.now();(function frame(t){const k=(t-start)/1800;ctx.clearRect(0,0,innerWidth,innerHeight);bits.forEach(b=>{b.vy+=.32;b.x+=b.vx;b.y+=b.vy;b.r+=.15;ctx.save();ctx.globalAlpha=Math.max(0,1-k);ctx.translate(b.x,b.y);ctx.rotate(b.r);ctx.fillStyle=b.c;ctx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);ctx.restore();});if(k<1)requestAnimationFrame(frame);else c.remove();})(start);}
-function speak(text,slow=false){if(!('speechSynthesis'in window)){notify('此瀏覽器不支援語音播放，請改用回想或讀音模式。');return false;}speechUnlocked=true;const busy=speechSynthesis.speaking||speechSynthesis.pending;if(busy)speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=slow?.75:.9;const voice=preferredVoice();if(voice)u.voice=voice;u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))notify('語音播放失敗，請確認裝置日文語音可用，或改用其他題型。');};
-  // Keep a reference so the utterance is not garbage-collected mid-speech, and give the engine a
-  // moment after cancel(): speaking immediately after cancel() is sometimes silently dropped.
+function speak(text,slow=false){if(!('speechSynthesis'in window)){notify('此瀏覽器不支援語音播放，請改用回想或讀音模式。');return false;}speechUnlocked=true;const busy=speechSynthesis.speaking||speechSynthesis.pending;if(busy)speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=slow?.75:.9;const voice=preferredVoice();if(voice)u.voice=voice;u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))notify('語音播放失敗，請確認裝置日文語音可用。');};
   speak.current=u;let started=false;u.onstart=()=>{started=true;};
-  // Some engines (iOS after a Web Audio chime) drop an utterance silently; retry once if it never started.
   setTimeout(()=>{if(speak.current===u&&!started&&!speechSynthesis.speaking){const again=new SpeechSynthesisUtterance(text);again.lang=u.lang;again.rate=u.rate;if(u.voice)again.voice=u.voice;again.onerror=u.onerror;speak.current=again;speechSynthesis.cancel();speechSynthesis.speak(again);}},1500);
   if(busy)setTimeout(()=>{if(speak.current===u)speechSynthesis.speak(u);},80);else speechSynthesis.speak(u);return true;}
 async function textFallback(){if(state.draft.pending)return;await task(async()=>{const q=state.session.queue[state.session.index];state.session=await api('switchToTextQuestion',state.session.id,q.id);state.data.active=state.session;state.draft.assistedAudio=true;saveDraft();render();notify('已切換為文字練習；這題不計入獨立回想或聽力成績。');});}
 function audio(){const q=state.feedback?state.answeredQuestion:state.session?.queue[state.session.index];if(!q)return;if(!state.feedback&&q.mode!=='listening'){state.draft.assistedAudio=true;saveDraft();notify('已使用語音提示，這題會另外記錄。');}speak(speechText(q.sentence));}
-function calendar(){const time=state.data.profile.settings.reminder;const d=new Date(Date.now()+8*3600000);let date=day();if(d.toISOString().slice(11,16)>=time)date=day(Date.now()+86400000);const stamp=date.replace(/-/g,'')+'T'+time.replace(':','')+'00';const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Japanese Epop//Learning Reminder//ZH','CALSCALE:GREGORIAN','BEGIN:VTIMEZONE','TZID:Asia/Taipei','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:CST','END:STANDARD','END:VTIMEZONE','BEGIN:VEVENT','UID:'+uid()+'@japanese-epop.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),'DTSTART;TZID=Asia/Taipei:'+stamp,'DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:日日勉強日：每天一點，真的記住','DESCRIPTION:完成今天的日文練習與複習。','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:今天也學一點日文','END:VALARM','END:VEVENT','END:VCALENDAR'];const blob=new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='日日勉強日_每日學習提醒.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('提醒已下載，請匯入你的行事曆。重複匯入可能產生重複提醒。');}
 function downloadJson(name,value){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function exportBackup(){await task(async()=>{const backup=await api('exportLearningBackup');backup.draft=state.draft;downloadJson('日日勉強日-進度-'+day()+'.json',backup);notify('備份已匯出，請保留在安全的位置。');});}
-function forecastHtml(f){if(!f)return '';return f.overloaded?`<div class="warning-panel" role="status"><strong>新字可能太多，複習會來不及</strong><p>預估未來 30 天平均每天約 ${f.average} 題到期複習，超過每日複習名額 ${f.reviewSlots} 題。建議降低新字比例，或提高每日題數。</p></div>`:`<p class="note">預估未來 30 天平均每天約 ${f.average} 題到期複習，每日複習名額 ${f.reviewSlots} 題，目前的步調來得及。</p>`;}
+function forecastHtml(f){if(!f)return '';return f.overloaded?`<div class="warning-panel" role="status"><strong>新字可能太多，複習會來不及</strong><p>預估未來 30 天平均每天約 ${f.average} 題到期複習，超過每日複習名額 ${f.reviewSlots} 題。建議降低新字比例，或提高每日題數。</p></div>`:`<p class="note">預估未來 30 天平均每天約 ${f.average} 題到期複習（每日複習名額 ${f.reviewSlots} 題，目前的步調來得及）。</p>`;}
 function settingsForecast(){const box=$('forecast-warning');if(!box||!window.epopCloud)return;box.innerHTML=forecastHtml(window.epopCloud.forecast({...state.data.profile.settings,goal:Number($('setting-goal').value),newRatio:Number($('setting-new-ratio').value),level:$('setting-level').value}));}
 document.addEventListener('change',e=>{if(['setting-goal','setting-new-ratio','setting-level'].includes(e.target.id))settingsForecast();if(e.target.id==='setting-voice'){writeLocal('voice',e.target.value);speak(VOICE_SAMPLE);}if(e.target.id==='setting-sound'){writeLocal('sound',e.target.checked?'on':'off');if(e.target.checked)chime();}});
 const VOICE_SAMPLE='毎日少しずつ日本語を勉強しています。';
 document.addEventListener('click',e=>{const nav=e.target.closest('[data-page]');if(nav){go(nav.dataset.page);return;}const b=e.target.closest('button');if(!b||b.disabled||state.busy)return;
   if(b.dataset.session){const session=state.data.recent.find(s=>s.id===b.dataset.session);if(session){state.session=session;go('summary');}return;}
-  if(b.dataset.filter){state.filter=b.dataset.filter;render();return;}
+  if(b.dataset.filter){state.filter=b.dataset.filter;state.wordLimit=WORD_PAGE_SIZE;render();return;}
+  if(b.dataset.level){state.levelFilter=b.dataset.level;state.wordLimit=WORD_PAGE_SIZE;render();return;}
   if(b.dataset.favorite){task(async()=>{state.data=await api('toggleFavorite',b.dataset.favorite);render();});return;}
   if(b.dataset.speak){const word=state.data.words.find(w=>w.id===b.dataset.speak);if(word)speak(word.kana);return;}
-  const action=b.dataset.action;if((action==='reveal'||action==='hint')&&Date.now()-(state.actionAt||0)<400)return;if(action==='check-update'){window.epopUpdates?.check();return;}if(action==='install'){window.epopUpdates?.install();return;}if(action==='reveal'){revealAnswer();return;}if(action==='cloud-logout'){task(()=>window.epopCloud.logout());return;}if(action==='backup-export'){exportBackup();return;}if(action==='voice-test'){speak(VOICE_SAMPLE);return;}if(action==='sync-now'){task(async()=>{state.data=await api('syncNow');render();notify(window.epopCloud?.status()||'已同步');});return;}if(action==='report-open'){state.reporting=true;render();document.querySelector('.report-form')?.scrollIntoView?.({block:'nearest'});return;}if(action==='report-cancel'){state.reporting=false;render();return;}if(action==='report-send'){sendReport();return;}if(['home','words','stats','settings','summary'].includes(action)){go(action);return;}
-  if(action==='start-new')start(b.dataset.kind,true);else if(action==='start')start(b.dataset.kind);else if(action==='hint')hint();else if(action==='next')next();else if(action==='audio')audio();else if(action==='text-fallback')textFallback();else if(action==='calendar')calendar();
+  const action=b.dataset.action;
+  if((action==='reveal'||action==='hint')&&Date.now()-(state.actionAt||0)<400)return;
+  if(action==='words-more'){state.wordLimit+=80;$('word-results').innerHTML=wordRows();return;}
+  if(action==='push-toggle'){togglePush();return;}
+  if(action==='push-test'){testPush();return;}
+  if(action==='check-update'){window.epopUpdates?.check();return;}
+  if(action==='install'){window.epopUpdates?.install();return;}
+  if(action==='reveal'){revealAnswer();return;}
+  if(action==='cloud-logout'){task(()=>window.epopCloud.logout());return;}
+  if(action==='backup-export'){exportBackup();return;}
+  if(action==='voice-test'){speak(VOICE_SAMPLE);return;}
+  if(action==='sync-now'){task(async()=>{state.data=await api('syncNow');render();notify(window.epopCloud?.status()||'已同步');});return;}
+  if(action==='report-open'){state.reporting=true;render();document.querySelector('.report-form')?.scrollIntoView?.({block:'nearest'});return;}
+  if(action==='report-cancel'){state.reporting=false;render();return;}
+  if(action==='report-send'){sendReport();return;}
+  if(['home','words','stats','settings','summary'].includes(action)){go(action);return;}
+  if(action==='start-new')start(b.dataset.kind,true);
+  else if(action==='start')start(b.dataset.kind);
+  else if(action==='hint')hint();
+  else if(action==='next')next();
+  else if(action==='audio')audio();
+  else if(action==='text-fallback')textFallback();
 });
 document.addEventListener('pointerdown',e=>{
   const action=e.target.closest?.('[data-action]')?.dataset.action;
@@ -1101,7 +2815,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='answer-form'){e.prevent
 document.addEventListener('compositionstart',e=>{if(e.target.id==='answer-input'){state.composing=true;clearTimeout(state.liveHintTimer);}});
 document.addEventListener('compositionend',e=>{if(e.target.id!=='answer-input')return;setTimeout(()=>{state.composing=false;if(state.page==='quiz'&&$('answer-input')===e.target)checkLiveAnswer();},0);});
 document.addEventListener('keydown',e=>{if(e.target.id==='next-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!state.busy)next();return;}if(e.target.id==='answer-input'&&e.key==='Enter'&&(e.isComposing||state.composing||e.keyCode===229)){e.preventDefault();}});
-document.addEventListener('input',e=>{if(e.target.id==='word-search'){state.search=e.target.value;$('word-results').innerHTML=wordRows();}if(e.target.id==='answer-input'&&!state.feedback&&!state.draft.pending){state.draft.answer=e.target.value;saveDraft();if(!e.isComposing&&!state.composing)return checkLiveAnswer();}});
+document.addEventListener('input',e=>{if(e.target.id==='word-search'){state.search=e.target.value;state.wordLimit=WORD_PAGE_SIZE;$('word-results').innerHTML=wordRows();}if(e.target.id==='answer-input'&&!state.feedback&&!state.draft.pending){state.draft.answer=e.target.value;saveDraft();if(!e.isComposing&&!state.composing)return checkLiveAnswer();}});
 document.addEventListener('DOMContentLoaded',()=>{$('retry-button').onclick=()=>state.retry?.();document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};if(window.epopCloud)window.epopCloud.onChange=async()=>{if(state.busy||!state.data||['quiz','summary'].includes(state.page))return;try{state.data=await api('getDashboard');}catch(e){return;}const typing=['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName);if(state.page==='settings'||typing)header();else render();};if(!state.storage)notify('瀏覽器阻擋儲存，關閉頁面後可能無法取回此學習檔案。');task(async()=>{if(window.epopCloud&&!await window.epopCloud.init())return;state.data=await api('getDashboard');render();});});
 </script>
 
