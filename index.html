@@ -1150,19 +1150,20 @@ mark.target {
 .answer-action .button { min-height: 0; height: 48px; padding: 0 18px; white-space: nowrap; }
 
 /* Post-answer full-height reading mode while keeping mobile keyboard open */
-.quiz-answer.is-done .answer-row { align-items: center; }
+.quiz-answer.is-done .answer-row { position: relative; align-items: center; }
 .quiz-answer.is-done .input-box {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
+  inset: 0;
+  opacity: 0.01;
   border: 0;
   padding: 0;
   margin: 0;
   pointer-events: none;
-  overflow: hidden;
+  z-index: 0;
 }
 .quiz-answer.is-done .answer-action {
+  position: relative;
+  z-index: 2;
   width: 100%;
   display: flex;
   gap: 8px;
@@ -3263,6 +3264,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.favorite){task(async()=>{state.data=await api('toggleFavorite',b.dataset.favorite);render();});return;}
   if(b.dataset.speak){const word=state.data.words.find(w=>w.id===b.dataset.speak);if(word)speakWord(word);return;}
   const action=b.dataset.action;
+  if(['hint','reveal','next','toggle-hints'].includes(action)&&Date.now()-touchHandledAt<600)return;
   if((action==='reveal'||action==='hint')&&Date.now()-(state.actionAt||0)<400)return;
   if(action==='ai-open'){openAi();return;}
   if(action==='ai-close'){closeAi();return;}
@@ -3288,7 +3290,33 @@ document.addEventListener('click',e=>{
   else if(action==='audio')audio();
   else if(action==='text-fallback')textFallback();
 });
-document.addEventListener('pointerdown',e=>{
+function runQuizButtonAction(action){
+  if(action==='hint')hint();
+  else if(action==='reveal')revealAnswer();
+  else if(action==='next')next();
+  else if(action==='toggle-hints'){state.showPostHints=!state.showPostHints;render();}
+}
+let touchStartPos=null,touchHandledAt=0;
+document.addEventListener('touchstart',e=>{
+  const b=e.target.closest?.('button[data-action]');
+  if(state.page==='quiz'&&b&&['hint','reveal','next','toggle-hints'].includes(b.dataset.action)&&e.touches?.length===1){
+    touchStartPos={x:e.touches[0].clientX,y:e.touches[0].clientY,action:b.dataset.action,btn:b};
+  }else touchStartPos=null;
+},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(!touchStartPos||state.page!=='quiz'||state.busy){touchStartPos=null;return;}
+  const t=e.changedTouches?.[0],p=touchStartPos;touchStartPos=null;
+  if(!t||p.btn.disabled)return;
+  if(Math.hypot(t.clientX-p.x,t.clientY-p.y)>14)return;
+  if((p.action==='reveal'||p.action==='hint')&&Date.now()-(state.actionAt||0)<400)return;
+  // Calling preventDefault on touchend stops iOS Safari from blurring the input and dismissing the keyboard.
+  e.preventDefault();
+  state.keepKeyboard=true;
+  touchHandledAt=Date.now();
+  runQuizButtonAction(p.action);
+  if(state.page==='quiz'&&!state.ai.open)$('answer-input')?.focus?.({preventScroll:true});
+},{passive:false});
+document.addEventListener('mousedown',e=>{
   const action=e.target.closest?.('[data-action]')?.dataset.action;
   if(state.page==='quiz'&&['hint','reveal','next','toggle-hints'].includes(action)&&document.activeElement===$('answer-input')){state.keepKeyboard=true;e.preventDefault();}
 });
