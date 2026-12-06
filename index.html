@@ -33,7 +33,19 @@
   --radius-sm: 13px;
   --shadow-sm: 0 2px 10px rgba(22, 56, 57, 0.04);
   --shadow-cta: 0 6px 18px rgba(14, 92, 99, 0.22);
+  --font-jp: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "PingFang TC", sans-serif;
   font-family: Inter, "Noto Sans TC", "Noto Sans JP", "PingFang TC", "Hiragino Sans", "Microsoft JhengHei", system-ui, sans-serif;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 * { box-sizing: border-box; }
@@ -723,7 +735,9 @@ dialog::backdrop { background: rgba(22, 56, 57, 0.48); }
   gap: 7px;
 }
 .word-row h3 {
+  font-family: var(--font-jp);
   font-size: 18.5px;
+  font-weight: 700;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -956,6 +970,7 @@ mark.target {
 }
 
 .sentence {
+  font-family: var(--font-jp);
   font-size: clamp(22px, 2.8vw, 28px);
   line-height: 2.1;
   overflow-wrap: anywhere;
@@ -1031,15 +1046,17 @@ mark.target {
   color: var(--green);
 }
 .result-block .answer {
-  font-size: 21px;
-  font-weight: 760;
+  font-family: var(--font-jp);
+  font-size: 22px;
+  font-weight: 700;
   line-height: 1.35;
   margin: 0 0 4px;
   color: var(--ink);
 }
 .result-block .answer small {
-  font-size: 13px;
-  font-weight: 550;
+  font-family: var(--font-jp);
+  font-size: 13.5px;
+  font-weight: 500;
   color: var(--muted);
   margin-left: 8px;
 }
@@ -1063,16 +1080,84 @@ mark.target {
 .question-illustration img { display: block; width: 100%; max-height: 110px; object-fit: contain; border-radius: 10px; }
 .question-illustration figcaption { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 
-/* Quiz Answer Box & Near-Answer Typo Correction */
+/* Quiz Answer Box, Locked First-Kana Prefix & Near-Answer Typo Correction */
 .quiz-answer { position: relative; min-height: 0; }
-.quiz-answer .answer-label { font-size: 12px; color: var(--muted); margin: 0 0 4px; font-weight: 600; }
 .answer-row { display: flex; gap: 8px; align-items: stretch; }
-.answer-row .answer-input { flex: 1; min-width: 0; height: 48px; min-height: 48px; padding: 8px 13px; }
-.answer-action { flex: none; display: flex; }
+.input-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  background: #FFFDF9;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input-box:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(31, 181, 176, 0.25);
+}
+.hint-prefix {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-width: 40px;
+  padding: 0 11px;
+  background: var(--amber-soft);
+  border-right: 1px solid #ECC992;
+  color: var(--amber);
+  font-family: var(--font-jp);
+  font-size: 20px;
+  font-weight: 700;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.input-box .answer-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-jp);
+  outline: none;
+}
+.input-box .answer-input:focus-visible { outline: none; }
+.answer-action { flex: none; display: flex; gap: 8px; }
 .answer-action .button { min-height: 0; height: 48px; padding: 0 18px; white-space: nowrap; }
 
+/* Post-answer full-height reading mode while keeping mobile keyboard open */
+.quiz-answer.is-done .answer-row { align-items: center; }
+.quiz-answer.is-done .input-box {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.quiz-answer.is-done .answer-action {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+}
+.quiz-answer.is-done .answer-action [data-action="ai-open"] {
+  flex: 0 0 auto;
+  padding: 0 16px;
+}
+.quiz-answer.is-done .answer-action [data-action="next"] {
+  flex: 1;
+}
+
 .answer-status {
-  min-height: 24px;
   margin: 6px 0 0;
   font-size: 12.5px;
   color: var(--muted);
@@ -1083,6 +1168,175 @@ mark.target {
 }
 .answer-status.near { color: var(--amber); font-weight: 600; }
 .answer-status.correct { color: var(--green); font-weight: 700; }
+
+/* Top Bar Answer Feedback (non-blocking) */
+.top-result {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--panel-soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: praise-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.top-result.win {
+  background: var(--green-soft);
+  border-color: #9DD1C8;
+  color: var(--green);
+}
+.top-result .top-xp {
+  flex: none;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(14, 92, 99, 0.12);
+  color: var(--green);
+}
+.top-result .top-mastered {
+  flex: none;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #FFE3C4;
+  color: #7A4510;
+}
+.result-next-note {
+  font-size: 12px;
+  color: var(--green);
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+/* Ask AI Multi-Turn Drawer */
+.ai-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(22, 56, 57, 0.38);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+.ai-drawer {
+  width: min(680px, 100%);
+  max-height: min(76dvh, 560px);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  box-shadow: 0 18px 44px rgba(22, 56, 57, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: arrive 0.2s ease-out;
+}
+.ai-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.ai-head strong {
+  font-size: 14.5px;
+  font-family: var(--font-jp);
+  color: var(--green);
+}
+.ai-close {
+  border: 1px solid var(--line);
+  background: var(--panel-soft);
+  color: var(--muted);
+  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+}
+.ai-body {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.ai-chip {
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 999px;
+}
+.ai-chip:hover:not(:disabled) {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green);
+}
+.ai-msg {
+  max-width: 90%;
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ai-msg.user {
+  align-self: flex-end;
+  background: var(--green);
+  color: #FFF9EF;
+  border-bottom-right-radius: 4px;
+}
+.ai-msg.model {
+  align-self: flex-start;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-bottom-left-radius: 4px;
+}
+.ai-msg.loading {
+  color: var(--muted);
+  font-style: italic;
+}
+.ai-form {
+  padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  gap: 8px;
+}
+.ai-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 14.5px;
+}
+.ai-form .button {
+  min-height: 42px;
+  padding: 0 16px;
+}
 
 .typo-tokens {
   display: inline-flex;
@@ -1269,15 +1523,17 @@ mark.target {
   .quiz-mode .sentence { font-size: 19.5px; line-height: 1.95; margin: 4px 0; }
   .quiz-mode .sentence rt { font-size: 9.5px; }
   .quiz-mode .blank { min-width: 50px; padding: 0 5px; }
-  .quiz-mode .answer-label { font-size: 11px; margin: 0 0 3px; }
-  .quiz-mode .answer-row .answer-input { font-size: 17px !important; height: 44px; min-height: 44px; padding: 8px 11px; }
+  .quiz-mode .input-box .answer-input { font-size: 17px !important; height: 42px; min-height: 42px; padding: 6px 10px; }
+  .quiz-mode .hint-prefix { font-size: 17px; min-width: 34px; padding: 0 9px; }
   .quiz-mode .answer-action .button { height: 44px; padding: 0 13px; font-size: 14px; }
-  .quiz-mode .answer-status { font-size: 11.5px; min-height: 20px; margin-top: 4px; }
+  .quiz-mode .answer-status { font-size: 11.5px; margin-top: 4px; }
   .quiz-mode .typo-tokens { font-size: 13.5px; padding: 1px 6px; }
   .quiz-mode .typo-reason { font-size: 11.5px; }
-  .quiz-mode .result-block .answer { font-size: 19px; }
+  .quiz-mode .result-block .answer { font-size: 20px; }
   .quiz-mode .result-block .explanation { font-size: 13.5px; }
   .quiz-mode .question-illustration { display: none; }
+  .ai-overlay { padding: 8px; }
+  .ai-drawer { max-height: calc(var(--quiz-height, 100dvh) - 24px); }
 }
 
 @media (max-width: 370px) {
@@ -1595,7 +1851,11 @@ var Learning = (function () {
     }
     if (profile.lastDay === today) return;
     var goal = settings(profile.settings).goal;
-    var todayDone = Object.keys(records).filter(function(id) { return records[id] && records[id].lastDay === today; }).length;
+    var pending = {};
+    if (session && !session.completedAt && !session.closedAt && session.queue) {
+      session.queue.forEach(function(item) { if (!item.answered) pending[item.wordId] = true; });
+    }
+    var todayDone = Object.keys(records).filter(function(id) { return records[id] && records[id].lastDay === today && !pending[id]; }).length;
     var exhausted = !!(session && session.kind === 'daily' && session.available > 0 && session.available < goal && todayDone >= session.available);
     if (todayDone >= goal || exhausted) markStreakDay(profile, today, yesterday);
   }
@@ -1620,7 +1880,7 @@ var Learning = (function () {
     var xp = correct ? (helped ? 5 : 10) : 2;
     profile.xp = (profile.xp || 0) + xp;
     records[wordId] = p;
-    checkGoalStreak(records, profile, now, session);
+    if (!session) checkGoalStreak(records, profile, now, null);
     return {xp: xp, progress: p};
   }
   // Every way the blank may be typed: each kanji run in its kanji, its reading, or its leading
@@ -1784,6 +2044,7 @@ var Learning = (function () {
       session.queue.splice(Math.min(session.index + 6, session.queue.length), 0, retry);
     }
     q.answered = true;
+    checkGoalStreak(records, profile, now, session);
     session.combo = clean ? (session.combo || 0) + 1 : 0;
     session.bestCombo = Math.max(session.bestCombo || 0, session.combo);
     var result = {correct: correct, helped: helped, xp: xp, rating: g, answer: q.answer, reading: q.reading,
@@ -1874,11 +2135,20 @@ var Learning = (function () {
         else if (!next || p.due < next) next = p.due;
       }
     });
-    var completed = sessions.filter(function(s) {return s.completedAt;}), todayWords = {};
-    sessions.forEach(function(s) {Object.keys(s.results || {}).forEach(function(id) {
-      var result = s.results[id], at = result.answeredAt || s.completedAt;
-      if (at && day(at) === today) todayWords[id] = true;
-    });});
+    var completed = sessions.filter(function(s) {return s.completedAt;}), todayWords = {}, activePending = {};
+    sessions.forEach(function(s) {
+      if (!s.completedAt && !s.closedAt && s.queue) {
+        s.queue.forEach(function(q) { if (!q.answered) activePending[q.wordId] = true; });
+      }
+      Object.keys(s.results || {}).forEach(function(id) {
+        if (activePending[id]) return;
+        var result = s.results[id], at = result.answeredAt || s.completedAt;
+        if (at && day(at) === today) todayWords[id] = true;
+      });
+    });
+    Object.keys(records).forEach(function(id) {
+      if (records[id] && records[id].lastDay === today && !activePending[id]) todayWords[id] = true;
+    });
     var active = sessions.filter(function(s) {return !s.completedAt && !s.closedAt && s.total && day(s.startedAt) === today;}).sort(function(a,b) {return b.startedAt-a.startedAt;})[0] || null;
     var recent = sessions.map(function(s) {
       if (!s.completedAt && !s.closedAt && s.total && day(s.startedAt) < today && Object.keys(s.results || {}).length) {
@@ -2188,6 +2458,21 @@ var Learning = (function () {
     return {shown:false,title,body};
   }
 
+  async function askAi(context,messages){
+    if(navigator.onLine===false)throw new Error('目前離線，連線後才能問 AI。');
+    const auth=await client.auth.getSession();
+    const token=auth.data?.session?.access_token;
+    if(!token)throw new Error('請先登入帳號後再使用問 AI 功能。');
+    const res=await timeout(fetch('https://lsoadcuagkqahwobfrbq.supabase.co/functions/v1/ask-ai',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':'sb_publishable_f9vd8PlQaBdZXpgC1UCMlA_GRuqj6XR','Authorization':'Bearer '+token},
+      body:JSON.stringify({context,messages})
+    }),20000);
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok||!data.reply)throw new Error(data.error||'AI 暫時無法回應，請稍後再試。');
+    return data.reply;
+  }
+
   const fresh=()=>Learning.dashboard(words,state.records,state.profile,state.sessions,Date.now());
   const released=s=>({...Learning.settings(s),topic:'all',mode:'recall'});
   async function run(method,args){
@@ -2277,6 +2562,7 @@ var Learning = (function () {
     enablePush,
     disablePush,
     testNotification,
+    askAi,
     onChange:null,
     async logout(){
       let reports=0;try{reports=(await db?.all('outbox'))?.length||0;}catch(e){}
@@ -2300,7 +2586,7 @@ const topics = {all:'全部主題',daily:'日常生活',travel:'日本旅行',fo
 const WORD_PAGE_SIZE = 60, TYPO_DELAY_MS = 1500;
 const AUDIO_BASE = 'https://lsoadcuagkqahwobfrbq.supabase.co/storage/v1/object/public/audio/';
 const AUDIO_LEVELS = new Set(['N5']);
-const state = {page:'home',data:null,session:null,feedback:null,answeredQuestion:null,busy:false,filter:'all',levelFilter:'all',wordLimit:WORD_PAGE_SIZE,search:'',retry:null,draft:{},storage:true};
+const state = {page:'home',data:null,session:null,feedback:null,answeredQuestion:null,busy:false,filter:'all',levelFilter:'all',wordLimit:WORD_PAGE_SIZE,search:'',retry:null,draft:{},storage:true,ai:{open:false,loading:false,messages:[],questionId:''}};
 function uid() {return window.crypto?.randomUUID ? crypto.randomUUID() : 'learner_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);}
 function readLocal(key) {try{return localStorage.getItem(key);}catch(e){state.storage=false;return null;}}
 function writeLocal(key,value) {try{localStorage.setItem(key,value);}catch(e){state.storage=false;}}
@@ -2347,7 +2633,7 @@ function stopSpeech(){stopClip();speak.current=null;window.speechSynthesis?.canc
 function go(page){
   if(state.busy)return;
   clearTimeout(state.liveHintTimer);
-  state.keepKeyboard=false;state.composing=false;stopSpeech();
+  state.keepKeyboard=false;state.composing=false;state.ai={open:false,loading:false,messages:[],questionId:''};stopSpeech();
   if(page==='words')state.wordLimit=WORD_PAGE_SIZE;
   state.page=page;render();window.scrollTo({top:0,behavior:'instant'});
 }
@@ -2358,20 +2644,33 @@ function render(){
   const markup=view(),existing=$('main').querySelector?.('.quiz-layout');
   if(state.page==='quiz'&&existing&&document.createRange){
     // Keep the actual form and input mounted: replacing a focused input dismisses mobile keyboards.
-    const replacement=document.createRange().createContextualFragment(markup).querySelector('.quiz-layout');
+    const frag=document.createRange().createContextualFragment(markup);
+    const replacement=frag.querySelector('.quiz-layout');
     const form=existing.querySelector('.quiz-answer'),nextForm=replacement.querySelector('.quiz-answer');
     for(const selector of ['.quiz-top','.progress-track','.quiz-question','.answer-action'])existing.querySelector(selector).replaceWith(replacement.querySelector(selector));
-    form.querySelector('label').textContent=nextForm.querySelector('label').textContent;
+    form.className=nextForm.className;
+    const label=form.querySelector('label'),nextLabel=nextForm.querySelector('label');
+    if(label&&nextLabel)label.textContent=nextLabel.textContent;
+    const box=form.querySelector('.input-box'),nextBox=nextForm.querySelector('.input-box');
+    const curPrefix=box?.querySelector('.hint-prefix'),nextPrefix=nextBox?.querySelector('.hint-prefix');
+    if(nextPrefix){if(curPrefix)curPrefix.replaceWith(nextPrefix);else box?.prepend(nextPrefix);}
+    else curPrefix?.remove();
     const input=form.querySelector('input'),source=nextForm.querySelector('input');
     input.className=source.className;input.placeholder=source.placeholder;
     input.setAttribute('enterkeyhint',source.getAttribute('enterkeyhint'));
     input.setAttribute('aria-busy',source.getAttribute('aria-busy'));
     input.value=source.value;
-    form.querySelector('.answer-status').innerHTML=nextForm.querySelector('.answer-status').innerHTML;
-    form.querySelector('.answer-status').className=nextForm.querySelector('.answer-status').className;
+    const st=form.querySelector('.answer-status'),nextSt=nextForm.querySelector('.answer-status');
+    st.innerHTML=nextSt.innerHTML;st.className=nextSt.className;st.hidden=nextSt.hidden;
+    const oldAi=$('main').querySelector('.ai-overlay'),newAi=frag.querySelector('.ai-overlay');
+    if(newAi){if(oldAi)oldAi.replaceWith(newAi);else $('main').appendChild(newAi);}
+    else oldAi?.remove();
   }else $('main').innerHTML=markup;
-  document.body.classList.toggle('quiz-mode',state.page==='quiz');if(state.page==='quiz'&&state.feedback&&state.keepKeyboard)$('answer-input')?.focus({preventScroll:true});
-  if(state.page==='quiz'&&!state.feedback){const input=$('answer-input');if(input){input.value=state.draft.answer||'';if(window.innerWidth>600||state.keepKeyboard)input.focus({preventScroll:true});}}
+  document.body.classList.toggle('quiz-mode',state.page==='quiz');
+  if(state.page==='quiz'&&!state.ai.open){
+    if(state.feedback&&state.keepKeyboard)$('answer-input')?.focus({preventScroll:true});
+    if(!state.feedback){const input=$('answer-input');if(input){input.value=state.draft.answer||'';if(window.innerWidth>600||state.keepKeyboard)input.focus({preventScroll:true});}}
+  }
 }
 
 function homeView(){
@@ -2430,27 +2729,58 @@ function illustrationHtml(q){
   return `<figure class="question-illustration"><img src="${esc(url.href)}" alt="${esc(q.image_alt||'題目示意圖')}" referrerpolicy="no-referrer"><figcaption>題目示意圖</figcaption></figure>`;
 }
 
+function topFeedbackHtml(feedback){
+  const win=!!state.praise;
+  const title=win?('✓ '+esc(state.praise.title)):feedback.correct?'✓ 答對了':'先記起來';
+  const xp=feedback.xp?'+'+feedback.xp+' XP':'重練完成';
+  return `<span class="top-result ${win?'win':''}" role="status"><span>${title}</span><span class="top-xp">${xp}</span>${feedback.mastered?'<span class="top-mastered">⭐ 已熟記</span>':''}</span>`;
+}
+function feedbackTop(feedback){return `<div class="feedback-head"><div class="feedback-title ${state.praise?'win':''}"><strong>${state.praise?'✓ '+esc(state.praise.title):feedback.correct?'✓ 答對了':'這題先記起來'}</strong><span class="${state.praise&&feedback.xp?'xp-pop':''}">${feedback.xp?'+'+feedback.xp+' XP':'重練完成'}</span></div>${feedback.mastered?`<p class="mastered-badge">⭐ 這個字升級為已熟記</p>`:''}${state.praise?.next?`<p class="learned-note">${esc(state.praise.next)}</p>`:feedback.first&&feedback.nextReview>Date.now()?`<p class="learned-note">下次複習：${when(feedback.nextReview)}</p>`:''}</div>`;}
+function aiFormatText(text){return esc(text).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');}
+function aiDrawerHtml(q){
+  if(!state.ai.open||!q)return '';
+  const chips=['這個字跟近義詞差在哪？','拆解這句例句的文法','再給我 2 個生活實用短句'];
+  return `<div class="ai-overlay" data-action="ai-backdrop">
+    <section class="ai-drawer" role="dialog" aria-label="問 AI">
+      <div class="ai-head"><strong>✨ 問 AI · ${esc(q.word)}（${esc(q.reading)}）</strong><button class="ai-close" type="button" data-action="ai-close" aria-label="關閉問 AI">✕</button></div>
+      <div class="ai-body" id="ai-messages">
+        ${!state.ai.messages.length?`<p class="note" style="margin:0">預設已帶入本題單字、例句與解析，直接提問或點選下方問題：</p><div class="ai-chips">${chips.map(c=>`<button type="button" class="ai-chip" data-ai-chip="${esc(c)}" ${state.ai.loading?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
+        ${state.ai.messages.map(m=>`<div class="ai-msg ${m.role==='user'?'user':'model'}">${aiFormatText(m.text)}</div>`).join('')}
+        ${state.ai.loading?'<div class="ai-msg model loading">AI 思考中…</div>':''}
+      </div>
+      <form id="ai-form" class="ai-form">
+        <input id="ai-input" type="text" placeholder="輸入你想問關於「${esc(q.word)}」的問題…" autocomplete="off" ${state.ai.loading?'disabled':''}>
+        <button class="button small" type="submit" ${state.ai.loading?'disabled':''}>送出</button>
+      </form>
+    </section>
+  </div>`;
+}
+
 function quizView(){
   const session=state.session,q=state.feedback?state.answeredQuestion:session?.queue[session.index];if(!q)return '<div class="empty">練習已完成</div>';
   const feedback=state.feedback,reading=q.mode==='reading',listening=q.mode==='listening',hints=state.draft.hints||0;
   const done=Learning.completedWords(session);
+  const firstKana=hints>=1&&!feedback?Array.from(q.reading||'')[0]||'':'';
+  const nextNote=feedback?(state.praise?.next||(feedback.first&&feedback.nextReview>Date.now()?`下次複習：${when(feedback.nextReview)}`:'')):'';
   return `<div class="quiz-layout">
-    <div class="quiz-top"><button class="text-link" data-action="home">← 暫停練習</button><span class="tag ${q.overdue&&!q.round?'amber':''}">${q.round?'重練':q.overdue?'重新複習':q.wasNew?'新單字':'複習'} · ${esc(labels[q.mode])}</span><span class="quiz-count">${session.combo>=2?`<span class="combo ${comboMilestone(session.combo)?'milestone':''}" aria-label="連續答對 ${session.combo} 題">🔥 ${session.combo} 連對</span>`:''}${done} / ${session.total}</span></div>
+    <div class="quiz-top"><button class="text-link" data-action="home">← 暫停</button>${feedback?topFeedbackHtml(feedback):`<span class="tag ${q.overdue&&!q.round?'amber':''}">${q.round?'重練':q.overdue?'重新複習':q.wasNew?'新單字':'複習'} · ${esc(labels[q.mode])}</span>`}<span class="quiz-count">${!feedback&&session.combo>=2?`<span class="combo ${comboMilestone(session.combo)?'milestone':''}" aria-label="連續答對 ${session.combo} 題">🔥 ${session.combo} 連對</span>`:''}${done} / ${session.total}</span></div>
     ${progress(done/session.total*100)}
     <section class="quiz-question ${feedback?'is-feedback':''}" aria-live="polite">
       <p class="quiz-translation">${reading?'請輸入這個單字的假名。':listening?esc('聽完整句子，填入：'+q.meaning):zhHtml(q.translation)}</p>
-      <div class="sentence">${reading?esc(q.answer):listening&&!feedback?'<span class="listening-symbol">♫</span>':sentenceHtml(q.sentence,!feedback)}</div>${listening&&!feedback?button('無法播放？改用文字練習','text-fallback','ghost small'):''}${q.assistedAudio?'<small>已切換文字練習，記為提示</small>':''}${q.hint?`<p class="word-hint"><span>提示</span>${esc(q.hint)}</p>`:''}${q.form?`<p class="word-hint"><span>變化</span>${esc(q.form)}</p>`:''}${illustrationHtml(q)}${feedback?`<div class="result-block"><span class="result-label">答案</span><p class="answer">${esc(feedback.answer)}<small>${esc(feedback.reading)}</small></p>${wordInfoHtml(q)}${reading||listening?`<p class="result-zh">${zhHtml(q.translation)}</p>`:''}<span class="result-label">解析</span><p class="explanation">${esc(feedback.explanation)}</p></div>${reportHtml(q)}`:hints?`<div class="hint-block"><span class="eyebrow">提示 ${hints} / 2</span><p>讀音開頭是「<strong>${esc(Array.from(q.reading)[0])}</strong>」。</p>${hints===2?'<p class="muted">已朗讀完整句子，試著回想答案。</p>':''}</div>`:''}
+      <div class="sentence">${reading?esc(q.answer):listening&&!feedback?'<span class="listening-symbol">♫</span>':sentenceHtml(q.sentence,!feedback)}</div>${listening&&!feedback?button('無法播放？改用文字練習','text-fallback','ghost small'):''}${q.assistedAudio?'<small>已切換文字練習，記為提示</small>':''}${q.hint?`<p class="word-hint"><span>提示</span>${esc(q.hint)}</p>`:''}${q.form?`<p class="word-hint"><span>變化</span>${esc(q.form)}</p>`:''}${illustrationHtml(q)}${feedback?`<div class="result-block">${nextNote?`<p class="result-next-note">${esc(nextNote)}</p>`:''}<span class="result-label">答案</span><p class="answer">${esc(feedback.answer)}<small>${esc(feedback.reading)}</small></p>${wordInfoHtml(q)}${reading||listening?`<p class="result-zh">${zhHtml(q.translation)}</p>`:''}<span class="result-label">解析</span><p class="explanation">${esc(feedback.explanation)}</p></div>${reportHtml(q)}`:''}
     </section>
-    <form id="answer-form" class="quiz-answer">
-      <label class="answer-label" for="answer-input">${feedback?'你的答案':reading?'輸入假名':'輸入日文（漢字、假名或混用）'}</label>
-      <div class="answer-row"><input id="answer-input" class="answer-input ${feedback?.correct?'correct':''}" type="text" lang="ja" autocomplete="off" spellcheck="false" enterkeyhint="${feedback?'next':'done'}" placeholder="${feedback?'已記錄，按下一步繼續':'在這裡輸入答案…'}" value="${esc(feedback?state.submittedAnswer||'':state.draft.answer||'')}" aria-busy="${!!state.draft.pending}"><span class="answer-action">${feedback?button(feedback.completed?'查看成果 →':'下一題 →','next','','type="button"'):button(hints===0?'提示':hints===1?'再提示':'看解答',hints>=2?'reveal':'hint','secondary',`type="button" title="${hints===0?'提示 1 · 首個假名':hints===1?'提示 2 · 朗讀整句':'看解答'}" ${state.draft.pending?'disabled':''}`)}</span></div>
-      <div id="answer-status" class="answer-status" role="status">${feedback?'已儲存這次作答':state.draft.pending?'正在儲存…':'答對會自動送出，不限修改次數。'}</div>
+    <form id="answer-form" class="quiz-answer ${feedback?'is-done':''}">
+      <label class="sr-only" for="answer-input">${feedback?'按 Enter 進入下一題':reading?'輸入假名':'輸入日文'}</label>
+      <div class="answer-row">
+        <div class="input-box">${firstKana?`<span class="hint-prefix" aria-label="提示首字">${esc(firstKana)}</span>`:''}<input id="answer-input" class="answer-input ${feedback?.correct?'correct':''}" type="text" lang="ja" autocomplete="off" spellcheck="false" enterkeyhint="${feedback?'next':'done'}" placeholder="${firstKana?'接續輸入其餘字元…':'輸入答案…'}" value="${esc(feedback?'':state.draft.answer||'')}" aria-busy="${!!state.draft.pending}"></div>
+        <span class="answer-action">${feedback?`${button('✨ 問 AI','ai-open','secondary','type="button"')}${button(feedback.completed?'查看成果 →':'下一題 →','next','','type="button"')}`:button(hints===0?'提示':hints===1?'再提示':'看解答',hints>=2?'reveal':'hint','secondary',`type="button" title="${hints===0?'提示 1 · 首個假名':hints===1?'提示 2 · 朗讀整句':'看解答'}" ${state.draft.pending?'disabled':''}`)}</span>
+      </div>
+      <div id="answer-status" class="answer-status" role="status" ${state.draft.pending?'':'hidden'}>${state.draft.pending?'正在儲存…':''}</div>
     </form>
-  </div>`;
+  </div>${aiDrawerHtml(q)}`;
 }
 
-function popResult(feedback){document.querySelectorAll?.('.result-pop').forEach(el=>el.remove());if(!document.body?.appendChild||!document.createElement)return;const el=document.createElement('div'),anchor=document.querySelector?.('.quiz-answer');el.className='result-pop'+(anchor?' anchored':'');el.setAttribute('role','status');el.innerHTML=feedbackTop(feedback);(anchor||document.body).appendChild(el);setTimeout(()=>el.remove?.(),1700);}
-function feedbackTop(feedback){return `<div class="feedback-head"><div class="feedback-title ${state.praise?'win':''}"><strong>${state.praise?'✓ '+esc(state.praise.title):feedback.correct?'✓ 答對了':'這題先記起來'}</strong><span class="${state.praise&&feedback.xp?'xp-pop':''}">${feedback.xp?'+'+feedback.xp+' XP':'重練完成'}</span></div>${feedback.mastered?`<p class="mastered-badge">⭐ 這個字升級為已熟記</p>`:''}${state.praise?.next?`<p class="learned-note">${esc(state.praise.next)}</p>`:feedback.first&&feedback.nextReview>Date.now()?`<p class="learned-note">下次複習：${when(feedback.nextReview)}</p>`:''}</div>`;}
+function popResult(){}
 function reportHtml(q){
   if(state.reportedId===q.id)return '<p class="note">已收到回報，謝謝。</p>';
   if(!state.reporting)return '<button class="text-link report-link" data-action="report-open">回報這題有問題</button>';
@@ -2472,11 +2802,28 @@ function typoStatusHtml(diag){
 function answerStatus(text,kind='',html=''){
   const status=$('answer-status');
   if(status){
-    if(html)status.innerHTML=html;else status.textContent=text;
+    const hasContent=!!(html||text);
+    if(html)status.innerHTML=html;else status.textContent=text||'';
     status.className='answer-status '+kind;
+    status.hidden=!hasContent;
   }
   const input=$('answer-input');
   if(input){input.classList.toggle('correct',kind==='correct');}
+}
+
+function resolveTypedAnswer(raw,q,hints){
+  const answers=acceptedAnswers(q);
+  const direct=normalizeAnswer(raw);
+  if(direct&&answers.includes(direct))return {matched:true,value:raw,diag:null};
+  const prefix=hints>=1&&q?.reading?Array.from(q.reading)[0]||'':'';
+  if(prefix&&raw){
+    const combined=prefix+raw,normCombined=normalizeAnswer(combined);
+    if(answers.includes(normCombined))return {matched:true,value:combined,diag:null};
+    const d1=diagnoseCloseAnswer(combined,q),d2=diagnoseCloseAnswer(raw,q);
+    const diag=d1&&(!d2||d1.distance<=d2.distance)?d1:d2;
+    return {matched:false,value:raw,diag};
+  }
+  return {matched:false,value:raw,diag:raw?diagnoseCloseAnswer(raw,q):null};
 }
 
 async function checkLiveAnswer(){
@@ -2484,13 +2831,13 @@ async function checkLiveAnswer(){
   const q=state.session?.queue[state.session.index],input=$('answer-input');if(!q||!input)return;
   clearTimeout(state.liveHintTimer);
   state.draft.answer=input.value;saveDraft();
-  const raw=input.value,value=normalizeAnswer(raw),answers=acceptedAnswers(q);
-  if(!value){answerStatus('答對會自動送出，不限修改次數。');return;}
-  if(answers.includes(value)){answerStatus('答對了！正在送出…','correct');await submitAnswer();return;}
-  answerStatus('還沒答對，繼續修改或停頓自動檢查…');
-  const diag=diagnoseCloseAnswer(raw,q);
-  if(diag){
-    const draftKey=state.draft.key;
+  const raw=input.value,value=normalizeAnswer(raw);
+  if(!value){answerStatus('');return;}
+  const res=resolveTypedAnswer(raw,q,state.draft.hints||0);
+  if(res.matched){answerStatus('正在送出…','correct');await submitAnswer(res.value);return;}
+  answerStatus('');
+  if(res.diag){
+    const draftKey=state.draft.key,diag=res.diag;
     state.liveHintTimer=setTimeout(()=>{
       if(state.page!=='quiz'||state.composing||state.busy||state.feedback||state.draft.pending||state.draft.key!==draftKey||normalizeAnswer($('answer-input')?.value)!==value)return;
       state.draft.autoHint=true;saveDraft();
@@ -2517,24 +2864,63 @@ async function revealAnswer(){
   state.draft.answer=$('answer-input')?.value||'';
   state.draft.hints=3;state.draft.revealed=true;saveDraft();await submitAnswer();
 }
-async function submitAnswer(){
+async function submitAnswer(resolvedValue){
   if(state.busy||state.feedback||state.composing)return;
   clearTimeout(state.liveHintTimer);
-  const q=state.session.queue[state.session.index],value=$('answer-input')?.value??state.draft.answer??'';
+  const q=state.session.queue[state.session.index],raw=$('answer-input')?.value??state.draft.answer??'';
   const abandoned=(state.draft.hints||0)>=3;
-  if(!state.draft.pending&&!abandoned&&!acceptedAnswers(q).includes(normalizeAnswer(value))){
-    const diag=diagnoseCloseAnswer(value,q);
-    if(diag)state.draft.autoHint=true;
-    state.draft.answer=value;saveDraft();
-    if(diag)answerStatus(diag.message,'near',typoStatusHtml(diag));
-    else answerStatus(value.trim()?'還沒答對，可以繼續修改。':'答對會自動送出，不限修改次數。','near');
-    return;
+  let value=resolvedValue!==undefined?resolvedValue:raw;
+  if(!state.draft.pending&&!abandoned){
+    const res=resolveTypedAnswer(value,q,state.draft.hints||0);
+    if(!res.matched){
+      if(res.diag)state.draft.autoHint=true;
+      state.draft.answer=raw;saveDraft();
+      if(res.diag)answerStatus(res.diag.message,'near',typoStatusHtml(res.diag));
+      else answerStatus(raw.trim()?'還沒答對，可以繼續修改。':'','near');
+      return;
+    }
+    value=res.value;
   }
   if(!state.draft.pending){state.draft.answer=value;state.draft.pending={eventId:uid(),questionId:q.id,answer:value,hints:state.draft.hints||0,revealed:abandoned,autoHint:!!state.draft.autoHint,assistedAudio:!!state.draft.assistedAudio};saveDraft();}
   const input=$('answer-input');if(input){state.keepKeyboard=true;input.setAttribute('aria-busy','true');}answerStatus('正在儲存…','correct');await submitPending();
 }
-async function submitPending(){await task(async()=>{const q=state.session.queue[state.session.index];const submittedAnswer=state.draft.pending.answer;const result=await api('answerQuestion',state.session.id,state.draft.pending);state.submittedAnswer=submittedAnswer;state.answeredQuestion=q;state.feedback=result.feedback;state.praise=praiseFor(result.feedback);state.session=result.session;state.data=result.dashboard;state.draft={};saveDraft();render();popResult(result.feedback);speakQuestion(q);celebrate(result.feedback);if(window.innerWidth>600)document.querySelector('[data-action="next"]')?.focus();},submitPending);}
-function next(){stopSpeech();clearTimeout(state.liveHintTimer);document.querySelectorAll?.('.result-pop').forEach(el=>el.remove());state.actionAt=Date.now();state.feedback=null;state.praise=null;state.reporting=false;if(state.session.completedAt){state.page='summary';}else{loadDraft();state.page='quiz';}render();if(state.page==='summary'){chime('milestone');confetti();}if(state.page==='quiz'&&state.session.queue[state.session.index]?.mode==='listening')speakQuestion(state.session.queue[state.session.index]);}
+async function submitPending(){await task(async()=>{const q=state.session.queue[state.session.index];const submittedAnswer=state.draft.pending.answer;const result=await api('answerQuestion',state.session.id,state.draft.pending);state.submittedAnswer=submittedAnswer;state.answeredQuestion=q;state.feedback=result.feedback;state.praise=praiseFor(result.feedback);state.session=result.session;state.data=result.dashboard;state.draft={};state.ai={open:false,loading:false,messages:[],questionId:q.id};saveDraft();render();speakQuestion(q);celebrate(result.feedback);if(window.innerWidth>600)document.querySelector('[data-action="next"]')?.focus();},submitPending);}
+function next(){stopSpeech();clearTimeout(state.liveHintTimer);state.actionAt=Date.now();state.feedback=null;state.praise=null;state.reporting=false;state.ai={open:false,loading:false,messages:[],questionId:''};if(state.session.completedAt){state.page='summary';}else{loadDraft();state.page='quiz';}render();if(state.page==='summary'){chime('milestone');confetti();}if(state.page==='quiz'&&state.session.queue[state.session.index]?.mode==='listening')speakQuestion(state.session.queue[state.session.index]);}
+
+function openAi(){
+  const q=state.answeredQuestion;if(!q)return;
+  if(state.ai.questionId!==q.id)state.ai={open:true,loading:false,messages:[],questionId:q.id};
+  else state.ai.open=true;
+  render();
+  setTimeout(()=>$('ai-input')?.focus?.({preventScroll:true}),30);
+}
+function closeAi(){
+  state.ai.open=false;render();
+  if(state.keepKeyboard)$('answer-input')?.focus?.({preventScroll:true});
+}
+async function sendAiQuestion(questionText){
+  const q=state.answeredQuestion,text=String(questionText||'').trim();
+  if(!q||!text||state.ai.loading)return;
+  state.ai.open=true;state.ai.questionId=q.id;
+  state.ai.messages.push({role:'user',text});
+  state.ai.loading=true;render();
+  const box=$('ai-messages');if(box)box.scrollTop=box.scrollHeight;
+  const ctx={
+    word:q.word,reading:q.reading,answer:q.answer,meaning:q.meaning,pitch:q.pitch||'',pos:q.pos||'',
+    form:q.form||'',sentence:speechText(q.sentence),translation:String(q.translation||'').replace(/\*\*/g,''),
+    explanation:q.explanation||'',userAnswer:state.submittedAnswer||''
+  };
+  try{
+    if(!window.epopCloud?.askAi)throw new Error('目前環境尚未啟用 AI 問答功能。');
+    const reply=await window.epopCloud.askAi(ctx,state.ai.messages);
+    state.ai.messages.push({role:'model',text:reply});
+  }catch(e){
+    state.ai.messages.push({role:'model',text:'⚠️ '+(e.message||'AI 暫時無法回應，請稍後再試。')});
+  }finally{
+    state.ai.loading=false;render();
+    const box2=$('ai-messages');if(box2)box2.scrollTop=box2.scrollHeight;
+  }
+}
 
 function summaryView(){
   const s=state.session,d=state.data;if(!s)return '<div class="empty">完成一輪後就能看到成果。</div>';
@@ -2569,7 +2955,8 @@ function filteredWords(){
     if(state.levelFilter!=='all'&&w.level!==state.levelFilter)return false;
     if(state.filter==='favorites'&&!w.progress.favorite)return false;
     else if(state.filter==='mastered'&&!w.mastered)return false;
-    else if(['weak','learning','new'].includes(state.filter)&&w.status!==state.filter)return false;
+    else if(state.filter==='learning'&&(w.status!=='learning'||w.mastered))return false;
+    else if(['weak','new'].includes(state.filter)&&w.status!==state.filter)return false;
     if(needle&&![w.word,w.kana,w.meaning].some(t=>String(t||'').toLowerCase().includes(needle)))return false;
     return true;
   });
@@ -2844,7 +3231,10 @@ function forecastHtml(f){if(!f)return '';return f.overloaded?`<div class="warnin
 function settingsForecast(){const box=$('forecast-warning');if(!box||!window.epopCloud)return;box.innerHTML=forecastHtml(window.epopCloud.forecast({...state.data.profile.settings,goal:Number($('setting-goal').value),newRatio:Number($('setting-new-ratio').value),level:$('setting-level').value}));}
 document.addEventListener('change',e=>{if(['setting-goal','setting-new-ratio','setting-level'].includes(e.target.id))settingsForecast();if(e.target.id==='setting-voicevox'){writeLocal('voicevox',e.target.checked?'on':'off');notify(e.target.checked?'已開啟 N5 VOICEVOX 自然語音。':'已改用裝置內建語音。');}if(e.target.id==='setting-voice'){writeLocal('voice',e.target.value);speak(VOICE_SAMPLE);}if(e.target.id==='setting-sound'){writeLocal('sound',e.target.checked?'on':'off');if(e.target.checked)chime();}});
 const VOICE_SAMPLE='毎日少しずつ日本語を勉強しています。';
-document.addEventListener('click',e=>{const nav=e.target.closest('[data-page]');if(nav){go(nav.dataset.page);return;}const b=e.target.closest('button');if(!b||b.disabled||state.busy)return;
+document.addEventListener('click',e=>{
+  if(e.target?.dataset?.action==='ai-backdrop'){closeAi();return;}
+  const nav=e.target.closest('[data-page]');if(nav){go(nav.dataset.page);return;}const b=e.target.closest('button');if(!b||b.disabled||state.busy)return;
+  if(b.dataset.aiChip){sendAiQuestion(b.dataset.aiChip);return;}
   if(b.dataset.session){const session=state.data.recent.find(s=>s.id===b.dataset.session);if(session){state.session=session;go('summary');}return;}
   if(b.dataset.filter){state.filter=b.dataset.filter;state.wordLimit=WORD_PAGE_SIZE;render();return;}
   if(b.dataset.level){state.levelFilter=b.dataset.level;state.wordLimit=WORD_PAGE_SIZE;render();return;}
@@ -2852,6 +3242,8 @@ document.addEventListener('click',e=>{const nav=e.target.closest('[data-page]');
   if(b.dataset.speak){const word=state.data.words.find(w=>w.id===b.dataset.speak);if(word)speakWord(word);return;}
   const action=b.dataset.action;
   if((action==='reveal'||action==='hint')&&Date.now()-(state.actionAt||0)<400)return;
+  if(action==='ai-open'){openAi();return;}
+  if(action==='ai-close'){closeAi();return;}
   if(action==='words-more'){state.wordLimit+=80;$('word-results').innerHTML=wordRows();return;}
   if(action==='push-toggle'){togglePush();return;}
   if(action==='push-test'){testPush();return;}
@@ -2877,7 +3269,7 @@ document.addEventListener('pointerdown',e=>{
   const action=e.target.closest?.('[data-action]')?.dataset.action;
   if(state.page==='quiz'&&['hint','reveal','next'].includes(action)&&document.activeElement===$('answer-input')){state.keepKeyboard=true;e.preventDefault();}
 });
-document.addEventListener('submit',e=>{if(e.target.id==='answer-form'){e.preventDefault();if(!state.composing){if(state.feedback)next();else submitAnswer();}}if(e.target.id==='settings-form'){e.preventDefault();saveSettings();}});
+document.addEventListener('submit',e=>{if(e.target.id==='answer-form'){e.preventDefault();if(!state.composing){if(state.feedback)next();else submitAnswer();}}if(e.target.id==='settings-form'){e.preventDefault();saveSettings();}if(e.target.id==='ai-form'){e.preventDefault();const inp=$('ai-input');if(inp&&inp.value.trim()){const t=inp.value.trim();inp.value='';sendAiQuestion(t);}}});
 document.addEventListener('compositionstart',e=>{if(e.target.id==='answer-input'){state.composing=true;clearTimeout(state.liveHintTimer);}});
 document.addEventListener('compositionend',e=>{if(e.target.id!=='answer-input')return;setTimeout(()=>{state.composing=false;if(state.page==='quiz'&&$('answer-input')===e.target)checkLiveAnswer();},0);});
 document.addEventListener('keydown',e=>{if(e.target.id==='next-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!state.busy)next();return;}if(e.target.id==='answer-input'&&e.key==='Enter'&&(e.isComposing||state.composing||e.keyCode===229)){e.preventDefault();}});
