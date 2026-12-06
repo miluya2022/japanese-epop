@@ -1499,7 +1499,7 @@ var Learning = (function () {
     var sentenceIndex = typeof pick.sentence === 'number' ? (pick.sentence >= 0 && pick.sentence < list.length ? pick.sentence : 0) : Math.floor(Math.random() * list.length);
     var example = list[sentenceIndex] || {jp: '{' + word.word + '|' + word.kana + '}', zh: word.meaning};
     var match = example.jp.match(/\{([^|}]+)\|([^}]+)\}/);
-    return {id: word.id + ':' + index + ':0', wordId: word.id, word: word.word, kana: word.kana,
+    return {id: word.id + ':' + index + ':0', wordId: word.id, word: word.word, kana: word.kana, level: word.level || '',
       image_url: word.image_url || '', image_alt: word.image_alt || '', hint: word.hint || '',
       pitch: word.pitch || '', pos: word.pos || '',
       meaning: word.meaning, sentence: example.jp, translation: example.zh || '', form: example.form || '', alt: example.alt || [], sentenceIndex: sentenceIndex,
@@ -2298,6 +2298,8 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;
 const labels = {recall:'句子回想',reading:'漢字讀音',listening:'聽力填空',usage:'助詞・活用',mixed:'適性混合',new:'未學習',learning:'熟悉中',weak:'待加強',mastered:'已熟記'};
 const topics = {all:'全部主題',daily:'日常生活',travel:'日本旅行',food:'飲食點餐',grammar:'助詞與活用'};
 const WORD_PAGE_SIZE = 60, TYPO_DELAY_MS = 1500;
+const AUDIO_BASE = 'https://lsoadcuagkqahwobfrbq.supabase.co/storage/v1/object/public/audio/';
+const AUDIO_LEVELS = new Set(['N5']);
 const state = {page:'home',data:null,session:null,feedback:null,answeredQuestion:null,busy:false,filter:'all',levelFilter:'all',wordLimit:WORD_PAGE_SIZE,search:'',retry:null,draft:{},storage:true};
 function uid() {return window.crypto?.randomUUID ? crypto.randomUUID() : 'learner_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);}
 function readLocal(key) {try{return localStorage.getItem(key);}catch(e){state.storage=false;return null;}}
@@ -2327,7 +2329,21 @@ function header(){
   $('xp-fill').style.width=(d.profile.xp%100)+'%';
   $('xp-text').textContent=`${d.profile.xp%100} / 100 XP`;
 }
-function stopSpeech(){speak.current=null;window.speechSynthesis?.cancel();}
+let clipPlayer=null,clipTimer=null;
+function voicevoxOn(){return readLocal('voicevox')!=='off';}
+function sentenceAudioUrl(q){
+  if(!voicevoxOn()||!q||!AUDIO_LEVELS.has(q.level)||typeof q.sentenceIndex!=='number')return '';
+  return AUDIO_BASE+q.level.toLowerCase()+'/ex/'+encodeURIComponent(q.wordId)+'_'+q.sentenceIndex+'.m4a';
+}
+function wordAudioUrl(w){
+  if(!voicevoxOn()||!w||!AUDIO_LEVELS.has(w.level))return '';
+  return AUDIO_BASE+w.level.toLowerCase()+'/word/'+encodeURIComponent(w.id)+'.m4a';
+}
+function stopClip(){
+  clearTimeout(clipTimer);clipTimer=null;
+  if(clipPlayer){try{clipPlayer.onplaying=null;clipPlayer.onerror=null;clipPlayer.pause();clipPlayer.currentTime=0;}catch(e){}}
+}
+function stopSpeech(){stopClip();speak.current=null;window.speechSynthesis?.cancel();}
 function go(page){
   if(state.busy)return;
   clearTimeout(state.liveHintTimer);
@@ -2441,7 +2457,7 @@ function reportHtml(q){
   return `<div class="report-form"><label class="answer-label" for="report-category">哪裡有問題？</label><select id="report-category">${options({sentence:'例句有誤',translation:'翻譯有誤',answer:'答案或讀音有誤',ambiguous:'有其他也說得通的答案',other:'其他'},'sentence')}</select><label class="answer-label" for="report-note">補充說明（選填）</label><textarea id="report-note" maxlength="1000" rows="2"></textarea><div class="actions">${button('送出回報','report-send','secondary small')}${button('取消','report-cancel','ghost small')}</div></div>`;
 }
 async function sendReport(){const q=state.answeredQuestion;if(!q)return;const report={word_id:q.wordId,word:q.word,sentence:q.sentence,translation:q.translation,category:$('report-category').value,note:$('report-note').value.trim().slice(0,1000)};await task(async()=>{await api('reportProblem',report);state.reporting=false;state.reportedId=q.id;render();notify('已收到回報，連線時會送到雲端。');});}
-async function start(kind,newRound=false){const requestId=uid();await task(async()=>{const s=await api(newRound?'startNewSession':'startSession',kind||'daily',requestId);if(!s.total){notify('目前沒有符合條件的題目，可調整程度或稍後再回來。');return;}state.session=s;state.data.active=s;state.feedback=null;state.page='quiz';loadDraft();render();if(s.queue[s.index]?.mode==='listening')speak(speechText(s.queue[s.index].sentence));if(state.draft.pending){notify('找到尚未確認的作答，正在恢復。');setTimeout(()=>submitPending(),0);}});}
+async function start(kind,newRound=false){const requestId=uid();await task(async()=>{const s=await api(newRound?'startNewSession':'startSession',kind||'daily',requestId);if(!s.total){notify('目前沒有符合條件的題目，可調整程度或稍後再回來。');return;}state.session=s;state.data.active=s;state.feedback=null;state.page='quiz';loadDraft();render();if(s.queue[s.index]?.mode==='listening')speakQuestion(s.queue[s.index]);if(state.draft.pending){notify('找到尚未確認的作答，正在恢復。');setTimeout(()=>submitPending(),0);}});}
 
 function normalizeAnswer(value){return Learning.normalize(value);}
 function acceptedAnswers(q){return Learning.acceptedAnswers(q);}
@@ -2492,7 +2508,7 @@ async function hint(){
   state.draft.hints=Math.min(2,(state.draft.hints||0)+1);
   if(state.draft.hints===2)state.draft.assistedAudio=true;
   saveDraft();render();state.actionAt=Date.now();
-  if(state.draft.hints===2)speak(speechText(q.sentence));
+  if(state.draft.hints===2)speakQuestion(q);
 }
 async function revealAnswer(){
   if(state.busy||state.draft.pending||state.feedback)return;
@@ -2517,8 +2533,8 @@ async function submitAnswer(){
   if(!state.draft.pending){state.draft.answer=value;state.draft.pending={eventId:uid(),questionId:q.id,answer:value,hints:state.draft.hints||0,revealed:abandoned,autoHint:!!state.draft.autoHint,assistedAudio:!!state.draft.assistedAudio};saveDraft();}
   const input=$('answer-input');if(input){state.keepKeyboard=true;input.setAttribute('aria-busy','true');}answerStatus('正在儲存…','correct');await submitPending();
 }
-async function submitPending(){await task(async()=>{const q=state.session.queue[state.session.index];const submittedAnswer=state.draft.pending.answer;const result=await api('answerQuestion',state.session.id,state.draft.pending);state.submittedAnswer=submittedAnswer;state.answeredQuestion=q;state.feedback=result.feedback;state.praise=praiseFor(result.feedback);state.session=result.session;state.data=result.dashboard;state.draft={};saveDraft();render();popResult(result.feedback);speak(speechText(q.sentence));celebrate(result.feedback);if(window.innerWidth>600)document.querySelector('[data-action="next"]')?.focus();},submitPending);}
-function next(){stopSpeech();clearTimeout(state.liveHintTimer);document.querySelectorAll?.('.result-pop').forEach(el=>el.remove());state.actionAt=Date.now();state.feedback=null;state.praise=null;state.reporting=false;if(state.session.completedAt){state.page='summary';}else{loadDraft();state.page='quiz';}render();if(state.page==='summary'){chime('milestone');confetti();}if(state.page==='quiz'&&state.session.queue[state.session.index]?.mode==='listening')speak(speechText(state.session.queue[state.session.index].sentence));}
+async function submitPending(){await task(async()=>{const q=state.session.queue[state.session.index];const submittedAnswer=state.draft.pending.answer;const result=await api('answerQuestion',state.session.id,state.draft.pending);state.submittedAnswer=submittedAnswer;state.answeredQuestion=q;state.feedback=result.feedback;state.praise=praiseFor(result.feedback);state.session=result.session;state.data=result.dashboard;state.draft={};saveDraft();render();popResult(result.feedback);speakQuestion(q);celebrate(result.feedback);if(window.innerWidth>600)document.querySelector('[data-action="next"]')?.focus();},submitPending);}
+function next(){stopSpeech();clearTimeout(state.liveHintTimer);document.querySelectorAll?.('.result-pop').forEach(el=>el.remove());state.actionAt=Date.now();state.feedback=null;state.praise=null;state.reporting=false;if(state.session.completedAt){state.page='summary';}else{loadDraft();state.page='quiz';}render();if(state.page==='summary'){chime('milestone');confetti();}if(state.page==='quiz'&&state.session.queue[state.session.index]?.mode==='listening')speakQuestion(state.session.queue[state.session.index]);}
 
 function summaryView(){
   const s=state.session,d=state.data;if(!s)return '<div class="empty">完成一輪後就能看到成果。</div>';
@@ -2699,14 +2715,18 @@ function settingsView(){
 
   <section class="panel">
     <h3>🔊 朗讀語音與音效</h3>
-    <div class="field" style="margin-top:10px">
-      <label for="setting-voice">日文語音（僅套用此裝置）</label>
+    <div class="field check-field" style="margin-top:10px">
+      <label for="setting-voicevox"><input id="setting-voicevox" type="checkbox" ${voicevoxOn()?'checked':''}> 優先使用 VOICEVOX 自然語音（目前支援 N5）</label>
+      <small>N5 語音：VOICEVOX:白上虎太郎（播過自動離線快取；N4～N1 及離線未快取時使用裝置語音）。</small>
+    </div>
+    <div class="field">
+      <label for="setting-voice">裝置備用語音（N4～N1 與離線備用）</label>
       <select id="setting-voice">${voiceOptions()}</select>
     </div>
     <div class="field check-field">
       <label for="setting-sound"><input id="setting-sound" type="checkbox" ${soundOn()?'checked':''}> 答對時播放回饋音效</label>
     </div>
-    <div class="actions">${button('試聽語音','voice-test','secondary small')}</div>
+    <div class="actions">${button('試聽裝置語音','voice-test','secondary small')}</div>
   </section>
 
   <section class="panel">
@@ -2770,20 +2790,40 @@ function speak(text,slow=false){if(!('speechSynthesis'in window)){notify('此瀏
   speak.current=u;let started=false;u.onstart=()=>{started=true;};
   setTimeout(()=>{if(speak.current===u&&!started&&!speechSynthesis.speaking){const again=new SpeechSynthesisUtterance(text);again.lang=u.lang;again.rate=u.rate;if(u.voice)again.voice=u.voice;again.onerror=u.onerror;speak.current=again;speechSynthesis.cancel();speechSynthesis.speak(again);}},1500);
   if(busy)setTimeout(()=>{if(speak.current===u)speechSynthesis.speak(u);},80);else speechSynthesis.speak(u);return true;}
+function playClip(url,fallbackText,slow=false){
+  if(!url||typeof Audio!=='function')return speak(fallbackText,slow);
+  stopSpeech();
+  let fellBack=false;
+  const fallback=()=>{if(fellBack)return;fellBack=true;stopClip();speak(fallbackText,slow);};
+  try{
+    clipPlayer=clipPlayer||new Audio();
+    clipPlayer.preload='auto';
+    clipPlayer.playbackRate=slow?.8:1;
+    clipPlayer.src=url;
+    clipPlayer.onplaying=()=>{clearTimeout(clipTimer);clipTimer=null;};
+    clipPlayer.onerror=fallback;
+    clipTimer=setTimeout(fallback,2500);
+    const p=clipPlayer.play();
+    if(p&&typeof p.catch==='function')p.catch(fallback);
+    return true;
+  }catch(e){fallback();return false;}
+}
+function speakQuestion(q,slow=false){if(!q)return false;return playClip(sentenceAudioUrl(q),speechText(q.sentence),slow);}
+function speakWord(w){if(!w)return false;return playClip(wordAudioUrl(w),w.kana);}
 async function textFallback(){if(state.draft.pending)return;await task(async()=>{const q=state.session.queue[state.session.index];state.session=await api('switchToTextQuestion',state.session.id,q.id);state.data.active=state.session;state.draft.assistedAudio=true;saveDraft();render();notify('已切換為文字練習；這題不計入獨立回想或聽力成績。');});}
-function audio(){const q=state.feedback?state.answeredQuestion:state.session?.queue[state.session.index];if(!q)return;if(!state.feedback&&q.mode!=='listening'){state.draft.assistedAudio=true;saveDraft();notify('已使用語音提示，這題會另外記錄。');}speak(speechText(q.sentence));}
+function audio(){const q=state.feedback?state.answeredQuestion:state.session?.queue[state.session.index];if(!q)return;if(!state.feedback&&q.mode!=='listening'){state.draft.assistedAudio=true;saveDraft();notify('已使用語音提示，這題會另外記錄。');}speakQuestion(q);}
 function downloadJson(name,value){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function exportBackup(){await task(async()=>{const backup=await api('exportLearningBackup');backup.draft=state.draft;downloadJson('日日勉強日-進度-'+day()+'.json',backup);notify('備份已匯出，請保留在安全的位置。');});}
 function forecastHtml(f){if(!f)return '';return f.overloaded?`<div class="warning-panel" role="status"><strong>新字可能太多，複習會來不及</strong><p>預估未來 30 天平均每天約 ${f.average} 題到期複習，超過每日複習名額 ${f.reviewSlots} 題。建議降低新字比例，或提高每日題數。</p></div>`:`<p class="note">預估未來 30 天平均每天約 ${f.average} 題到期複習（每日複習名額 ${f.reviewSlots} 題，目前的步調來得及）。</p>`;}
 function settingsForecast(){const box=$('forecast-warning');if(!box||!window.epopCloud)return;box.innerHTML=forecastHtml(window.epopCloud.forecast({...state.data.profile.settings,goal:Number($('setting-goal').value),newRatio:Number($('setting-new-ratio').value),level:$('setting-level').value}));}
-document.addEventListener('change',e=>{if(['setting-goal','setting-new-ratio','setting-level'].includes(e.target.id))settingsForecast();if(e.target.id==='setting-voice'){writeLocal('voice',e.target.value);speak(VOICE_SAMPLE);}if(e.target.id==='setting-sound'){writeLocal('sound',e.target.checked?'on':'off');if(e.target.checked)chime();}});
+document.addEventListener('change',e=>{if(['setting-goal','setting-new-ratio','setting-level'].includes(e.target.id))settingsForecast();if(e.target.id==='setting-voicevox'){writeLocal('voicevox',e.target.checked?'on':'off');notify(e.target.checked?'已開啟 N5 VOICEVOX 自然語音。':'已改用裝置內建語音。');}if(e.target.id==='setting-voice'){writeLocal('voice',e.target.value);speak(VOICE_SAMPLE);}if(e.target.id==='setting-sound'){writeLocal('sound',e.target.checked?'on':'off');if(e.target.checked)chime();}});
 const VOICE_SAMPLE='毎日少しずつ日本語を勉強しています。';
 document.addEventListener('click',e=>{const nav=e.target.closest('[data-page]');if(nav){go(nav.dataset.page);return;}const b=e.target.closest('button');if(!b||b.disabled||state.busy)return;
   if(b.dataset.session){const session=state.data.recent.find(s=>s.id===b.dataset.session);if(session){state.session=session;go('summary');}return;}
   if(b.dataset.filter){state.filter=b.dataset.filter;state.wordLimit=WORD_PAGE_SIZE;render();return;}
   if(b.dataset.level){state.levelFilter=b.dataset.level;state.wordLimit=WORD_PAGE_SIZE;render();return;}
   if(b.dataset.favorite){task(async()=>{state.data=await api('toggleFavorite',b.dataset.favorite);render();});return;}
-  if(b.dataset.speak){const word=state.data.words.find(w=>w.id===b.dataset.speak);if(word)speak(word.kana);return;}
+  if(b.dataset.speak){const word=state.data.words.find(w=>w.id===b.dataset.speak);if(word)speakWord(word);return;}
   const action=b.dataset.action;
   if((action==='reveal'||action==='hint')&&Date.now()-(state.actionAt||0)<400)return;
   if(action==='words-more'){state.wordLimit+=80;$('word-results').innerHTML=wordRows();return;}

@@ -1,9 +1,12 @@
-const CACHE='epop-306a4b421431d7';
+const CACHE='epop-22c402cb19489f';
+const AUDIO_CACHE='epop-audio-v1';
+const AUDIO_ORIGIN='https://lsoadcuagkqahwobfrbq.supabase.co';
+const AUDIO_PREFIX='/storage/v1/object/public/audio/';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./install.js','./supabase.js','./icon-192.png','./icon-512.png','./logo.svg'];
 // cache:'reload' skips the browser's HTTP cache, so a new version never stores an older page.
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'}))))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
-  for(const key of await caches.keys())if(key.startsWith('epop-')&&key!==CACHE)await caches.delete(key);
+  for(const key of await caches.keys())if(key.startsWith('epop-')&&key!==CACHE&&key!==AUDIO_CACHE)await caches.delete(key);
   await self.clients.claim();
 })()));
 self.addEventListener('message',event=>{
@@ -41,6 +44,17 @@ self.addEventListener('notificationclick',event=>{
 });
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url),scope=new URL(self.registration.scope);
+  if(event.request.method==='GET'&&url.origin===AUDIO_ORIGIN&&url.pathname.startsWith(AUDIO_PREFIX)){
+    event.respondWith((async()=>{
+      const cache=await caches.open(AUDIO_CACHE);
+      const cached=await cache.match(event.request);
+      if(cached)return cached;
+      const response=await fetch(event.request);
+      if(response&&response.ok)try{await cache.put(event.request,response.clone());}catch(e){}
+      return response;
+    })());
+    return;
+  }
   if(event.request.method!=='GET'||url.origin!==scope.origin||url.pathname.includes('/api/'))return;
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
