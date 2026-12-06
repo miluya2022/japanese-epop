@@ -2770,7 +2770,11 @@ function unlockSpeech(){if(speechUnlocked||!('speechSynthesis'in window))return;
 for(const type of ['pointerdown','keydown','touchend'])document.addEventListener(type,unlockSpeech,{capture:true});
 const SILENT_WAV='data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 let clipUnlocked=false;
+function setPlaybackSession(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}}
+setPlaybackSession();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setPlaybackSession();});
 function unlockClip(){
+  setPlaybackSession();
   if(clipUnlocked||typeof Audio!=='function')return;
   try{
     clipPlayer=clipPlayer||new Audio();
@@ -2788,9 +2792,9 @@ function unlockClip(){
 for(const type of ['pointerdown','keydown','touchend'])document.addEventListener(type,unlockClip,{capture:true});
 let audioCtx=null;
 function soundOn(){return readLocal('sound')!=='off';}
-function unlockAudio(){if(!soundOn())return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){audioCtx=null;}}
+function unlockAudio(){if(!soundOn())return;setPlaybackSession();try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){audioCtx=null;}}
 for(const type of ['pointerdown','keydown','touchend'])document.addEventListener(type,unlockAudio,{capture:true});
-function chime(kind='correct'){if(!soundOn())return;unlockAudio();if(!audioCtx)return;const notes={correct:[880,1318.5],milestone:[784,1046.5,1318.5,1568],mastered:[1046.5,1318.5,1568,2093]}[kind]||[880,1318.5];const t0=audioCtx.currentTime+.01;notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;const t=t0+i*.09;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.34);});}
+function chime(kind='correct'){if(!soundOn())return;setPlaybackSession();unlockAudio();if(!audioCtx)return;const notes={correct:[880,1318.5],milestone:[784,1046.5,1318.5,1568],mastered:[1046.5,1318.5,1568,2093]}[kind]||[880,1318.5];const t0=audioCtx.currentTime+.01;notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;const t=t0+i*.09;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.34);});}
 function buzz(pattern){try{navigator.vibrate?.(pattern);}catch(e){}}
 const PRAISE=['完美！','記得很牢！','漂亮！','完全正確！','反應很快！','穩穩記住了！'];
 function comboMilestone(n){return n===5||n===10||n===20||(n>20&&n%10===0);}
@@ -2810,6 +2814,7 @@ function speak(text,slow=false){if(!('speechSynthesis'in window)){notify('此瀏
   if(busy)setTimeout(()=>{if(speak.current===u)speechSynthesis.speak(u);},80);else speechSynthesis.speak(u);return true;}
 function playClip(url,fallbackText,slow=false){
   if(!url||typeof Audio!=='function')return speak(fallbackText,slow);
+  setPlaybackSession();
   stopSpeech();
   let fellBack=false;
   const fallback=()=>{if(fellBack)return;fellBack=true;stopClip();speak(fallbackText,slow);};
