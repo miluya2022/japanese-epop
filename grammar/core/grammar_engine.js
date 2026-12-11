@@ -42,101 +42,156 @@ export function isExactReferenceMatch(userText, referenceJp) {
   return normalizeSentence(userText) === normalizeSentence(referenceJp);
 }
 
+const JA_WORD_SEGMENTER =
+  typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter('ja', { granularity: 'word' })
+    : null;
+
+const BUNSETSU_ATTACH_HIRA = new Set([
+  'は', 'が', 'を', 'に', 'で', 'へ', 'と', 'も', 'の', 'や', 'か', 'よ', 'ね', 'わ', 'な', 'ぞ', 'さ',
+  'って', 'んで', 'じゃ', 'ちゃ', 'から', 'まで', 'より', 'けど', 'けれど', 'けれども', 'ので', 'のに',
+  'だけ', 'しか', 'など', 'ても', 'でも', 'には', 'では', 'とは', 'へは', 'ばかり', 'ほど', 'くらい',
+  'ぐらい', 'ながら', 'たり', 'し', 'ば', 'たら', 'なら', 'ま', 'まし', 'ます', 'ました', 'ませ',
+  'ません', 'でした', 'です', 'す', 'すか', 'ですか', 'だ', 'だった', 'ない', 'なかった', 'た', 'て',
+  'い', 'いる', 'いた', 'いま', 'います', 'いませ', 'いません', 'ていた', 'ている', 'ていました',
+  'ていません', 'ん', 'んだ', 'んです', 'のです', 'のか', 'んだった', 'そう', 'よう', 'もう', 'こう',
+  'ろう', 'とう', 'のう', 'ぼう', 'ごう', 'ぞう', 'らしい', 'みたい', 'られる', 'れる', 'させる',
+  'せる', 'ちゃう', 'じゃう', 'しまっ', 'しまう', 'しまい', 'しまった', 'しまいます', 'くれ', 'くれる',
+  'くれない', 'くれた', 'あげ', 'あげる', 'もらっ', 'もらう', 'ほし', 'ほしい', 'たい', 'たく',
+  'たかった', 'かった', 'くない', 'くなかった', 'くて', 'すぎて', 'すぎる', 'くだ', 'さい', 'ください',
+  'さん', 'くん', 'ちゃん',
+]);
+
+const KANJI_SUFFIX_ATTACH = new Set([
+  '中', '的', '化', '者', '員', '家', '生', '語', '人', '様', '回', '円', '個', '本', '枚', '匹',
+  '台', '冊', '階', '歳', '才', '月', '日', '年', '時', '分', '秒', '週', '年間', '時間', '週間',
+  'か月', 'ヶ月', '先生', '下さい',
+]);
+
+const PREFIX_GLUE_NEXT = new Set(['お', 'ご', '毎', '各', '約', '第', '不', '無', '非']);
+
+const isOnlyKata = (s) => /^[ァ-ヶー]+$/.test(s);
+const isOnlyHira = (s) => /^[ぁ-ゖー]+$/.test(s);
+const isOnlyDigits = (s) => /^[0-9０-９一二三四五六七八九十百千万]+$/.test(s);
+const isPunctToken = (s) => /^[、。！？「」『』（）()・…—―〜～,.\?!]+$/.test(s);
+const isOpenQuoteToken = (s) => /^[「『（(]$/.test(s);
+
 /**
- * Split a Japanese sentence into 3-6 natural word/phrase tiles.
- * Uses space-separated kana reading as a boundary guide when aligned,
- * otherwise falls back to particle/punctuation chunking.
+ * Split a Japanese sentence into natural bunsetsu tiles without EVER cutting a word in half.
+ * 1. Respects explicit spaces in jp when already cleanly chunked (3..7 parts).
+ * 2. Uses ICU Intl.Segmenter('ja', { granularity: 'word' }) to respect real word boundaries.
+ * 3. Glues fragmented katakana words, honorific prefixes (お/ご), verb/adj inflections,
+ *    particles, counters, and punctuation into natural bunsetsu chunks (max 6 tiles).
  */
-export function segmentJapaneseTiles(jp, kana = '') {
+export function segmentJapaneseTiles(jp, _kana = '') {
   const cleanJp = String(jp || '').trim();
   if (!cleanJp) return [];
 
-  // Strategy A: try splitting by punctuation + common particle boundaries
-  // Keep particles attached to preceding noun/phrase (bunsetsu style), e.g. "窓から" "海が" "見えます。"
-  const rawChunks = [];
-  let buf = '';
-  const chars = Array.from(cleanJp);
+  const spaceSplit = cleanJp.split(/[\s\u3000]+/).filter(Boolean);
+  if (spaceSplit.length >= 3 && spaceSplit.length <= 7) {
+    return spaceSplit;
+  }
 
-  const isPunct = (ch) => /[、。！？「」『』・]/.test(ch);
-  const isKanji = (ch) => /[\u4e00-\u9faf\u3400-\u4dbf々]/.test(ch);
-  const isKata = (ch) => /[\u30a0-\u30ffー]/.test(ch);
-  const isHira = (ch) => /[\u3040-\u309f]/.test(ch);
+  // Fallback if Intl.Segmenter is unavailable in an older runtime
+  if (!JA_WORD_SEGMENTER) {
+    return spaceSplit.length >= 2 ? spaceSplit : [cleanJp];
+  }
 
-  const particles1 = new Set(['は', 'が', 'を', 'に', 'で', 'へ', 'と', 'も', 'の', 'や', 'か']);
-  const particles2 = ['から', 'まで', 'より', 'けど', 'ので', 'のに', 'だけ', 'しか', 'など', 'ても', 'でも', 'には', 'では'];
+  const rawTokens = Array.from(JA_WORD_SEGMENTER.segment(cleanJp))
+    .map((s) => s.segment.trim())
+    .filter(Boolean);
 
-  for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i];
-    buf += ch;
+  // Pass A: Glue fragmented katakana words (イン+フル+エン+サー -> インフルエンサー)
+  // and alphanumeric tokens, plus honorific prefixes (お+酒 -> お酒)
+  const glued = [];
+  for (let i = 0; i < rawTokens.length; i++) {
+    const tok = rawTokens[i];
+    const prev = glued[glued.length - 1];
+    if (prev && isOnlyKata(prev) && isOnlyKata(tok)) {
+      glued[glued.length - 1] += tok;
+      continue;
+    }
+    if (prev && /^[A-Za-z0-9０-９]+$/.test(prev) && /^[A-Za-z0-9０-９]+$/.test(tok)) {
+      glued[glued.length - 1] += tok;
+      continue;
+    }
+    if (prev && PREFIX_GLUE_NEXT.has(prev) && !isPunctToken(tok)) {
+      glued[glued.length - 1] += tok;
+      continue;
+    }
+    glued.push(tok);
+  }
 
-    // Split immediately after clause punctuation
-    if (ch === '、' || ch === '。' || ch === '！' || ch === '？') {
-      if (buf.trim()) rawChunks.push(buf);
-      buf = '';
+  // Pass B: Build natural Japanese bunsetsu (content word + conjugations + particles + punctuation)
+  const bunsetsu = [];
+  for (let i = 0; i < glued.length; i++) {
+    const tok = glued[i];
+    const prev = bunsetsu[bunsetsu.length - 1];
+    if (!prev) {
+      bunsetsu.push(tok);
+      continue;
+    }
+    if (isOpenQuoteToken(prev)) {
+      bunsetsu[bunsetsu.length - 1] += tok;
+      continue;
+    }
+    if (isPunctToken(tok) && !isOpenQuoteToken(tok)) {
+      bunsetsu[bunsetsu.length - 1] += tok;
+      continue;
+    }
+    if (/[、。！？]$/.test(prev)) {
+      bunsetsu.push(tok);
       continue;
     }
 
-    const next = chars[i + 1] || '';
-    const next2 = (chars[i + 1] || '') + (chars[i + 2] || '');
+    const prevEndsKanji = /[\u4e00-\u9faf々]$/.test(prev);
+    const prevEndsHira = /[ぁ-ゖ]$/.test(prev);
 
-    // Don't split if next char is punctuation or closing quote
-    if (!next || isPunct(next)) continue;
-
-    // Check 2-char particle ending at current position
-    const tail2 = buf.slice(-2);
-    if (
-      buf.length >= 3 &&
-      particles2.includes(tail2) &&
-      (isKanji(next) || isKata(next) || !isHira(next))
-    ) {
-      rawChunks.push(buf);
-      buf = '';
+    if (prevEndsKanji && KANJI_SUFFIX_ATTACH.has(tok)) {
+      bunsetsu[bunsetsu.length - 1] += tok;
       continue;
     }
 
-    // Check 1-char particle ending at current position followed by content word start
-    if (
-      buf.length >= 2 &&
-      particles1.has(ch) &&
-      !particles2.includes(ch + next) &&
-      !particles1.has(next) &&
-      (isKanji(next) || isKata(next) || (buf.length >= 3 && isHira(next) && !['て', 'で', 'た', 'だ', 'ない', 'ます'].some((s) => next2.startsWith(s))))
-    ) {
-      rawChunks.push(buf);
-      buf = '';
-    }
-  }
-  if (buf.trim()) rawChunks.push(buf);
+    const isInflectionOrParticle =
+      isOnlyHira(tok) &&
+      (BUNSETSU_ATTACH_HIRA.has(tok) ||
+        tok.length === 1 ||
+        (prevEndsKanji &&
+          tok.length <= 4 &&
+          !/^(もの|こと|とき|ひと|ところ|ため|よう|ほう|まま|わけ|はず|よく|まだ|もう|すぐ)$/.test(tok)) ||
+        (prevEndsHira &&
+          /^(まし|ます|ました|ませ|ません|です|でした|すか|ですか|ない|なかった|てい|ている|ていた|ていま|ていません|ていました|いま|います|いません|いました|せん|した|った|んだ|んで|って|もう|こう|そう|よう|れる|られる|せる|させる|ちゃう|じゃう|しまう|しまった|しまいます|ください|すぎる|すぎた|やすい|にくい|たい|たかった|かった|くない|はい|け)/.test(
+            tok
+          )));
 
-  // Balance chunk count to 3..6 tiles so mobile tapping feels crisp
-  let tiles = rawChunks.filter(Boolean);
-
-  // If too few tiles (< 3), try splitting long chunks (> 6 chars) gently at transition points
-  if (tiles.length < 3) {
-    const expanded = [];
-    for (const chunk of tiles) {
-      if (chunk.length >= 6) {
-        const mid = Math.ceil(chunk.length / 2);
-        expanded.push(chunk.slice(0, mid), chunk.slice(mid));
-      } else {
-        expanded.push(chunk);
-      }
+    if (isInflectionOrParticle) {
+      bunsetsu[bunsetsu.length - 1] += tok;
+      continue;
     }
-    tiles = expanded;
+
+    if (isOnlyDigits(prev) && tok.length <= 3) {
+      bunsetsu[bunsetsu.length - 1] += tok;
+      continue;
+    }
+
+    bunsetsu.push(tok);
   }
 
-  // If too many tiles (> 6), merge shortest adjacent pairs
+  // Pass C: Merge down to at most 6 tiles by combining shortest adjacent pairs (never across punctuation)
+  const tiles = bunsetsu.slice();
   while (tiles.length > 6) {
-    let minIdx = 0;
-    let minLen = Infinity;
+    let bestIdx = -1;
+    let bestScore = Infinity;
     for (let i = 0; i < tiles.length - 1; i++) {
-      const combined = tiles[i].length + tiles[i + 1].length;
-      if (combined < minLen) {
-        minLen = combined;
-        minIdx = i;
+      if (/[、。！？]$/.test(tiles[i])) continue;
+      const score = tiles[i].length + tiles[i + 1].length;
+      if (score < bestScore) {
+        bestScore = score;
+        bestIdx = i;
       }
     }
-    tiles.splice(minIdx, 2, tiles[minIdx] + tiles[minIdx + 1]);
+    if (bestIdx < 0) bestIdx = 0;
+    tiles.splice(bestIdx, 2, tiles[bestIdx] + tiles[bestIdx + 1]);
   }
 
   return tiles;
@@ -185,11 +240,25 @@ export function makeDistractorTile(tiles, rng = Math.random) {
 export function buildTileQuiz(lesson, options = {}) {
   const rng = options.rng || Math.random;
   const excludeSeqs = new Set(options.excludeSeqs || []);
-  const pool = (lesson.examples || []).filter(
-    (ex) => ex.jp && ex.zh && !excludeSeqs.has(ex.seq) && ex.jp.length >= 5 && ex.jp.length <= 36
+  const isCleanSentence = (ex) =>
+    ex.jp &&
+    ex.zh &&
+    !excludeSeqs.has(ex.seq) &&
+    !/[→／×○（）()]/.test(ex.jp);
+
+  const idealPool = (lesson.examples || []).filter((ex) => {
+    if (!isCleanSentence(ex) || ex.jp.length < 5 || ex.jp.length > 36) return false;
+    const t = segmentJapaneseTiles(ex.jp, ex.kana);
+    return t.length >= 3 && t.length <= 6;
+  });
+  const usablePool = (lesson.examples || []).filter((ex) => {
+    if (!isCleanSentence(ex)) return false;
+    return segmentJapaneseTiles(ex.jp, ex.kana).length >= 2;
+  });
+  const fallbackPool = (lesson.examples || []).filter(
+    (ex) => ex.jp && ex.zh && !excludeSeqs.has(ex.seq) && segmentJapaneseTiles(ex.jp, ex.kana).length >= 2
   );
-  const fallbackPool = (lesson.examples || []).filter((ex) => ex.jp && ex.zh && !excludeSeqs.has(ex.seq));
-  const candidates = pool.length ? pool : fallbackPool;
+  const candidates = idealPool.length ? idealPool : usablePool.length ? usablePool : fallbackPool;
   if (!candidates.length) return null;
 
   const chosen = candidates[Math.floor(rng() * candidates.length)];
