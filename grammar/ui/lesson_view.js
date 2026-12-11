@@ -1,0 +1,1212 @@
+// Lesson & Review Session View:
+// 1) Overview card (examples + trap preview + source URL + on-demand AI quick summary)
+// 2) Warmup (Word-Tile puzzle + Trap Buster 2-choice)
+// 3) Strict hand-typed AI Production (Guided -> Roleplay micro-dialogue -> Personalized Free Creation)
+//    with light Socratic 1-retry for minor issues, roleplay reply, notebook save & AI follow-up chat
+// 4) Summary & FSRS update
+
+import {
+  checkTileAnswer,
+  isExactReferenceMatch,
+  verdictToRating,
+} from '../core/grammar_engine.js';
+import { esc, speakJp, stopSpeak, playChime, renderStars } from './utils.js';
+
+const VERDICT_META = {
+  natural: { icon: '🌟', title: '道地自然！', cls: 'gm-verdict-natural' },
+  correct_improvable: { icon: '✅', title: '文法正確（可更自然）', cls: 'gm-verdict-good' },
+  minor_issue: { icon: '🟡', title: '差一點！小失誤', cls: 'gm-verdict-minor' },
+  incorrect: { icon: '🔴', title: '句型需要調整', cls: 'gm-verdict-incorrect' },
+};
+
+const MODE_LABELS = {
+  guided: '引導造句',
+  roleplay: '情境角色微對話',
+  free: '生活化自由造句',
+};
+
+export function createLessonController(ctx) {
+  const {
+    container,
+    session,
+    lessonsById,
+    state,
+    storage,
+    aiClient,
+    sourceViewer,
+    notify,
+    onExitToHome,
+    onCompleteSession,
+    onOpenSettings,
+    onStartNextNew,
+  } = ctx;
+
+  // Ephemeral UI state for current step (also mirrored into session draft for seamless resume)
+  let stepUi = {
+    showKana: state.settings.showFurigana !== false,
+    hideHint: Boolean(state.settings.hideGuidedHint),
+    // Tile
+    selectedTiles: [],
+    tileChecked: false,
+    tileCorrect: false,
+    // Trap
+    trapSelectedIdx: null,
+    // Production
+    inputText: session.draftInput || '',
+    attempt: session.draftAttempt || 1,
+    grading: false,
+    gradeResult: session.draftGradeResult || null,
+    socraticPending: Boolean(session.draftSocraticPending),
+    revealedAnswer: Boolean(session.draftRevealed),
+    localFallbackShown: false,
+    savedToNotebook: false,
+    // Follow-up
+    followUpOpen: false,
+    followUpHistory: [],
+    followUpBusy: false,
+    // AI summary
+    summaryLoading: false,
+    // Roleplay loading
+    roleplayLoading: false,
+    roleplayError: '',
+  };
+
+  let isComposing = false;
+  const roleplayPromises = new Map();
+
+  function currentStep() {
+    return session.steps[session.stepIndex];
+  }
+
+  function stepLesson(step) {
+    const lid = step?.lessonId || session.lessonId;
+    return lessonsById[lid];
+  }
+
+  function persistDraft() {
+    if (session.completed) {
+      storage.clearDraft();
+      return;
+    }
+    storage.saveDraft({
+      session: {
+        ...session,
+        draftInput: stepUi.inputText,
+        draftAttempt: stepUi.attempt,
+        draftGradeResult: stepUi.gradeResult,
+        draftSocraticPending: stepUi.socraticPending,
+        draftRevealed: stepUi.revealedAnswer,
+      },
+    });
+  }
+
+  function resetStepUi() {
+    stepUi = {
+      showKana: state.settings.showFurigana !== false,
+      hideHint: Boolean(state.settings.hideGuidedHint),
+      selectedTiles: [],
+      tileChecked: false,
+      tileCorrect: false,
+      trapSelectedIdx: null,
+      inputText: '',
+      attempt: 1,
+      grading: false,
+      gradeResult: null,
+      socraticPending: false,
+      revealedAnswer: false,
+      localFallbackShown: false,
+      savedToNotebook: false,
+      followUpOpen: false,
+      followUpHistory: [],
+      followUpBusy: false,
+      summaryLoading: false,
+      roleplayLoading: false,
+      roleplayError: '',
+    };
+  }
+
+  function hasAiAccess() {
+    return Boolean(aiClient?.isManaged || storage.getApiKey());
+  }
+
+  // Prefetch roleplay opening line in the background during overview/warmup so it feels instant
+  function prefetchRoleplaySteps() {
+    if (!hasAiAccess()) return;
+    session.steps.forEach((st, idx) => {
+      if (st.type === 'production' && st.mode === 'roleplay' && !st.roleplayData && !roleplayPromises.has(idx)) {
+        const lesson = stepLesson(st);
+        if (!lesson) return;
+        const p = aiClient
+          .generateRoleplayPrompt({ lesson })
+          .then((data) => {
+            st.roleplayData = data;
+            persistDraft();
+            if (session.stepIndex === idx) {
+              stepUi.roleplayLoading = false;
+              stepUi.roleplayError = '';
+              render();
+            }
+          })
+          .catch((err) => {
+            if (session.stepIndex === idx) {
+              stepUi.roleplayLoading = false;
+              stepUi.roleplayError = err.message;
+              render();
+            }
+          });
+        roleplayPromises.set(idx, p);
+      }
+    });
+  }
+
+  function stepProgressLabel(step, idx) {
+    if (!step) return '完成結算';
+    if (step.type === 'overview') return '1. 速覽重點';
+    if (step.type === 'tile') return '2. 暖身・語塊拼圖';
+    if (step.type === 'trap') return '2. 暖身・避雷找碴';
+    if (step.type === 'production') {
+      const prods = session.steps.filter((s) => s.type === 'production');
+      const prodNum = prods.indexOf(step) + 1;
+      return `${session.kind === 'review' ? '複習' : '3. 實戰'}・${MODE_LABELS[step.mode]} (${prodNum}/${prods.length})`;
+    }
+    return `步驟 ${idx + 1}`;
+  }
+
+  function advanceStep() {
+    stopSpeak();
+    if (session.stepIndex < session.steps.length - 1) {
+      session.stepIndex += 1;
+      resetStepUi();
+      persistDraft();
+      render();
+      ensureCurrentRoleplayLoaded();
+    } else {
+      finishSession();
+    }
+  }
+
+  function ensureCurrentRoleplayLoaded() {
+    const st = currentStep();
+    if (!st || st.type !== 'production' || st.mode !== 'roleplay' || st.roleplayData) return;
+    if (!hasAiAccess()) {
+      stepUi.roleplayError = '尚未設定 Gemini API Key，無法即時生成角色微對話。';
+      render();
+      return;
+    }
+    const idx = session.stepIndex;
+    if (roleplayPromises.has(idx)) {
+      stepUi.roleplayLoading = true;
+      render();
+      return;
+    }
+    stepUi.roleplayLoading = true;
+    stepUi.roleplayError = '';
+    render();
+    const lesson = stepLesson(st);
+    const p = aiClient
+      .generateRoleplayPrompt({ lesson })
+      .then((data) => {
+        st.roleplayData = data;
+        stepUi.roleplayLoading = false;
+        persistDraft();
+        if (session.stepIndex === idx) render();
+      })
+      .catch((err) => {
+        roleplayPromises.delete(idx);
+        stepUi.roleplayLoading = false;
+        stepUi.roleplayError = err.message;
+        if (session.stepIndex === idx) render();
+      });
+    roleplayPromises.set(idx, p);
+  }
+
+  function recordProductionOutcome(step, verdict, usedRetry, userSentence, correctedJp, kana, zh) {
+    const rating = verdictToRating(verdict, usedRetry);
+    session.results.push({
+      lessonId: step.lessonId || session.lessonId,
+      seq: step.seq,
+      mode: step.mode,
+      verdict,
+      rating,
+      usedRetry,
+      userSentence,
+      correctedJp: correctedJp || userSentence,
+      kana: kana || '',
+      zh: zh || step.zh || '',
+    });
+  }
+
+  function finishSession() {
+    session.completed = true;
+    playChime('complete');
+    const summary = onCompleteSession(session);
+    storage.clearDraft();
+    renderSummary(summary);
+  }
+
+  function renderSessionTopBar(step) {
+    const lesson = stepLesson(step);
+    const pct = Math.round(((session.stepIndex + 1) / session.steps.length) * 100);
+    const sourceUrl = lesson?.url || session.url || '';
+    return `
+      <div class="gm-session-bar">
+        <div class="gm-session-bar-top">
+          <button type="button" id="gm-session-exit" class="gm-btn gm-btn-ghost gm-btn-sm" style="padding:4px 8px">← 返回</button>
+          <span class="gm-session-step-label">${esc(stepProgressLabel(step, session.stepIndex))}</span>
+          ${
+            sourceUrl
+              ? `<button type="button" id="gm-top-source-link" class="gm-source-link">📖 教學</button>`
+              : ''
+          }
+        </div>
+        <div class="gm-progress-track"><div class="gm-progress-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }
+
+  function bindTopBar() {
+    const exitBtn = container.querySelector('#gm-session-exit');
+    if (exitBtn) {
+      exitBtn.addEventListener('click', () => {
+        stopSpeak();
+        persistDraft();
+        notify('已保留目前進度，隨時可接續');
+        onExitToHome();
+      });
+    }
+    const srcLink = container.querySelector('#gm-top-source-link');
+    if (srcLink) {
+      srcLink.addEventListener('click', () => {
+        persistDraft();
+        const lesson = stepLesson(currentStep());
+        if (lesson && sourceViewer) sourceViewer.open(lesson);
+      });
+    }
+  }
+
+  // ==================== Step 1: Overview ====================
+  function renderOverview(step) {
+    const lesson = stepLesson(step);
+    const cachedSummary = storage.getCachedSummary(lesson.id);
+
+    container.innerHTML = `
+      ${renderSessionTopBar(step)}
+      <div class="gm-main">
+        <section class="gm-card">
+          <div class="gm-card-head">
+            <span class="gm-tag gm-tag-green">${esc(lesson.level)} · Ch.${lesson.chapter}-${esc(lesson.subOrder)}</span>
+            <button type="button" id="gm-ov-kana-toggle" class="gm-btn gm-btn-ghost gm-btn-sm">
+              ${stepUi.showKana ? '隱藏讀音' : '顯示讀音'}
+            </button>
+          </div>
+          <h1 class="gm-title">${esc(lesson.title)}</h1>
+          <p class="gm-subtitle">30 秒抓重點，等等就能直接開口造句！</p>
+
+          <div class="gm-example-list">
+            ${step.examples
+              .map(
+                (ex) => `
+              <div class="gm-example-item">
+                <div>
+                  <div class="gm-jp">${esc(ex.jp)}</div>
+                  ${stepUi.showKana && ex.kana ? `<div class="gm-kana">${esc(ex.kana)}</div>` : ''}
+                  <div class="gm-zh">${esc(ex.zh)}</div>
+                </div>
+                <button type="button" class="gm-speak-btn" data-speak="${esc(ex.jp)}" aria-label="朗讀例句">🔊</button>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+
+          ${
+            step.trapPreview
+              ? `
+            <div class="gm-card gm-card-amber" style="padding:12px 14px;margin:10px 0">
+              <div style="font-size:12px;font-weight:800;color:var(--gm-amber);margin-bottom:4px">⚠️ 本課常見地雷：${esc(step.trapPreview.topic)}</div>
+              <div style="font-size:13.5px">${esc(step.trapPreview.tip)}</div>
+            </div>
+          `
+              : ''
+          }
+
+          ${
+            cachedSummary
+              ? `
+            <div class="gm-summary-box">
+              <div class="gm-summary-row"><b>接續公式：</b>${esc(cachedSummary.formula)}</div>
+              <div class="gm-summary-row"><b>一句語感：</b>${esc(cachedSummary.nuance)}</div>
+              <div class="gm-summary-row"><b>避雷提醒：</b>${esc(cachedSummary.watch_out)}</div>
+            </div>
+          `
+              : ''
+          }
+
+          <div class="gm-btn-row" style="margin-top:14px">
+            <button type="button" id="gm-ov-source-btn" class="gm-btn gm-btn-amber gm-btn-sm">
+              📖 看原課程教學
+            </button>
+            <button type="button" id="gm-ov-ai-summary" class="gm-btn gm-btn-secondary gm-btn-sm" ${stepUi.summaryLoading ? 'disabled' : ''}>
+              ${stepUi.summaryLoading ? '<span class="gm-spinner"></span> 整理中…' : cachedSummary ? '✨ 重新整理速講' : '✨ AI 一句話速講'}
+            </button>
+          </div>
+          <p class="gm-subtitle" style="margin-top:8px;font-size:11.5px;text-align:center">
+            在 App 內直接展開原課程教學，點左上角「← 回到解題」立即回來
+          </p>
+        </section>
+
+        <button type="button" id="gm-ov-next" class="gm-btn gm-btn-primary gm-btn-block">
+          懂了，開始暖身 →
+        </button>
+      </div>
+    `;
+
+    bindTopBar();
+    container.querySelector('#gm-ov-kana-toggle').addEventListener('click', () => {
+      stepUi.showKana = !stepUi.showKana;
+      render();
+    });
+    container.querySelectorAll('[data-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => speakJp(btn.dataset.speak));
+    });
+    container.querySelector('#gm-ov-source-btn').addEventListener('click', () => {
+      persistDraft();
+      if (sourceViewer) sourceViewer.open(lesson);
+    });
+    container.querySelector('#gm-ov-ai-summary').addEventListener('click', async () => {
+      if (!hasAiAccess()) {
+        notify('請先到「設定」填入 Gemini API Key');
+        return;
+      }
+      stepUi.summaryLoading = true;
+      render();
+      try {
+        const sum = await aiClient.generateQuickSummary({ lesson, forceRefresh: Boolean(cachedSummary) });
+        storage.setCachedSummary(lesson.id, sum);
+      } catch (err) {
+        notify(err.message);
+      } finally {
+        stepUi.summaryLoading = false;
+        render();
+      }
+    });
+    container.querySelector('#gm-ov-next').addEventListener('click', () => advanceStep());
+  }
+
+  // ==================== Step 2A: Word-Tile Puzzle ====================
+  function renderTile(step) {
+    const usedIds = new Set(stepUi.selectedTiles.map((t) => t.id));
+    const zoneClass = stepUi.tileChecked
+      ? stepUi.tileCorrect
+        ? 'gm-correct'
+        : 'gm-wrong'
+      : '';
+
+    container.innerHTML = `
+      ${renderSessionTopBar(step)}
+      <div class="gm-main">
+        <section class="gm-card">
+          <div class="gm-card-head">
+            <span class="gm-tag gm-tag-green">暖身・語塊拼圖</span>
+            ${step.hasDistractor ? '<span class="gm-tag gm-tag-amber">含 1 個干擾塊</span>' : ''}
+          </div>
+          <p class="gm-subtitle">請依語序點擊下方詞塊，組出對應的日文句子：</p>
+          <div class="gm-title" style="margin-top:8px;font-size:18px">${esc(step.zh)}</div>
+
+          <div class="gm-tile-answer-zone ${zoneClass}" id="gm-tile-zone">
+            ${
+              stepUi.selectedTiles.length
+                ? stepUi.selectedTiles
+                    .map(
+                      (t, i) =>
+                        `<button type="button" class="gm-tile gm-tile-picked" data-remove-tile="${i}" ${stepUi.tileChecked ? 'disabled' : ''}>${esc(t.text)}</button>`
+                    )
+                    .join('')
+                : `<span class="gm-muted" style="font-size:13px">點擊下方詞塊排在這裡…</span>`
+            }
+          </div>
+
+          <div class="gm-tile-bank">
+            ${step.shuffledTiles
+              .map(
+                (t) =>
+                  `<button type="button" class="gm-tile ${usedIds.has(t.id) ? 'gm-tile-used' : ''}" data-pick-tile="${esc(t.id)}" ${stepUi.tileChecked ? 'disabled' : ''}>${esc(t.text)}</button>`
+              )
+              .join('')}
+          </div>
+
+          ${
+            stepUi.tileChecked
+              ? `
+            <div class="gm-verdict-banner ${stepUi.tileCorrect ? 'gm-verdict-natural' : 'gm-verdict-incorrect'}">
+              <div class="gm-verdict-title">
+                <span>${stepUi.tileCorrect ? '✓ 語序完全正確！' : '差一點！正確語序如下：'}</span>
+                <button type="button" class="gm-speak-btn" data-speak="${esc(step.answerJp)}" aria-label="朗讀">🔊</button>
+              </div>
+              <div class="gm-jp" style="margin-top:6px">${esc(step.answerJp)}</div>
+              ${step.answerKana ? `<div class="gm-kana">${esc(step.answerKana)}</div>` : ''}
+            </div>
+            <button type="button" id="gm-tile-next" class="gm-btn gm-btn-primary gm-btn-block">下一題 →</button>
+          `
+              : `
+            <div class="gm-btn-row">
+              <button type="button" id="gm-tile-clear" class="gm-btn gm-btn-secondary gm-btn-sm" ${stepUi.selectedTiles.length ? '' : 'disabled'}>清空</button>
+              <button type="button" id="gm-tile-check" class="gm-btn gm-btn-primary" style="flex:2" ${stepUi.selectedTiles.length ? '' : 'disabled'}>檢查語序</button>
+            </div>
+          `
+          }
+        </section>
+      </div>
+    `;
+
+    bindTopBar();
+    container.querySelectorAll('[data-pick-tile]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tile = step.shuffledTiles.find((t) => t.id === btn.dataset.pickTile);
+        if (tile && !usedIds.has(tile.id)) {
+          stepUi.selectedTiles.push(tile);
+          render();
+        }
+      });
+    });
+    container.querySelectorAll('[data-remove-tile]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stepUi.selectedTiles.splice(Number(btn.dataset.removeTile), 1);
+        render();
+      });
+    });
+    container.querySelector('#gm-tile-clear')?.addEventListener('click', () => {
+      stepUi.selectedTiles = [];
+      render();
+    });
+    container.querySelector('#gm-tile-check')?.addEventListener('click', () => {
+      const ok = checkTileAnswer(
+        stepUi.selectedTiles.map((t) => t.text),
+        step.correctTiles
+      );
+      stepUi.tileChecked = true;
+      stepUi.tileCorrect = ok;
+      playChime(ok ? 'ok' : 'error');
+      render();
+    });
+    container.querySelectorAll('[data-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => speakJp(btn.dataset.speak));
+    });
+    container.querySelector('#gm-tile-next')?.addEventListener('click', () => advanceStep());
+  }
+
+  // ==================== Step 2B: Trap Buster ====================
+  function renderTrap(step) {
+    const lesson = stepLesson(step);
+    const answered = stepUi.trapSelectedIdx !== null;
+    const pickedOpt = answered ? step.options[stepUi.trapSelectedIdx] : null;
+    const isCorrect = Boolean(pickedOpt?.isCorrect);
+
+    container.innerHTML = `
+      ${renderSessionTopBar(step)}
+      <div class="gm-main">
+        <section class="gm-card">
+          <div class="gm-card-head">
+            <span class="gm-tag gm-tag-amber">⚠️ 暖身・避雷找碴</span>
+            <span class="gm-subtitle">${esc(step.topic)}</span>
+          </div>
+          <h2 class="gm-title" style="font-size:17px">${esc(step.question)}</h2>
+
+          <div class="gm-trap-options">
+            ${step.options
+              .map((opt, idx) => {
+                let cls = '';
+                let badge = '';
+                if (answered) {
+                  if (opt.isCorrect) {
+                    cls = 'gm-opt-correct';
+                    badge = '○';
+                  } else if (idx === stepUi.trapSelectedIdx) {
+                    cls = 'gm-opt-wrong';
+                    badge = '×';
+                  }
+                }
+                return `
+                  <button type="button" class="gm-trap-opt ${cls}" data-trap-opt="${idx}" ${answered ? 'disabled' : ''}>
+                    <span>${esc(opt.text)}</span>
+                    ${badge ? `<strong style="font-size:18px">${badge}</strong>` : ''}
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+
+          ${
+            answered
+              ? `
+            <div class="gm-verdict-banner ${isCorrect ? 'gm-verdict-natural' : 'gm-verdict-minor'}">
+              <div class="gm-verdict-title">
+                <span>${isCorrect ? '✓ 成功避雷！' : '踩雷了！已收入「易錯避雷本」'}</span>
+                <button type="button" class="gm-speak-btn" data-speak="${esc(step.correctOption)}" aria-label="朗讀正確句">🔊</button>
+              </div>
+              <div style="margin-top:6px;font-size:14px">${esc(step.explanation)}</div>
+            </div>
+            <button type="button" id="gm-trap-next" class="gm-btn gm-btn-primary gm-btn-block">開始實戰造句 →</button>
+          `
+              : ''
+          }
+        </section>
+      </div>
+    `;
+
+    bindTopBar();
+    container.querySelectorAll('[data-trap-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.trapOpt);
+        stepUi.trapSelectedIdx = idx;
+        const opt = step.options[idx];
+        playChime(opt.isCorrect ? 'ok' : 'error');
+        if (!opt.isCorrect) {
+          storage.recordTrapMistake(state, {
+            lessonId: lesson.id,
+            lessonTitle: lesson.title,
+            level: lesson.level,
+            topic: step.topic,
+            correctOption: step.correctOption,
+            wrongOption: step.wrongOption,
+            explanation: step.explanation,
+          });
+        }
+        render();
+      });
+    });
+    container.querySelectorAll('[data-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => speakJp(btn.dataset.speak));
+    });
+    container.querySelector('#gm-trap-next')?.addEventListener('click', () => advanceStep());
+  }
+
+  // ==================== Step 3: Active Production (Strict Hand-Typing + AI Grading) ====================
+  function renderProduction(step) {
+    const lesson = stepLesson(step);
+    const hasKey = hasAiAccess();
+    const result = stepUi.gradeResult;
+    const showFullResult = Boolean(result) && (!stepUi.socraticPending || stepUi.revealedAnswer);
+    const isFinalStep = session.stepIndex === session.steps.length - 1;
+
+    // Build prompt card body depending on mode (guided / roleplay / free)
+    let promptHtml = '';
+    if (step.mode === 'roleplay') {
+      const rp = step.roleplayData;
+      if (stepUi.roleplayLoading) {
+        promptHtml = `
+          <div class="gm-roleplay-bubble" style="text-align:center;padding:22px">
+            <span class="gm-spinner"></span> 正在請日本朋友準備對話開場…
+          </div>
+        `;
+      } else if (rp) {
+        promptHtml = `
+          <div class="gm-subtitle" style="margin-bottom:6px">場景：${esc(rp.situation_zh)}</div>
+          <div class="gm-roleplay-bubble">
+            <div class="gm-roleplay-role">
+              <span>💬 ${esc(rp.role)}</span>
+              <button type="button" class="gm-speak-btn" style="width:30px;height:30px;font-size:14px" data-speak="${esc(rp.opening_jp)}" aria-label="朗讀對方對話">🔊</button>
+            </div>
+            <div class="gm-jp">${esc(rp.opening_jp)}</div>
+            ${stepUi.showKana && rp.opening_kana ? `<div class="gm-kana">${esc(rp.opening_kana)}</div>` : ''}
+            <div class="gm-zh">${esc(rp.opening_zh)}</div>
+          </div>
+          <div class="gm-hint-strip">
+            <strong>🎯 你的回覆任務：</strong>${esc(rp.task_zh)}
+          </div>
+        `;
+      } else {
+        promptHtml = `
+          <div class="gm-card gm-card-amber" style="padding:12px 14px;margin:8px 0">
+            <div style="font-size:13.5px;margin-bottom:8px">${esc(stepUi.roleplayError || '尚未生成角色對話。')}</div>
+            <div class="gm-btn-row">
+              ${
+                hasKey
+                  ? `<button type="button" id="gm-rp-retry" class="gm-btn gm-btn-primary gm-btn-sm">重新生成對話</button>`
+                  : `<button type="button" id="gm-goto-settings" class="gm-btn gm-btn-primary gm-btn-sm">去設定 API Key</button>`
+              }
+              <button type="button" id="gm-rp-skip" class="gm-btn gm-btn-secondary gm-btn-sm">先跳過這題</button>
+            </div>
+          </div>
+        `;
+      }
+    } else if (step.mode === 'free') {
+      promptHtml = `
+        <div class="gm-title" style="font-size:17px">${esc(step.zh || `用「${lesson.title}」造一句你自己的句子`)}</div>
+        <div class="gm-hint-strip">
+          <div class="gm-hint-head">
+            <span>自由活用靈感（可改成你今天、通勤或興趣的真實句子）</span>
+          </div>
+          <div class="gm-hint-keywords">${esc(step.prompt)}</div>
+          ${step.readingHint ? `<div class="gm-kana">讀音參考：${esc(step.readingHint)}</div>` : ''}
+        </div>
+      `;
+    } else {
+      // guided
+      promptHtml = `
+        <div class="gm-title" style="font-size:18px">${esc(step.zh || step.prompt)}</div>
+        ${
+          step.prompt
+            ? `
+          <div class="gm-hint-strip">
+            <div class="gm-hint-head">
+              <span>參考關鍵詞（請自行手打）</span>
+              <button type="button" id="gm-toggle-hint" class="gm-btn gm-btn-ghost gm-btn-sm" style="padding:2px 8px;min-height:26px;white-space:nowrap;flex:none">
+                ${stepUi.hideHint ? '👁 顯示提示' : '🙈 隱藏提示'}
+              </button>
+            </div>
+            ${
+              stepUi.hideHint
+                ? `<div class="gm-muted" style="font-size:13px">已隱藏提示詞（硬派模式）</div>`
+                : `
+                  <div class="gm-hint-keywords">${esc(step.prompt)}</div>
+                  ${step.readingHint ? `<div class="gm-kana">${esc(step.readingHint)}</div>` : ''}
+                `
+            }
+          </div>
+        `
+            : ''
+        }
+      `;
+    }
+
+    // Socratic 1-retry card (when minor_issue on attempt 1)
+    let feedbackHtml = '';
+    if (result && stepUi.socraticPending && !stepUi.revealedAnswer) {
+      feedbackHtml = `
+        <div class="gm-verdict-banner gm-verdict-minor" style="margin-top:12px">
+          <div class="gm-verdict-title">
+            <span>🟡 差一點！自己修一次試試看</span>
+          </div>
+          <p style="margin:6px 0 0;font-size:14.5px;font-weight:600">${esc(result.socratic_hint || '句型方向對了，再檢查看看助詞或常用漢字！')}</p>
+          ${
+            result.missing_common_kanji?.length
+              ? `<div style="margin-top:6px;font-size:12.5px">💡 建議轉換常用漢字的詞：<strong>${result.missing_common_kanji.map(esc).join('、')}</strong></div>`
+              : ''
+          }
+          <div class="gm-btn-row" style="margin-top:10px">
+            <button type="button" id="gm-reveal-btn" class="gm-btn gm-btn-secondary gm-btn-sm">直接看完整解答</button>
+          </div>
+        </div>
+      `;
+    } else if (showFullResult) {
+      const meta = VERDICT_META[result.verdict] || VERDICT_META.incorrect;
+      const bestSentence = result.corrected_sentence || stepUi.inputText;
+      feedbackHtml = `
+        <section class="gm-card" style="margin-top:12px">
+          <div class="gm-verdict-banner ${meta.cls}">
+            <div class="gm-verdict-title">
+              <span>${meta.icon} ${meta.title}</span>
+              <span class="gm-tag ${result.used_target_grammar ? 'gm-tag-green' : 'gm-tag-error'}">
+                ${result.used_target_grammar ? '✓ 命中目標文法' : '⚠️ 未用到目標文法'}
+              </span>
+            </div>
+            ${result.praise ? `<div style="margin-top:5px;font-size:13.5px">${esc(result.praise)}</div>` : ''}
+          </div>
+
+          ${
+            step.mode === 'roleplay' && result.roleplay_reply?.jp
+              ? `
+            <div class="gm-roleplay-reply">
+              <div class="gm-roleplay-role">
+                <span>💬 ${esc(step.roleplayData?.role || '對方')} 接著回你：</span>
+                <button type="button" class="gm-speak-btn" style="width:30px;height:30px;font-size:14px" data-speak="${esc(result.roleplay_reply.jp)}" aria-label="朗讀回應">🔊</button>
+              </div>
+              <div class="gm-jp" style="font-size:16px">${esc(result.roleplay_reply.jp)}</div>
+              ${result.roleplay_reply.kana ? `<div class="gm-kana">${esc(result.roleplay_reply.kana)}</div>` : ''}
+              <div class="gm-zh">${esc(result.roleplay_reply.zh)}</div>
+            </div>
+          `
+              : ''
+          }
+
+          ${
+            result.issues?.length
+              ? `
+            <div class="gm-issue-list">
+              ${result.issues
+                .map(
+                  (iss) => `
+                <div class="gm-issue-item">
+                  <span class="gm-issue-seg">${esc(iss.segment)}</span>
+                  <span class="gm-tag" style="margin-right:4px">${esc(iss.category)}</span>
+                  <div style="margin-top:3px">${esc(iss.explanation)}</div>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+          `
+              : ''
+          }
+
+          ${
+            result.corrected_sentence
+              ? `
+            <div class="gm-correction-block">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+                <div>
+                  <small class="gm-block-label">貼近原意的正確說法</small>
+                  <div class="gm-jp">${esc(result.corrected_sentence)}</div>
+                  ${result.corrected_kana ? `<div class="gm-kana">${esc(result.corrected_kana)}</div>` : ''}
+                </div>
+                <button type="button" class="gm-speak-btn" data-speak="${esc(result.corrected_sentence)}" aria-label="朗讀修正句">🔊</button>
+              </div>
+            </div>
+          `
+              : ''
+          }
+
+          ${
+            result.natural_alternative?.jp && result.natural_alternative.jp !== result.corrected_sentence
+              ? `
+            <div class="gm-correction-block" style="background:#F2FAF8;border-color:#B8DDD7">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+                <div>
+                  <small class="gm-block-label" style="color:var(--gm-green)">✨ 日本人更自然的說法</small>
+                  <div class="gm-jp">${esc(result.natural_alternative.jp)}</div>
+                  ${result.natural_alternative.kana ? `<div class="gm-kana">${esc(result.natural_alternative.kana)}</div>` : ''}
+                  ${result.natural_alternative.zh ? `<div class="gm-zh">${esc(result.natural_alternative.zh)}</div>` : ''}
+                  ${result.natural_alternative.note ? `<div class="gm-subtitle" style="margin-top:4px">💡 ${esc(result.natural_alternative.note)}</div>` : ''}
+                </div>
+                <button type="button" class="gm-speak-btn" data-speak="${esc(result.natural_alternative.jp)}" aria-label="朗讀地道說法">🔊</button>
+              </div>
+            </div>
+          `
+              : ''
+          }
+
+          ${
+            result._exactShortcut && hasKey
+              ? `<button type="button" id="gm-ask-ai-nuance" class="gm-btn gm-btn-ghost gm-btn-sm gm-btn-block" style="margin-bottom:6px">✨ 也想請 AI 看看更自然的母語說法</button>`
+              : ''
+          }
+
+          <div class="gm-btn-row" style="margin-top:10px">
+            <button type="button" id="gm-save-nb-btn" class="gm-btn ${stepUi.savedToNotebook ? 'gm-btn-secondary' : 'gm-btn-amber'} gm-btn-sm" ${stepUi.savedToNotebook ? 'disabled' : ''}>
+              ${stepUi.savedToNotebook ? '★ 已收入造句本' : '⭐ 收入我的造句本'}
+            </button>
+            ${
+              hasKey
+                ? `<button type="button" id="gm-toggle-followup" class="gm-btn gm-btn-secondary gm-btn-sm">💬 追問 AI</button>`
+                : ''
+            }
+          </div>
+
+          ${
+            stepUi.followUpOpen
+              ? `
+            <div class="gm-followup">
+              <div class="gm-chat-log">
+                ${
+                  stepUi.followUpHistory.length
+                    ? stepUi.followUpHistory
+                        .map(
+                          (m) =>
+                            `<div class="gm-chat-msg ${m.role === 'user' ? 'gm-chat-user' : 'gm-chat-ai'}">${esc(m.text)}</div>`
+                        )
+                        .join('')
+                    : `<div class="gm-subtitle">想問為什麼助詞不同、能不能換別種說法？直接問！</div>`
+                }
+              </div>
+              <form class="gm-chat-form" id="gm-followup-form">
+                <input type="text" id="gm-followup-input" class="gm-input" placeholder="輸入想問的問題…" ${stepUi.followUpBusy ? 'disabled' : ''}>
+                <button type="submit" class="gm-btn gm-btn-primary gm-btn-sm" ${stepUi.followUpBusy ? 'disabled' : ''}>${stepUi.followUpBusy ? '…' : '問'}</button>
+              </form>
+            </div>
+          `
+              : ''
+          }
+
+          <button type="button" id="gm-prod-next" class="gm-btn gm-btn-primary gm-btn-block" style="margin-top:12px" data-best-sentence="${esc(bestSentence)}">
+            ${isFinalStep ? '完成本輪結算 🎉' : '下一題 →'}
+          </button>
+        </section>
+      `;
+    } else if (stepUi.localFallbackShown) {
+      // Offline / no-key local reference comparison fallback
+      feedbackHtml = `
+        <section class="gm-card" style="margin-top:12px">
+          <div class="gm-verdict-banner gm-verdict-minor">
+            <div class="gm-verdict-title"><span>📋 本機對照模式（未設 API Key）</span></div>
+            <div style="font-size:13px;margin-top:4px">以下為題庫參考解答，請自行對照語序與常用漢字：</div>
+          </div>
+          <div class="gm-correction-block">
+            <div style="display:flex;justify-content:space-between;gap:8px">
+              <div>
+                <small class="gm-block-label">參考解答</small>
+                <div class="gm-jp">${esc(step.answerJp || '（本題為開放自由造句，填入 API Key 即可由 AI 批改）')}</div>
+                ${step.answerKana ? `<div class="gm-kana">${esc(step.answerKana)}</div>` : ''}
+              </div>
+              ${step.answerJp ? `<button type="button" class="gm-speak-btn" data-speak="${esc(step.answerJp)}">🔊</button>` : ''}
+            </div>
+          </div>
+          <div class="gm-btn-row">
+            <button type="button" id="gm-local-good" class="gm-btn gm-btn-primary gm-btn-sm">我寫對了 →</button>
+            <button type="button" id="gm-local-again" class="gm-btn gm-btn-secondary gm-btn-sm">還要加強 →</button>
+          </div>
+        </section>
+      `;
+    }
+
+    const canType =
+      !showFullResult &&
+      !stepUi.localFallbackShown &&
+      (step.mode !== 'roleplay' || Boolean(step.roleplayData));
+
+    container.innerHTML = `
+      ${renderSessionTopBar(step)}
+      <div class="gm-main">
+        <section class="gm-card">
+          <div class="gm-card-head">
+            <span class="gm-tag gm-tag-green">${esc(lesson.level)} · ${esc(MODE_LABELS[step.mode])}</span>
+            <span class="gm-subtitle" style="max-width:58%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(lesson.title)}</span>
+          </div>
+
+          ${promptHtml}
+
+          ${
+            canType
+              ? `
+            <textarea
+              id="gm-prod-input"
+              class="gm-textarea"
+              lang="ja"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="請用日文鍵盤親手打出完整句子…"
+              ${stepUi.grading ? 'disabled' : ''}
+            >${esc(stepUi.inputText)}</textarea>
+            <div class="gm-strict-note">⚡ 嚴格實戰模式：常用漢字請記得轉換，不使用點擊貼詞。</div>
+            <button type="button" id="gm-prod-submit" class="gm-btn gm-btn-primary gm-btn-block" ${stepUi.grading ? 'disabled' : ''}>
+              ${
+                stepUi.grading
+                  ? '<span class="gm-spinner" style="border-color:rgba(255,255,255,.3);border-top-color:#fff"></span> AI 老師批改中…'
+                  : stepUi.socraticPending
+                    ? '修正後再送一次 →'
+                    : hasKey
+                      ? '送出給 AI 批改 →'
+                      : '對照參考答案 →'
+              }
+            </button>
+          `
+              : ''
+          }
+        </section>
+
+        ${feedbackHtml}
+      </div>
+    `;
+
+    bindTopBar();
+
+    container.querySelectorAll('[data-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => speakJp(btn.dataset.speak));
+    });
+
+    container.querySelector('#gm-toggle-hint')?.addEventListener('click', () => {
+      stepUi.hideHint = !stepUi.hideHint;
+      render();
+    });
+
+    container.querySelector('#gm-rp-retry')?.addEventListener('click', () => {
+      roleplayPromises.delete(session.stepIndex);
+      ensureCurrentRoleplayLoaded();
+    });
+
+    container.querySelector('#gm-goto-settings')?.addEventListener('click', () => {
+      persistDraft();
+      onOpenSettings();
+    });
+
+    container.querySelector('#gm-rp-skip')?.addEventListener('click', () => advanceStep());
+
+    const textarea = container.querySelector('#gm-prod-input');
+    if (textarea) {
+      textarea.addEventListener('compositionstart', () => {
+        isComposing = true;
+      });
+      textarea.addEventListener('compositionend', () => {
+        isComposing = false;
+      });
+      textarea.addEventListener('input', (e) => {
+        stepUi.inputText = e.target.value;
+        persistDraft();
+      });
+      textarea.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !isComposing) {
+          e.preventDefault();
+          container.querySelector('#gm-prod-submit')?.click();
+        }
+      });
+    }
+
+    container.querySelector('#gm-prod-submit')?.addEventListener('click', async () => {
+      const text = (stepUi.inputText || '').trim();
+      if (!text) {
+        notify('請先輸入你的日文造句');
+        return;
+      }
+
+      // Offline/no-key fallback
+      if (!hasKey) {
+        if (step.answerJp && isExactReferenceMatch(text, step.answerJp)) {
+          stepUi.gradeResult = {
+            verdict: 'natural',
+            used_target_grammar: true,
+            missing_common_kanji: [],
+            socratic_hint: '',
+            corrected_sentence: step.answerJp,
+            corrected_kana: step.answerKana || '',
+            natural_alternative: { jp: '', kana: '', zh: '', note: '' },
+            issues: [],
+            praise: '與標準參考句完全一致（漢字也全對）！',
+            _exactShortcut: true,
+          };
+          stepUi.socraticPending = false;
+          playChime('ok');
+          persistDraft();
+          render();
+          return;
+        }
+        stepUi.localFallbackShown = true;
+        render();
+        return;
+      }
+
+      // Short-circuit exact strict-kanji reference match on guided mode to save API latency/cost
+      if (
+        step.mode === 'guided' &&
+        step.answerJp &&
+        isExactReferenceMatch(text, step.answerJp) &&
+        !stepUi.socraticPending
+      ) {
+        stepUi.gradeResult = {
+          verdict: 'natural',
+          used_target_grammar: true,
+          missing_common_kanji: [],
+          socratic_hint: '',
+          corrected_sentence: step.answerJp,
+          corrected_kana: step.answerKana || '',
+          natural_alternative: { jp: '', kana: '', zh: '', note: '' },
+          issues: [],
+          praise: '完美命中標準句，文法與漢字完全正確！',
+          _exactShortcut: true,
+        };
+        stepUi.socraticPending = false;
+        playChime('ok');
+        persistDraft();
+        render();
+        return;
+      }
+
+      await runAiGrading(step, lesson, text);
+    });
+
+    container.querySelector('#gm-ask-ai-nuance')?.addEventListener('click', async () => {
+      await runAiGrading(step, lesson, (stepUi.inputText || '').trim(), true);
+    });
+
+    container.querySelector('#gm-reveal-btn')?.addEventListener('click', () => {
+      stepUi.revealedAnswer = true;
+      stepUi.socraticPending = false;
+      persistDraft();
+      render();
+    });
+
+    container.querySelector('#gm-save-nb-btn')?.addEventListener('click', () => {
+      const bestJp = result?.corrected_sentence || stepUi.inputText.trim();
+      const added = storage.addNotebookEntry(state, {
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
+        level: lesson.level,
+        jp: bestJp,
+        kana: result?.corrected_kana || '',
+        zh: step.zh || step.roleplayData?.task_zh || '',
+        aiNote: result?.natural_alternative?.note || result?.praise || '',
+      });
+      stepUi.savedToNotebook = true;
+      notify(added ? '已收入「我的造句本」⭐' : '這句已經在造句本裡囉');
+      render();
+    });
+
+    container.querySelector('#gm-toggle-followup')?.addEventListener('click', () => {
+      stepUi.followUpOpen = !stepUi.followUpOpen;
+      render();
+    });
+
+    container.querySelector('#gm-followup-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = container.querySelector('#gm-followup-input');
+      const q = (input?.value || '').trim();
+      if (!q || stepUi.followUpBusy) return;
+      stepUi.followUpHistory.push({ role: 'user', text: q });
+      stepUi.followUpBusy = true;
+      render();
+      try {
+        const reply = await aiClient.askFollowUp({
+          lesson,
+          exercise: step,
+          userSentence: stepUi.inputText,
+          gradingResult: stepUi.gradeResult,
+          history: stepUi.followUpHistory.slice(0, -1),
+          question: q,
+        });
+        stepUi.followUpHistory.push({ role: 'model', text: reply });
+      } catch (err) {
+        stepUi.followUpHistory.push({ role: 'model', text: `（無法連線：${err.message}）` });
+      } finally {
+        stepUi.followUpBusy = false;
+        render();
+      }
+    });
+
+    container.querySelector('#gm-prod-next')?.addEventListener('click', () => {
+      const verdict = result?.verdict || 'incorrect';
+      const usedRetry = stepUi.attempt > 1;
+      recordProductionOutcome(
+        step,
+        verdict,
+        usedRetry,
+        stepUi.inputText.trim(),
+        result?.corrected_sentence,
+        result?.corrected_kana,
+        step.zh
+      );
+      advanceStep();
+    });
+
+    container.querySelector('#gm-local-good')?.addEventListener('click', () => {
+      recordProductionOutcome(step, 'correct_improvable', false, stepUi.inputText.trim(), step.answerJp, step.answerKana, step.zh);
+      advanceStep();
+    });
+
+    container.querySelector('#gm-local-again')?.addEventListener('click', () => {
+      recordProductionOutcome(step, 'incorrect', false, stepUi.inputText.trim(), step.answerJp, step.answerKana, step.zh);
+      advanceStep();
+    });
+  }
+
+  async function runAiGrading(step, lesson, text, forceFull = false) {
+    stepUi.grading = true;
+    render();
+    try {
+      const attemptNum = stepUi.socraticPending ? stepUi.attempt + 1 : stepUi.attempt;
+      const res = await aiClient.gradeSentence({
+        lesson,
+        exercise: step,
+        userSentence: text,
+        attempt: attemptNum,
+        roleplayData: step.roleplayData || null,
+      });
+
+      stepUi.attempt = attemptNum;
+      stepUi.gradeResult = res;
+
+      // Light Socratic retry ONLY on first attempt when verdict is minor_issue
+      if (!forceFull && res.verdict === 'minor_issue' && attemptNum === 1 && res.socratic_hint) {
+        stepUi.socraticPending = true;
+        stepUi.revealedAnswer = false;
+        playChime('error');
+      } else {
+        stepUi.socraticPending = false;
+        stepUi.revealedAnswer = true;
+        playChime(res.verdict === 'natural' || res.verdict === 'correct_improvable' ? 'ok' : 'error');
+      }
+      persistDraft();
+    } catch (err) {
+      notify(err.message);
+    } finally {
+      stepUi.grading = false;
+      render();
+    }
+  }
+
+  // ==================== Step 4: Summary ====================
+  function renderSummary(summary) {
+    const isNew = session.kind === 'new_lesson';
+    const lesson = isNew ? lessonsById[session.lessonId] : null;
+    const rec = isNew ? state.records[session.lessonId] : null;
+
+    container.innerHTML = `
+      <div class="gm-main" style="padding-top:24px">
+        <section class="gm-card gm-card-accent" style="text-align:center">
+          <div style="font-size:38px;line-height:1.1;margin-bottom:8px">🎉</div>
+          <h1 class="gm-title" style="font-size:21px">${isNew ? '今日新文法完成！' : '今日複習完成！'}</h1>
+          ${
+            lesson
+              ? `<p class="gm-subtitle" style="margin-bottom:10px">${esc(lesson.level)} · ${esc(lesson.title)}</p>`
+              : ''
+          }
+          ${rec ? `<div style="margin-bottom:8px">${renderStars(rec.stars)}</div>` : ''}
+          <div class="gm-btn-row" style="justify-content:center;gap:8px;margin-top:10px">
+            <span class="gm-pill gm-pill-amber">🔥 連續 ${state.daily.streak || 1} 天</span>
+            <span class="gm-pill gm-pill-teal">✍️ 本輪造句 ${session.results.length} 句</span>
+            ${rec?.intervalDays ? `<span class="gm-tag">${rec.intervalDays < 1 ? '12 小時後複習' : `${rec.intervalDays} 天後複習`}</span>` : ''}
+          </div>
+        </section>
+
+        ${
+          session.results.length
+            ? `
+          <section class="gm-card">
+            <h2 class="gm-title" style="font-size:15px;margin-bottom:10px">本輪活用句子回顧</h2>
+            <div class="gm-example-list" style="margin:0">
+              ${session.results
+                .map(
+                  (r) => `
+                <div class="gm-example-item">
+                  <div>
+                    <div class="gm-jp" style="font-size:15.5px">${esc(r.correctedJp)}</div>
+                    ${r.kana ? `<div class="gm-kana">${esc(r.kana)}</div>` : ''}
+                    ${r.zh ? `<div class="gm-zh">${esc(r.zh)}</div>` : ''}
+                  </div>
+                  <button type="button" class="gm-speak-btn" data-speak="${esc(r.correctedJp)}" aria-label="朗讀">🔊</button>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+          </section>
+        `
+            : ''
+        }
+
+        <div class="gm-btn-row">
+          <button type="button" id="gm-sum-home" class="gm-btn gm-btn-primary">回到今日首頁</button>
+          ${
+            summary?.hasNextNew
+              ? `<button type="button" id="gm-sum-next" class="gm-btn gm-btn-secondary">再學下一課</button>`
+              : ''
+          }
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll('[data-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => speakJp(btn.dataset.speak));
+    });
+    container.querySelector('#gm-sum-home').addEventListener('click', () => onExitToHome());
+    container.querySelector('#gm-sum-next')?.addEventListener('click', () => onStartNextNew());
+  }
+
+  function render() {
+    const step = currentStep();
+    if (!step) return;
+    if (step.type === 'overview') renderOverview(step);
+    else if (step.type === 'tile') renderTile(step);
+    else if (step.type === 'trap') renderTrap(step);
+    else if (step.type === 'production') renderProduction(step);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  // Kick off background roleplay generation and initial render
+  prefetchRoleplaySteps();
+  persistDraft();
+  render();
+  ensureCurrentRoleplayLoaded();
+
+  return { render };
+}

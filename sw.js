@@ -1,8 +1,14 @@
-const CACHE='epop-6cc3ce655a93d6';
+const CACHE='epop-2fd2d5558a41f4';
 const AUDIO_CACHE='epop-audio-v1';
 const AUDIO_ORIGIN='https://lsoadcuagkqahwobfrbq.supabase.co';
 const AUDIO_PREFIX='/storage/v1/object/public/audio/';
-const ASSETS=['./','./index.html','./manifest.webmanifest','./install.js','./supabase.js','./icon-192.png','./icon-512.png','./logo.svg'];
+const ASSETS=[
+  './','./index.html','./manifest.webmanifest','./install.js','./supabase.js','./icon-192.png','./icon-512.png','./logo.svg',
+  './grammar/styles/grammar.css',
+  './grammar/core/data_loader.js','./grammar/core/grammar_engine.js','./grammar/core/storage.js','./grammar/core/ai_grader.js',
+  './grammar/ui/utils.js','./grammar/ui/source_viewer.js','./grammar/ui/catalog_view.js','./grammar/ui/notebook_view.js','./grammar/ui/settings_view.js','./grammar/ui/lesson_view.js','./grammar/ui/mount.js',
+  './grammar/data/index.json'
+];
 // cache:'reload' skips the browser's HTTP cache, so a new version never stores an older page.
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'}))))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -61,6 +67,10 @@ self.addEventListener('fetch',event=>{
     const cached=await cache.match(event.request,{ignoreSearch:true});
     if(cached)return cached;
     if(event.request.mode==='navigate')return (await cache.match('./index.html'))||fetch(event.request);
-    return fetch(event.request);
+    const response=await fetch(event.request);
+    if(response&&response.ok&&url.pathname.includes('/grammar/data/')&&url.pathname.endsWith('.json')){
+      try{await cache.put(event.request,response.clone());}catch(e){}
+    }
+    return response;
   })());
 });

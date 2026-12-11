@@ -531,8 +531,8 @@ p { margin: 0 0 10px; }
   backdrop-filter: blur(16px);
   border-top: 1px solid var(--line);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 6px 10px max(8px, env(safe-area-inset-bottom));
+  grid-template-columns: repeat(5, 1fr);
+  padding: 6px 6px max(8px, env(safe-area-inset-bottom));
   z-index: 20;
 }
 .bottom-nav button {
@@ -545,15 +545,15 @@ p { margin: 0 0 10px; }
   align-items: center;
   flex-direction: column;
   gap: 3px;
-  padding: 6px 4px;
+  padding: 6px 2px;
   border-radius: 12px;
   box-shadow: none;
 }
 .bottom-nav button svg {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
   fill: currentColor;
-  padding: 2px 10px;
+  padding: 2px 8px;
   box-sizing: content-box;
   border-radius: 999px;
   transition: background 0.15s ease;
@@ -1623,19 +1623,23 @@ mark.target {
     <nav class="bottom-nav" aria-label="主要導覽">
       <button data-page="home" class="active">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1v-9.5z"/></svg>
-        <span>今日學習</span>
+        <span>單字</span>
+      </button>
+      <button data-page="grammar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2.2H4V5zm0 5.4h11v2.2H4v-2.2zm0 5.4h8V18H4v-2.2zm11.2-.2l4.8-4.8 1.5 1.5-4.8 4.8-2.2.7.7-2.2z"/></svg>
+        <span>文法</span>
       </button>
       <button data-page="words">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H7a2 2 0 0 1-2-2V4zm2 12h10V7a1 1 0 0 0-1-1H7v10zm0 2v1h10v-1H7z"/></svg>
-        <span>我的單字</span>
+        <span>字庫</span>
       </button>
       <button data-page="stats">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11h3.5v8H5zm5.25 0V5h3.5v14h-3.5zm5.25 0V14H19v5h-3.5z"/></svg>
-        <span>成長紀錄</span>
+        <span>紀錄</span>
       </button>
       <button data-page="settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.2 3.5c0-.4-.04-.8-.1-1.18l2.02-1.58-1.9-3.3-2.44.98a8.2 8.2 0 0 0-2.04-1.18L15.36 3h-3.8l-.38 2.74c-.73.28-1.42.68-2.04 1.18l-2.44-.98-1.9 3.3 2.02 1.58a8.5 8.5 0 0 0 0 2.36L4.8 14.76l1.9 3.3 2.44-.98c.62.5 1.31.9 2.04 1.18L11.56 21h3.8l.38-2.74c.73-.28 1.42-.68 2.04-1.18l2.44.98 1.9-3.3-2.02-1.58c.06-.38.1-.78.1-1.18z"/></svg>
-        <span>學習設定</span>
+        <span>設定</span>
       </button>
     </nav>
   </div>
@@ -2516,6 +2520,52 @@ var Learning = (function () {
     return data.reply;
   }
 
+  async function grammarAi(action,payload={}){
+    if(navigator.onLine===false)throw new Error('目前離線，連線後才能使用 AI 文法教練。');
+    const auth=await client.auth.getSession();
+    const token=auth.data?.session?.access_token;
+    if(!token)throw new Error('請先登入帳號後再使用 AI 文法教練。');
+    const res=await timeout(fetch('https://lsoadcuagkqahwobfrbq.supabase.co/functions/v1/grammar-ai',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':'sb_publishable_f9vd8PlQaBdZXpgC1UCMlA_GRuqj6XR','Authorization':'Bearer '+token},
+      body:JSON.stringify({action,...payload})
+    }),24000);
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||'AI 服務暫時無法回應，請稍後再試。');
+    return data;
+  }
+
+  async function grammarLoad(){
+    if(!user)return null;
+    const res=await timeout(client.from('grammar_states').select('settings,records,daily,notebook,traps,revision,updated_at').eq('user_id',user.id).maybeSingle(),12000);
+    return check(res);
+  }
+
+  async function grammarSave(payload,expectedRevision=0){
+    if(!user)throw new Error('請先登入。');
+    const nowIso=new Date().toISOString();
+    const body={
+      settings:payload.settings||{},
+      records:payload.records||{},
+      daily:payload.daily||{},
+      notebook:payload.notebook||[],
+      traps:payload.traps||[],
+      updated_at:nowIso
+    };
+    if(!expectedRevision){
+      const ins=await timeout(client.from('grammar_states').insert({user_id:user.id,...body,revision:1}).select('revision').maybeSingle(),12000);
+      if(ins.error){
+        if(/duplicate|23505|unique/i.test(ins.error.message||''))return {conflict:true};
+        throw new Error(ins.error.message);
+      }
+      return {revision:ins.data?.revision||1};
+    }
+    const upd=await timeout(client.from('grammar_states').update({...body,revision:expectedRevision+1}).eq('user_id',user.id).eq('revision',expectedRevision).select('revision'),12000);
+    const rows=check(upd);
+    if(!rows||!rows.length)return {conflict:true};
+    return {revision:rows[0].revision};
+  }
+
   const fresh=()=>Learning.dashboard(words,state.records,state.profile,state.sessions,Date.now());
   const released=s=>({...Learning.settings(s),topic:'all',mode:'recall'});
   async function run(method,args){
@@ -2597,6 +2647,7 @@ var Learning = (function () {
       return true;
     },
     email:()=>user?.email||'',
+    userId:()=>user?.id||'',
     status,
     pending:()=>unsynced().length,
     forecast:settings=>Learning.forecast(words,state.records,released(settings),Date.now()),
@@ -2606,6 +2657,9 @@ var Learning = (function () {
     disablePush,
     testNotification,
     askAi,
+    grammarAi,
+    grammarLoad,
+    grammarSave,
     onChange:null,
     async logout(){
       let reports=0;try{reports=(await db?.all('outbox'))?.length||0;}catch(e){}
@@ -2673,16 +2727,73 @@ function stopClip(){
   if(clipPlayer){try{clipPlayer.onplaying=null;clipPlayer.onerror=null;clipPlayer.pause();if(clipPlayer.readyState>0)clipPlayer.currentTime=0;}catch(e){}}
 }
 function stopSpeech(){stopClip();speak.current=null;window.speechSynthesis?.cancel();}
+let grammarInstance=null,grammarCssLoaded=false,grammarMountSeq=0;
+function unmountGrammar(){
+  grammarMountSeq++;
+  if(grammarInstance){try{grammarInstance.unmount();}catch(e){}grammarInstance=null;}
+}
+function loadGrammarCss(){
+  if(grammarCssLoaded||!document.head)return;
+  grammarCssLoaded=true;
+  const link=document.createElement('link');
+  link.rel='stylesheet';link.href='./grammar/styles/grammar.css';
+  document.head.appendChild(link);
+}
+function mountGrammarHost(){
+  unmountGrammar();
+  const seq=++grammarMountSeq;
+  const host=$('grammar-host');
+  if(!host)return;
+  loadGrammarCss();
+  import('./grammar/ui/mount.js').then(mod=>{
+    if(seq!==grammarMountSeq||state.page!=='grammar')return;
+    grammarInstance=mod.mountGrammarModule(host,{
+      userId:window.epopCloud?.userId?.()||'',
+      dataBasePath:'./grammar/data',
+      grammarAi:window.epopCloud?.grammarAi,
+      grammarLoad:window.epopCloud?.grammarLoad,
+      grammarSave:window.epopCloud?.grammarSave,
+      notify,
+      onSessionModeChange:inSession=>{document.body.classList.toggle('quiz-mode',!!inSession);}
+    });
+  }).catch(err=>{
+    if(seq!==grammarMountSeq||state.page!=='grammar')return;
+    host.innerHTML='<div class="panel"><h3>無法載入文法模組</h3><p class="muted">'+esc(err?.message||'請確認網路後重新整理。')+'</p></div>';
+  });
+}
+function localGrammarSummary(){
+  try{
+    const uid=window.epopCloud?.userId?.()||'';
+    const raw=localStorage.getItem(uid?'gm_v1_u_'+uid+'_state':'gm_v1_state')||localStorage.getItem('gm_v1_state');
+    if(!raw)return {learned:0,mastered:0,notebook:0,streak:0,sentencesToday:0};
+    const st=JSON.parse(raw);
+    let learned=0,mastered=0;
+    for(const r of Object.values(st.records||{})){
+      if(!r||r.skipped)continue;
+      if(r.status==='mastered'){learned++;mastered++;}
+      else if(r.status==='learning'||r.status==='weak')learned++;
+    }
+    return {learned,mastered,notebook:(st.notebook||[]).length,streak:st.daily?.streak||0,sentencesToday:st.daily?.sentencesCreated||0};
+  }catch(e){return {learned:0,mastered:0,notebook:0,streak:0,sentencesToday:0};}
+}
+function grammarView(){return '<div id="grammar-host"><div class="loading-state">正在準備文法活用模組…</div></div>';}
 function go(page){
   if(state.busy)return;
   clearTimeout(state.liveHintTimer);
   state.keepKeyboard=false;state.composing=false;state.ai={open:false,loading:false,messages:[],questionId:''};stopSpeech();
+  if(state.page==='grammar'&&page!=='grammar')unmountGrammar();
   if(page==='words')state.wordLimit=WORD_PAGE_SIZE;
   state.page=page;render();window.scrollTo({top:0,behavior:'instant'});
 }
 function render(){
   if(!state.data)return;header();
   document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===state.page||(state.page==='quiz'&&b.dataset.page==='home'));b.setAttribute('aria-current',b.classList.contains('active')?'page':'false');});
+  if(state.page==='grammar'){
+    $('main').innerHTML=grammarView();
+    document.body.classList.toggle('quiz-mode',false);
+    mountGrammarHost();
+    return;
+  }
   const view={home:homeView,words:wordsView,stats:statsView,settings:settingsView,quiz:quizView,summary:summaryView}[state.page]||homeView;
   const markup=view(),existing=$('main').querySelector?.('.quiz-layout');
   if(state.page==='quiz'&&existing&&document.createRange){
@@ -3082,6 +3193,8 @@ function statsView(){
       <div><span><i class="dot" style="background:#D8CCB8"></i>未學習</span><b>${d.counts.new}</b></div>
     </div>
   </section>
+  <div class="section-label"><h2>文法活用進度</h2><button class="text-link" data-page="grammar">前往文法 →</button></div>
+  ${(()=>{const g=localGrammarSummary();return `<div class="grid"><div class="tile"><span class="tile-label">已學文法</span><strong class="number-green">${g.learned}</strong><small>⭐ 3 星熟記 ${g.mastered} 課</small></div><div class="tile"><span class="tile-label">造句本佳句</span><strong>${g.notebook}</strong><small>今日造句 ${g.sentencesToday} 句</small></div><div class="tile"><span class="tile-label">文法連勝</span><strong>🔥 ${g.streak}</strong><small>天連續活用</small></div></div>`;})()}
   <div class="section-label"><h2>里程碑</h2></div>
   <div class="badge-grid">${d.badges.map(b=>`<div class="badge ${b.unlocked?'':'locked'}"><div class="badge-icon">${b.icon}</div><strong>${esc(b.name)}</strong><small>${esc(b.detail)}</small></div>`).join('')}</div>
   <div class="section-label"><h2>最近完成的練習</h2></div>
@@ -3277,7 +3390,9 @@ document.addEventListener('change',e=>{if(['setting-goal','setting-new-ratio','s
 const VOICE_SAMPLE='毎日少しずつ日本語を勉強しています。';
 document.addEventListener('click',e=>{
   if(e.target?.dataset?.action==='ai-backdrop'){closeAi();return;}
-  const nav=e.target.closest('[data-page]');if(nav){go(nav.dataset.page);return;}const b=e.target.closest('button');if(!b||b.disabled||state.busy)return;
+  const nav=e.target.closest('[data-page]');if(nav){go(nav.dataset.page);return;}
+  if(state.page==='grammar')return;
+  const b=e.target.closest('button');if(!b||b.disabled||state.busy)return;
   if(b.dataset.aiChip){sendAiQuestion(b.dataset.aiChip);return;}
   if(b.dataset.session){const session=state.data.recent.find(s=>s.id===b.dataset.session);if(session){state.session=session;go('summary');}return;}
   if(b.dataset.filter){state.filter=b.dataset.filter;state.wordLimit=WORD_PAGE_SIZE;render();return;}
@@ -3348,7 +3463,7 @@ document.addEventListener('compositionstart',e=>{if(e.target.id==='answer-input'
 document.addEventListener('compositionend',e=>{if(e.target.id!=='answer-input')return;setTimeout(()=>{state.composing=false;if(state.page==='quiz'&&$('answer-input')===e.target)checkLiveAnswer();},0);});
 document.addEventListener('keydown',e=>{if(e.target.id==='next-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!state.busy)next();return;}if(e.target.id==='answer-input'&&e.key==='Enter'&&(e.isComposing||state.composing||e.keyCode===229)){e.preventDefault();}});
 document.addEventListener('input',e=>{if(e.target.id==='word-search'){state.search=e.target.value;state.wordLimit=WORD_PAGE_SIZE;$('word-results').innerHTML=wordRows();}if(e.target.id==='answer-input'&&!state.feedback&&!state.draft.pending){state.draft.answer=e.target.value;saveDraft();if(!e.isComposing&&!state.composing)return checkLiveAnswer();}});
-document.addEventListener('DOMContentLoaded',()=>{$('retry-button').onclick=()=>state.retry?.();document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};if(window.epopCloud)window.epopCloud.onChange=async()=>{if(state.busy||!state.data||['quiz','summary'].includes(state.page))return;try{state.data=await api('getDashboard');}catch(e){return;}const typing=['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName);if(state.page==='settings'||typing)header();else render();};if(!state.storage)notify('瀏覽器阻擋儲存，關閉頁面後可能無法取回此學習檔案。');task(async()=>{if(window.epopCloud&&!await window.epopCloud.init())return;state.data=await api('getDashboard');render();});});
+document.addEventListener('DOMContentLoaded',()=>{$('retry-button').onclick=()=>state.retry?.();document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};if(window.epopCloud)window.epopCloud.onChange=async()=>{if(state.busy||!state.data||['quiz','summary','grammar'].includes(state.page))return;try{state.data=await api('getDashboard');}catch(e){return;}const typing=['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName);if(state.page==='settings'||typing)header();else render();};if(!state.storage)notify('瀏覽器阻擋儲存，關閉頁面後可能無法取回此學習檔案。');task(async()=>{if(window.epopCloud&&!await window.epopCloud.init())return;state.data=await api('getDashboard');render();});});
 </script>
 
 <script src="./install.js"></script>
