@@ -909,6 +909,22 @@ body.quiz-mode {
   padding: 10px 24px 8px;
   overflow: hidden;
 }
+
+/* Grammar Session Mode: hides main header/bottom-nav while keeping full vertical scroll */
+body.grammar-session-mode {
+  overflow-y: auto;
+}
+body.grammar-session-mode .app-header,
+body.grammar-session-mode .bottom-nav {
+  display: none !important;
+}
+body.grammar-session-mode .app-shell {
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+}
+body.grammar-session-mode main {
+  padding-top: 0;
+  overflow: visible;
+}
 .quiz-mode #message, .quiz-mode .error-panel {
   position: fixed;
   z-index: 30;
@@ -2730,6 +2746,7 @@ function stopSpeech(){stopClip();speak.current=null;window.speechSynthesis?.canc
 let grammarInstance=null,grammarCssLoaded=false,grammarMountSeq=0;
 function unmountGrammar(){
   grammarMountSeq++;
+  document.body.classList.toggle('grammar-session-mode',false);
   if(grammarInstance){try{grammarInstance.unmount();}catch(e){}grammarInstance=null;}
 }
 function loadGrammarCss(){
@@ -2754,7 +2771,7 @@ function mountGrammarHost(){
       grammarLoad:window.epopCloud?.grammarLoad,
       grammarSave:window.epopCloud?.grammarSave,
       notify,
-      onSessionModeChange:inSession=>{document.body.classList.toggle('quiz-mode',!!inSession);}
+      onSessionModeChange:inSession=>{document.body.classList.toggle('grammar-session-mode',!!inSession);}
     });
   }).catch(err=>{
     if(seq!==grammarMountSeq||state.page!=='grammar')return;
@@ -2791,6 +2808,7 @@ function render(){
   if(state.page==='grammar'){
     $('main').innerHTML=grammarView();
     document.body.classList.toggle('quiz-mode',false);
+    document.body.classList.toggle('grammar-session-mode',false);
     mountGrammarHost();
     return;
   }

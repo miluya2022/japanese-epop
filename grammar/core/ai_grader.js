@@ -107,7 +107,14 @@ export function createAiClient({ getApiKey, getModel = () => 'gemini-2.5-flash',
     const model = getModel() || 'gemini-2.5-flash';
     const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-    const generationConfig = { temperature, maxOutputTokens };
+    const isFlash = model === 'gemini-2.5-flash';
+    const generationConfig = {
+      temperature,
+      maxOutputTokens: isFlash ? Math.max(maxOutputTokens, 1600) : Math.max(maxOutputTokens, 3072),
+    };
+    if (isFlash) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
     if (schema) {
       generationConfig.responseMimeType = 'application/json';
       generationConfig.responseSchema = schema;
