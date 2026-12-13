@@ -30,7 +30,8 @@ export function renderSettingsView(container, ctx) {
       <div class="gm-field">
         <label for="gm-model-select">AI 批改模型</label>
         <select id="gm-model-select" class="gm-input">
-          <option value="gemini-2.5-flash" ${s.model === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash（推薦：快又省）</option>
+          <option value="gemini-3.5-flash-lite" ${s.model === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite（推薦：最新快又準）</option>
+          <option value="gemini-2.5-flash" ${s.model === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash（前代穩定版）</option>
           <option value="gemini-2.5-pro" ${s.model === 'gemini-2.5-pro' ? 'selected' : ''}>gemini-2.5-pro（更細膩、稍慢）</option>
         </select>
       </div>
@@ -63,7 +64,8 @@ export function renderSettingsView(container, ctx) {
       <div class="gm-field">
         <label for="gm-model-select">Gemini 模型</label>
         <select id="gm-model-select" class="gm-input">
-          <option value="gemini-2.5-flash" ${s.model === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash（推薦：快又省）</option>
+          <option value="gemini-3.5-flash-lite" ${s.model === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite（推薦：最新快又準）</option>
+          <option value="gemini-2.5-flash" ${s.model === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash（前代穩定版）</option>
           <option value="gemini-2.5-pro" ${s.model === 'gemini-2.5-pro' ? 'selected' : ''}>gemini-2.5-pro（更細膩、稍慢）</option>
         </select>
       </div>

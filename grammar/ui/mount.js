@@ -84,7 +84,7 @@ export function mountGrammarModule(hostEl, bridge = {}) {
       if (!bridge.grammarAi) throw new Error('目前環境尚未啟用雲端文法 AI。');
       return bridge.grammarAi(action, payload);
     },
-    getModel: () => state.settings.model || 'gemini-2.5-flash',
+    getModel: () => state.settings.model || 'gemini-3.5-flash-lite',
   });
 
   const sourceViewer = createSourceViewer({ storage, aiClient, notify });

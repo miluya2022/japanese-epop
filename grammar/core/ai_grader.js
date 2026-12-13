@@ -1,10 +1,8 @@
-// AI Grader & Tutor Adapter for the standalone grammar module.
-// Currently uses DirectGeminiAdapter (Gemini 2.5 Flash with Structured JSON Output)
-// reading the user's API key from localStorage.
-// Designed as a clean adapter so future integration can swap to a Supabase Edge Function
-// without changing any UI code.
+// AI Grader & Tutor Adapter for the standalone & integrated grammar module.
+// Default model: gemini-3.5-flash-lite (supports thinkingConfig.thinkingLevel).
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
 const GRADE_RESPONSE_SCHEMA = {
   type: 'OBJECT',
@@ -97,22 +95,37 @@ export class AiGraderError extends Error {
   }
 }
 
-export function createAiClient({ getApiKey, getModel = () => 'gemini-2.5-flash', fetchImpl = globalThis.fetch }) {
-  async function callGemini({ systemPrompt, contents, schema = null, temperature = 0.35, maxOutputTokens = 900, apiKeyOverride = '' }) {
+export function createAiClient({ getApiKey, getModel = () => DEFAULT_MODEL, fetchImpl = globalThis.fetch }) {
+  async function callGemini({
+    systemPrompt,
+    contents,
+    schema = null,
+    temperature = 0.3,
+    maxOutputTokens = 1400,
+    thinkingLevel = 'minimal',
+    apiKeyOverride = '',
+  }) {
     const apiKey = (apiKeyOverride || getApiKey() || '').trim();
     if (!apiKey) {
       throw new AiGraderError('NO_KEY', '尚未設定 Gemini API Key，請先至「設定」分頁填入。');
     }
 
-    const model = getModel() || 'gemini-2.5-flash';
+    const model = getModel() || DEFAULT_MODEL;
     const url = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-    const isFlash = model === 'gemini-2.5-flash';
+    const isGemini3 = model.startsWith('gemini-3');
+    const is25Flash = model === 'gemini-2.5-flash';
     const generationConfig = {
       temperature,
-      maxOutputTokens: isFlash ? Math.max(maxOutputTokens, 1600) : Math.max(maxOutputTokens, 3072),
+      maxOutputTokens: isGemini3
+        ? Math.max(maxOutputTokens, 1600)
+        : is25Flash
+          ? Math.max(maxOutputTokens, 1400)
+          : Math.max(maxOutputTokens, 3072),
     };
-    if (isFlash) {
+    if (isGemini3) {
+      generationConfig.thinkingConfig = { thinkingLevel };
+    } else if (is25Flash) {
       generationConfig.thinkingConfig = { thinkingBudget: 0 };
     }
     if (schema) {
@@ -121,7 +134,7 @@ export function createAiClient({ getApiKey, getModel = () => 'gemini-2.5-flash',
     }
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 22000);
+    const timer = setTimeout(() => controller.abort(), 24000);
 
     let res;
     try {
@@ -156,14 +169,19 @@ export function createAiClient({ getApiKey, getModel = () => 'gemini-2.5-flash',
     }
 
     const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
+    const text = data?.candidates?.[0]?.content?.parts
+      ?.filter((p) => !p.thought)
+      ?.map((p) => p.text || '')
+      .join('')
+      .trim();
     if (!text) {
       throw new AiGraderError('EMPTY', 'AI 沒有回傳內容，請再試一次。');
     }
 
     if (schema) {
       try {
-        return JSON.parse(text);
+        const cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        return JSON.parse(cleaned);
       } catch {
         throw new AiGraderError('PARSE', 'AI 回傳格式異常，請再試一次。');
       }
@@ -171,43 +189,34 @@ export function createAiClient({ getApiKey, getModel = () => 'gemini-2.5-flash',
     return text;
   }
 
-  /**
-   * Grade a learner's Japanese sentence with strict practical standards:
-   * - Must actually use target grammar
-   * - Missing common kanji for the lesson level is flagged as minor_issue
-   * - Socratic 1-line hint provided for minor_issue
-   * - For roleplay mode, also returns a 1-sentence in-character reply
-   */
   async function gradeSentence({ lesson, exercise, userSentence, attempt = 1, roleplayData = null }) {
     const sampleLines = (lesson.examples || [])
-      .slice(0, 3)
+      .slice(0, 4)
       .map((e) => `  - ${e.jp}（${e.zh}）`)
       .join('\n');
 
     const isRoleplay = exercise.mode === 'roleplay';
     const systemPrompt = [
-      '你是嚴謹但鼓勵人心的日文文法實戰教練，所有解說一律使用繁體中文（台灣用語），精簡好在手機閱讀。',
-      '【評分規則（嚴格實戰派）】',
-      '1. 目標文法檢核：使用者必須實際且正確地用出本課目標文法。若語法沒錯但根本沒用到本課文法，used_target_grammar=false 且 verdict 必須是 "incorrect"。',
-      '2. 常用漢字嚴格把關：對於本課 JLPT 等級（及更基礎等級）常見的漢字詞彙（例：私、海、見る、行く、天気、会社 等），若使用者全打平假名未轉換成漢字，請將該詞列入 missing_common_kanji，且 verdict 最高只能為 "minor_issue"，在 issues 與 socratic_hint 中友善提醒轉換成常用漢字。但本來就慣用假名書寫的詞（例：ありがとう、わかる、〜けれど、〜てしまう、とても、すぐ、ください 等）絕對不要扣分！',
-      '3. 語意彈性：只要目標文法正確、符合題目語境且自然，即使跟參考答案用字不同（如選用其他合理詞彙或視情境用禮貌/普通體），依然可以給 "natural" 或 "correct_improvable"。',
-      '4. 四級 verdict 定義：',
-      '   - "natural"：目標文法正確、常用漢字正確、母語自然度高。',
-      '   - "correct_improvable"：文法與常用漢字皆正確，但母語者有更道地自然的說法。',
-      '   - "minor_issue"：大方向對，但有小失誤（如單一助詞錯誤、輕微接續小錯、或常見詞未轉漢字）。',
-      '   - "incorrect"：沒用到目標文法、句型結構錯誤、或意思偏離題意。',
-      '5. socratic_hint：當 verdict="minor_issue" 時，寫一句不直接破梗的精準引導提示（35字內），讓使用者能自己修正再試一次；其他 verdict 留空字串即可。',
-      '6. corrected_sentence：盡量貼近使用者原意的正確日文（含標準常用漢字）；corrected_kana 為對應平假名讀音（詞間加空白）。',
-      '7. natural_alternative：提供一句母語者更自然的說法（jp, kana, zh, note），note 控制在 40 字內說明語感差異。',
-      '8. issues：每項 explanation 控制在 45 字內，直擊重點；完全沒錯時給空陣列 []。',
-      '9. praise：一句具體鼓勵（25字內）。',
+      '你是專業且務實的台灣籍日文文法教練，所有中文說明一律使用自然口語的繁體中文（台灣用語，不用大陸用語如「地道」改用「道地」），精簡好在手機閱讀。',
+      '【嚴格實戰評分原則】',
+      '1. 目標文法檢核：使用者必須實際且正確地用出本課目標文法。若句子本身文法沒錯，但根本沒用到本課目標文法，請設 used_target_grammar=false、verdict="incorrect"，並在 issues 說明少了哪個目標句型。',
+      '2. 常用漢字合理把關：只針對該 JLPT 等級（及更基礎等級）極常見的日常漢字詞（例：私、海、山、駅、会社、天気、学校、行く、見る、食べる、飲む、買う、話す、書く、読む），若使用者只打平假名未轉換，才將該詞加入 missing_common_kanji 並將 verdict 最高判為 "minor_issue"。但日文慣用假名書寫的詞（例：ありがとう、わかる、できる、ください、〜てしまう、〜てみる、〜けれど、〜ので、とても、すぐ、まだ、もう、いつ、どこ、だれ、きれい、おいしい、こども、ともだち、かわいい）絕對不要扣分！',
+      '3. 語意彈性：只要目標文法正確、符合情境且自然，即使與題庫參考答案用詞或禮貌/普通體略有不同，依然應給 "natural" 或 "correct_improvable"。',
+      '4. 四級 verdict 與各欄位必須嚴格一致（不可自相矛盾）：',
+      '   - "natural"：目標文法正確、漢字無誤、語氣自然。此時 issues 必須為 []、missing_common_kanji 必須為 []、socratic_hint 必須為 ""、corrected_sentence 保留使用者原句（僅補標點）。',
+      '   - "correct_improvable"：文法與常用漢字皆正確，但有明顯更自然的母語說法。此時 issues 必須為 []、socratic_hint 為 ""，並在 natural_alternative 寫出更自然的說法與簡短語感說明。',
+      '   - "minor_issue"：大方向對，但有 1～2 處小失誤（如助詞誤用、輕微接續小錯、或基本漢字未轉換）。此時 socratic_hint 必須直接對應 issues[0] 寫一句不破梗的精準提示（35字內），引導使用者自己修對。',
+      '   - "incorrect"：沒用到目標文法、句型接續明顯錯誤、或答非所問。此時 socratic_hint 留空 ""，issues 清楚點出問題。',
+      '5. natural_alternative 不要硬湊：如果使用者已經寫得很自然（verdict="natural"）且沒有明顯更值得學的替代說法，請將 natural_alternative 的 jp、kana、zh、note 全部填成空字串 ""，千萬不要重複原句或硬改得更怪！',
+      '6. corrected_sentence 盡量保留使用者原本的意思做最小修正；corrected_kana 必須與 corrected_sentence 讀音完全一致（詞間加空白）。',
+      '7. issues 每條 explanation 控制在 45 字內，直指原因；praise 寫一句具體不浮誇的鼓勵（25字內）。',
       isRoleplay
-        ? '10. 本題為「情境角色微對話」，請務必填寫 roleplay_reply（jp, kana, zh），用剛才對話角色的口吻對使用者的正確意思自然接話 1 句，營造真實對話感。'
-        : '10. 非微對話題，roleplay_reply 可省略或給空字串。',
+        ? '8. 本題為「情境角色微對話」：若 verdict 不是 "incorrect"（代表意思溝通成功），請填寫 roleplay_reply（jp, kana, zh），用對方角色口吻自然接話 1 句；若 verdict="incorrect" 則將 roleplay_reply 的 jp, kana, zh 全部留空 ""，不要硬接奇怪的對話。'
+        : '8. 非微對話題，roleplay_reply 可省略或留空 ""。',
     ].join('\n');
 
     const contextLines = [
-      `【本課資訊】`,
+      '【本課資訊】',
       `- 等級：${lesson.level}`,
       `- 目標文法：${lesson.title}`,
       `- 課本例句：\n${sampleLines}`,
@@ -231,48 +240,46 @@ export function createAiClient({ getApiKey, getModel = () => 'gemini-2.5-flash',
       systemPrompt,
       contents: [{ role: 'user', parts: [{ text: contextLines.join('\n') }] }],
       schema: GRADE_RESPONSE_SCHEMA,
-      temperature: 0.25,
-      maxOutputTokens: 1000,
+      temperature: 0.2,
+      maxOutputTokens: 2500,
+      thinkingLevel: 'low',
     });
   }
 
-  /**
-   * Generate a short Japanese friend/staff opening line for Step 3 Exercise 2 (Roleplay).
-   */
   async function generateRoleplayPrompt({ lesson }) {
     const sampleLines = (lesson.examples || [])
-      .slice(0, 3)
+      .slice(0, 4)
       .map((e) => `- ${e.jp}（${e.zh}）`)
       .join('\n');
 
     const systemPrompt = [
-      '你是日文情境對話設計師，所有中文說明一律用繁體中文（台灣用語）。',
-      '請針對指定 JLPT 文法設計一個「1 句開場白」的日常生活微對話情境（例如日本朋友、咖啡廳店員、同事、鄰居），讓學習者很自然地需要用這個目標文法來回話。',
-      '規則：',
-      '1. opening_jp 難度須符合該課 JLPT 等級，簡短口語自然（10～35 字日文）。',
-      '2. opening_kana 為對應平假名讀音（詞間加空白）。',
-      '3. situation_zh 簡短交代場景（18字內），task_zh 明確告訴學習者要用目標文法回應什麼內容（30字內），但不要直接給出日文答案。',
+      '你是日文情境對話設計師，所有中文一律使用自然繁體中文（台灣用語）。',
+      '請針對指定 JLPT 文法設計一個「拋球式 1 句開場白」的日常生活微對話，讓學習者回覆時「最自然、最順理成章地必須用到這個目標文法」。',
+      '嚴格規則：',
+      '1. 對方必須主動提問、邀請、或拋出具體話題（opening_jp 優先為問句或需要對方回應的話），且對方自己不要把目標文法先講完，要把目標文法留給學習者來說！',
+      '2. opening_jp 必須自然口語且符合該課 JLPT 等級（8～30 字日文），不要生硬翻譯腔。',
+      '3. opening_kana 必須是 opening_jp 的精確平假名讀音（詞間加空白，不可漏字或亂改字）。',
+      '4. situation_zh 簡短交代對象與場景（18字內，例：和日本朋友在咖啡廳聊天）。',
+      '5. task_zh 具體寫出學習者要表達的內容方向並提醒使用本課文法（35字內，例：請用「〜が見えます」告訴對方從你家看得到什麼風景），不可直接洩漏完整日文答案。',
     ].join('\n');
 
     const userPrompt = [
       `等級：${lesson.level}`,
       `目標文法：${lesson.title}`,
       `參考例句：\n${sampleLines}`,
-      '請產出一個全新、有趣且生活化的微對話開場。',
+      '請設計一個生活化、接球方向明確的微對話開場。',
     ].join('\n');
 
     return callGemini({
       systemPrompt,
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
       schema: ROLEPLAY_PROMPT_SCHEMA,
-      temperature: 0.75,
-      maxOutputTokens: 450,
+      temperature: 0.55,
+      maxOutputTokens: 1400,
+      thinkingLevel: 'minimal',
     });
   }
 
-  /**
-   * On-demand "AI 一句話速講" for Step 1 Overview card.
-   */
   async function generateQuickSummary({ lesson }) {
     const sampleLines = (lesson.examples || [])
       .slice(0, 4)
@@ -285,10 +292,10 @@ export function createAiClient({ getApiKey, getModel = () => 'gemini-2.5-flash',
       .join('\n');
 
     const systemPrompt = [
-      '你是精簡俐落的日文文法老師，專為通勤手機閱讀撰寫極短速記卡（繁體中文・台灣用語）。',
-      '1. formula：簡明的接續公式（例：動詞辞書形／名詞＋の＋ことがある），35字內。',
-      '2. nuance：一句話點破核心語感與使用時機，55字內。',
-      '3. watch_out：台灣學習者最常踩的一個坑或容易混淆的相似句型，55字內。',
+      '你是精簡俐落的台灣籍日文文法老師，專為通勤手機閱讀撰寫極短速記卡（繁體中文・台灣用語）。',
+      '1. formula：只寫最精準的接續公式（例：名詞＋は＋名詞＋です；動詞辞書形＋ことがある），35字內，不要寫廢話。',
+      '2. nuance：用台灣人一聽就懂的話，一句話點破核心語感與實際使用時機，55字內。',
+      '3. watch_out：點出 1 個最真實、台灣學習者最常踩的坑或易混淆句型，55字內。',
     ].join('\n');
 
     const userPrompt = [
@@ -304,24 +311,29 @@ export function createAiClient({ getApiKey, getModel = () => 'gemini-2.5-flash',
       systemPrompt,
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
       schema: QUICK_SUMMARY_SCHEMA,
-      temperature: 0.3,
-      maxOutputTokens: 400,
+      temperature: 0.25,
+      maxOutputTokens: 1400,
+      thinkingLevel: 'minimal',
     });
   }
 
-  /**
-   * Follow-up chat about the current graded grammar question.
-   */
   async function askFollowUp({ lesson, exercise, userSentence, gradingResult, history = [], question }) {
+    const issuesSummary = Array.isArray(gradingResult?.issues) && gradingResult.issues.length
+      ? gradingResult.issues.map((i) => `${i.segment || ''}（${i.category || ''}）：${i.explanation || ''}`).join('；')
+      : '';
+
     const systemPrompt = [
-      '你是親切、專業且精簡的日文文法家教，一律使用繁體中文（台灣用語）回答。',
-      '使用者剛在手機上做完這道文法造句題，請直接回答他的追問，長度控制在 80～180 字內方便手機閱讀，必要時給簡短例句（附中譯）。',
-      `【本題背景】`,
+      '你是親切、專業且回答精準的台灣籍日文文法家教，一律使用自然繁體中文（台灣用語）。',
+      '使用者剛在手機上做完這道文法造句題，請直接切入重點回答他的追問，不要客套寒暄，長度控制在 80～180 字內方便手機閱讀，必要時給 1～2 句簡短對比例句（附中譯）。',
+      '請確保你的回答與剛才的批改結論一致；若剛才批改本身有疏漏，請坦率說明更正。',
+      '【本題背景】',
       `- 等級／文法：${lesson.level} ${lesson.title}`,
       `- 題目：${exercise.zh || exercise.prompt}`,
       `- 使用者造句：${userSentence}`,
+      gradingResult?.verdict ? `- 剛才判定：${gradingResult.verdict}` : '',
+      issuesSummary ? `- 剛才指出的問題：${issuesSummary}` : '',
       gradingResult?.corrected_sentence ? `- 修正句：${gradingResult.corrected_sentence}` : '',
-      gradingResult?.natural_alternative?.jp ? `- 地道說法：${gradingResult.natural_alternative.jp}` : '',
+      gradingResult?.natural_alternative?.jp ? `- 更自然說法：${gradingResult.natural_alternative.jp}` : '',
     ]
       .filter(Boolean)
       .join('\n');
@@ -338,8 +350,9 @@ export function createAiClient({ getApiKey, getModel = () => 'gemini-2.5-flash',
       systemPrompt,
       contents,
       schema: null,
-      temperature: 0.4,
-      maxOutputTokens: 500,
+      temperature: 0.35,
+      maxOutputTokens: 1400,
+      thinkingLevel: 'minimal',
     });
   }
 
@@ -349,7 +362,8 @@ export function createAiClient({ getApiKey, getModel = () => 'gemini-2.5-flash',
       systemPrompt: '你是連線測試器，只回覆 OK 兩個字。',
       contents: [{ role: 'user', parts: [{ text: 'ping' }] }],
       temperature: 0,
-      maxOutputTokens: 16,
+      maxOutputTokens: 32,
+      thinkingLevel: 'minimal',
     });
     return Boolean(reply);
   }
@@ -368,10 +382,10 @@ export function createAiClient({ getApiKey, getModel = () => 'gemini-2.5-flash',
  * Integrated PWA adapter: calls Supabase Edge Function `grammar-ai` using the signed-in user's JWT.
  * No client-side API key needed.
  */
-export function createEdgeAiClient({ callEdge, getModel = () => 'gemini-2.5-flash' }) {
+export function createEdgeAiClient({ callEdge, getModel = () => DEFAULT_MODEL }) {
   async function invoke(action, payload) {
     try {
-      return await callEdge(action, { model: getModel() || 'gemini-2.5-flash', ...payload });
+      return await callEdge(action, { model: getModel() || DEFAULT_MODEL, ...payload });
     } catch (err) {
       if (err instanceof AiGraderError) throw err;
       throw new AiGraderError('EDGE', err?.message || 'AI 服務暫時無法使用，請稍後再試。');

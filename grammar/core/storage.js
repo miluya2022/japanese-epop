@@ -19,7 +19,7 @@ function defaultState() {
       dailyNewTarget: 1,
       showFurigana: true,
       hideGuidedHint: false,
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
     },
     records: {},
     daily: {
@@ -185,6 +185,11 @@ export function createStorage(backend = globalThis.localStorage, options = {}) {
       notebook: Array.isArray(saved.notebook) ? saved.notebook : [],
       traps: Array.isArray(saved.traps) ? saved.traps : [],
     };
+
+    // Smoothly upgrade previous default model to gemini-3.5-flash-lite
+    if (!merged.settings.model || merged.settings.model === 'gemini-2.5-flash') {
+      merged.settings.model = 'gemini-3.5-flash-lite';
+    }
 
     // Roll over daily counters when the calendar day changes
     const today = todayKey();

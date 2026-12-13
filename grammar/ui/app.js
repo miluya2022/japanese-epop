@@ -41,7 +41,7 @@ let notebookTab = 'sentences';
 
 const aiClient = createAiClient({
   getApiKey: () => storage.getApiKey(),
-  getModel: () => state.settings.model || 'gemini-2.5-flash',
+  getModel: () => state.settings.model || 'gemini-3.5-flash-lite',
 });
 
 let toastTimer = null;
