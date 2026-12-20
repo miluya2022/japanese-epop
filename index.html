@@ -2504,7 +2504,25 @@ var Learning = (function () {
     await syncPushSubscription(false);
     return pushState();
   }
+  // Real end-to-end test: the Edge Function sends a push through Apple/Google to this learner's devices.
+  async function serverTestPush(){
+    const auth=await client.auth.getSession();
+    const token=auth.data?.session?.access_token;
+    if(!token)throw new Error('請先登入帳號後再測試推播。');
+    await syncPushSubscription(true);
+    const res=await timeout(fetch('https://lsoadcuagkqahwobfrbq.supabase.co/functions/v1/push-reminder',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':'sb_publishable_f9vd8PlQaBdZXpgC1UCMlA_GRuqj6XR','Authorization':'Bearer '+token},
+      body:JSON.stringify({test:true})
+    }),20000);
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||'推播伺服器暫時無法回應，請稍後再試。');
+    if(!data.devices)throw new Error('伺服器找不到這台裝置的通知訂閱，請先關閉再重新開啟手機通知。');
+    if(!data.sent){const e=data.errors?.[0];throw new Error(`推播伺服器送出失敗（${e?.status||'未知錯誤'}）${e?.error?'：'+e.error:''}`);}
+    return {server:true,sent:data.sent,devices:data.devices,failed:data.failed||0};
+  }
   async function testNotification(info={}){
+    if(pushState()==='enabled')return serverTestPush();
     const goal=Number(info.goal)||20,done=Number(info.todayCount)||0,streak=Number(info.streak)||0;
     const remaining=Math.max(0,goal-done);
     const title=remaining>0?(streak>0?`🔥 維持 ${streak} 天連勝！`:'今日日文練習提醒'):`✓ 今日目標已達成（🔥 ${streak} 天）`;
@@ -3318,7 +3336,7 @@ async function togglePush(){
 async function testPush(){
   await task(async()=>{
     const d=state.data,res=await window.epopCloud?.testNotification?.({goal:d.profile.settings.goal,todayCount:d.todayCount,streak:d.streak});
-    notify(res?.shown?`已送出測試通知：「${res.title}」`:`通知內容預覽：${res?.title||''} — ${res?.body||''}`);
+    notify(res?.server?`伺服器已送出測試推播（${res.sent}／${res.devices} 台裝置），幾秒內應該會跳出通知。`:res?.shown?`已送出測試通知：「${res.title}」`:`通知內容預覽：${res?.title||''} — ${res?.body||''}`);
   });
 }
 
