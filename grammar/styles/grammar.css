@@ -1280,3 +1280,24 @@ button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none !importan
 }
 
 
+
+/* ===== Composition helper (造句小幫手) ===== */
+.gm-helper { margin: 10px 0 8px; }
+.gm-helper-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.gm-helper-cap { font-size: 11.5px; color: var(--gm-amber); background: var(--gm-amber-soft); border: 1px solid var(--gm-amber-border); border-radius: 999px; padding: 1px 8px; }
+.gm-helper-body { margin-top: 8px; padding: 10px 12px; background: var(--gm-panel-soft); border: 1px solid var(--gm-line); border-radius: var(--gm-radius-sm); display: grid; gap: 8px; }
+.gm-helper-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.gm-helper-form { margin: 0; }
+.gm-helper-words { display: grid; gap: 6px; }
+.gm-helper-word { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--gm-panel); border: 1px solid var(--gm-line); border-radius: 12px; padding: 8px 10px; }
+.gm-helper-word-main { min-width: 0; }
+.gm-helper-word-main .gm-jp { font-size: 16px; font-weight: 700; }
+.gm-helper-word-main .gm-kana { display: inline; margin-left: 2px; }
+.gm-helper-meaning { font-size: 13.5px; }
+.gm-helper-word-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.gm-helper-tip { font-size: 13.5px; color: var(--gm-ink); }
+.gm-helper-error { font-size: 13px; color: var(--gm-error); }
+@media (max-width: 420px) {
+  .gm-helper-word { flex-direction: column; align-items: stretch; }
+  .gm-helper-word-actions { justify-content: flex-end; }
+}

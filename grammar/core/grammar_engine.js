@@ -528,9 +528,10 @@ export function buildReviewSession(dueLessons, records = {}, options = {}) {
 
 /**
  * Map AI grading verdict + retry state to an FSRS rating.
+ * A grammar hint from the composition helper caps a natural sentence at Good; looking up words does not.
  */
-export function verdictToRating(verdict, usedRetry = false) {
-  if (verdict === 'natural') return usedRetry ? 'good' : 'easy';
+export function verdictToRating(verdict, usedRetry = false, usedGrammarHint = false) {
+  if (verdict === 'natural') return usedRetry || usedGrammarHint ? 'good' : 'easy';
   if (verdict === 'correct_improvable') return usedRetry ? 'hard' : 'good';
   if (verdict === 'minor_issue') return 'hard';
   return 'again';

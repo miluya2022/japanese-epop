@@ -88,6 +88,77 @@ const QUICK_SUMMARY_SCHEMA = {
   required: ['formula', 'nuance', 'watch_out'],
 };
 
+const HELPER_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    used_grammar_hint: { type: 'BOOLEAN' },
+    tip: { type: 'STRING' },
+    words: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          word: { type: 'STRING' },
+          kana: { type: 'STRING' },
+          meaning: { type: 'STRING' },
+          note: { type: 'STRING' },
+        },
+        required: ['word', 'kana', 'meaning', 'note'],
+      },
+    },
+  },
+  required: ['used_grammar_hint', 'tip', 'words'],
+};
+
+// Composition helper prompt (shared wording with the grammar-ai Edge Function): words and short hints only,
+// never the finished sentence.
+export function helperPrompt({ lesson, exercise, roleplayData, userDraft, mode, query }) {
+  const systemPrompt = [
+    '你是台灣籍日文造句小幫手，所有中文一律使用自然的繁體中文（台灣用語）。學習者正在親手用日文造句，你的任務是「給材料，不給答案」。',
+    '【嚴格防破梗規則】',
+    '1. 絕對不可以寫出完整的造句答案，也不可以幫使用者把本題的目標句型補完（不要給出含目標文法的完整句子或句子片段）。',
+    '2. words 最多 4 個和本題或提問高度相關的單字／短片語：word 寫日文（常用漢字用漢字）、kana 寫平假名讀音、meaning 寫中文意思、note 寫 15 字內的用法差異或詞性。',
+    '3. tip 寫 1 句 60 字內的簡短提示；沒有需要補充的就留空字串。',
+    '4. used_grammar_hint：mode 為 grammar_hint，或使用者的提問直接問到本課目標文法的接續／變化規則時，設為 true，並可在 tip 說明接續方式（只講規則，不舉含本題內容的句子）；純查單字、一般副詞或片語時設為 false。',
+    '5. mode 為 vocab 時，推薦能幫助完成本題情境的實用單字，不要推薦本課目標文法本身。',
+  ].join('\n');
+  const lines = [
+    `【本課】${lesson?.level || ''} ${lesson?.title || ''}`,
+    `【題型】${exercise?.mode === 'roleplay' ? '情境角色微對話' : exercise?.mode === 'free' ? '生活化自由造句' : '引導造句'}`,
+  ];
+  if (exercise?.mode === 'roleplay' && roleplayData) {
+    lines.push(`- 情境：${roleplayData.situation_zh || ''}`);
+    lines.push(`- 對方說：${roleplayData.opening_jp || ''}（${roleplayData.opening_zh || ''}）`);
+    lines.push(`- 任務：${roleplayData.task_zh || ''}`);
+  } else {
+    if (exercise?.zh) lines.push(`- 題意：${exercise.zh}`);
+    if (exercise?.prompt) lines.push(`- 提示關鍵詞：${exercise.prompt}`);
+  }
+  if (userDraft) lines.push(`【使用者目前的草稿】${String(userDraft).slice(0, 300)}`);
+  lines.push(`【mode】${mode}`);
+  if (mode === 'vocab') lines.push('請推薦本題可以用到的單字。');
+  else if (mode === 'grammar_hint') lines.push('請提醒本課目標文法的接續方式。');
+  else lines.push(`【使用者提問】${String(query || '').slice(0, 300)}`);
+  return { systemPrompt, userPrompt: lines.join('\n') };
+}
+
+export function normalizeHelperResult(result, mode) {
+  const words = (Array.isArray(result?.words) ? result.words : [])
+    .slice(0, 4)
+    .map((w) => ({
+      word: String(w?.word || '').trim(),
+      kana: String(w?.kana || '').trim(),
+      meaning: String(w?.meaning || '').trim(),
+      note: String(w?.note || '').trim(),
+    }))
+    .filter((w) => w.word);
+  return {
+    used_grammar_hint: mode === 'grammar_hint' || Boolean(result?.used_grammar_hint),
+    tip: String(result?.tip || '').trim().slice(0, 120),
+    words,
+  };
+}
+
 export class AiGraderError extends Error {
   constructor(code, message) {
     super(message);
@@ -356,6 +427,19 @@ export function createAiClient({ getApiKey, getModel = () => DEFAULT_MODEL, fetc
     });
   }
 
+  async function askCompositionHelper(params) {
+    const { systemPrompt, userPrompt } = helperPrompt(params);
+    const result = await callGemini({
+      systemPrompt,
+      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+      schema: HELPER_SCHEMA,
+      temperature: 0.3,
+      maxOutputTokens: 1400,
+      thinkingLevel: 'minimal',
+    });
+    return normalizeHelperResult(result, params.mode);
+  }
+
   async function testConnection(apiKeyOverride) {
     const reply = await callGemini({
       apiKeyOverride,
@@ -374,6 +458,7 @@ export function createAiClient({ getApiKey, getModel = () => DEFAULT_MODEL, fetc
     generateRoleplayPrompt,
     generateQuickSummary,
     askFollowUp,
+    askCompositionHelper,
     testConnection,
   };
 }
@@ -459,12 +544,30 @@ export function createEdgeAiClient({ callEdge, getModel = () => DEFAULT_MODEL })
     return data.reply;
   }
 
+  async function askCompositionHelper({ lesson, exercise, roleplayData = null, userDraft = '', mode = 'custom', query = '' }) {
+    const data = await invoke('helper', {
+      lesson: {
+        level: lesson.level,
+        title: lesson.title,
+        examples: (lesson.examples || []).slice(0, 4).map((e) => ({ jp: e.jp, zh: e.zh })),
+      },
+      exercise: { mode: exercise.mode, zh: exercise.zh, prompt: exercise.prompt },
+      roleplayData,
+      userDraft,
+      mode,
+      query,
+    });
+    if (!data?.result) throw new AiGraderError('EMPTY', '小幫手沒有回傳內容，請再試一次。');
+    return normalizeHelperResult(data.result, mode);
+  }
+
   return {
     isManaged: true,
     gradeSentence,
     generateRoleplayPrompt,
     generateQuickSummary,
     askFollowUp,
+    askCompositionHelper,
     testConnection: async () => true,
   };
 }

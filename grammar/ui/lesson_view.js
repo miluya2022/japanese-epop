@@ -39,6 +39,7 @@ export function createLessonController(ctx) {
     onCompleteSession,
     onOpenSettings,
     onStartNextNew,
+    onAddSpottedWord,
   } = ctx;
 
   // Ephemeral UI state for current step (also mirrored into session draft for seamless resume)
@@ -58,6 +59,13 @@ export function createLessonController(ctx) {
     gradeResult: session.draftGradeResult || null,
     socraticPending: Boolean(session.draftSocraticPending),
     revealedAnswer: Boolean(session.draftRevealed),
+    // Composition helper: a grammar hint caps this step's rating at Good (kept in the draft)
+    usedGrammarHint: Boolean(session.draftUsedGrammarHint),
+    helperOpen: false,
+    helperBusy: false,
+    helperResult: null,
+    helperError: '',
+    helperQuery: '',
     localFallbackShown: false,
     savedToNotebook: false,
     // Follow-up
@@ -96,6 +104,7 @@ export function createLessonController(ctx) {
         draftGradeResult: stepUi.gradeResult,
         draftSocraticPending: stepUi.socraticPending,
         draftRevealed: stepUi.revealedAnswer,
+        draftUsedGrammarHint: stepUi.usedGrammarHint,
       },
     });
   }
@@ -114,6 +123,12 @@ export function createLessonController(ctx) {
       gradeResult: null,
       socraticPending: false,
       revealedAnswer: false,
+      usedGrammarHint: false,
+      helperOpen: false,
+      helperBusy: false,
+      helperResult: null,
+      helperError: '',
+      helperQuery: '',
       localFallbackShown: false,
       savedToNotebook: false,
       followUpOpen: false,
@@ -220,8 +235,8 @@ export function createLessonController(ctx) {
     roleplayPromises.set(idx, p);
   }
 
-  function recordProductionOutcome(step, verdict, usedRetry, userSentence, correctedJp, kana, zh) {
-    const rating = verdictToRating(verdict, usedRetry);
+  function recordProductionOutcome(step, verdict, usedRetry, userSentence, correctedJp, kana, zh, usedGrammarHint = false) {
+    const rating = verdictToRating(verdict, usedRetry, usedGrammarHint);
     session.results.push({
       lessonId: step.lessonId || session.lessonId,
       seq: step.seq,
@@ -229,6 +244,7 @@ export function createLessonController(ctx) {
       verdict,
       rating,
       usedRetry,
+      usedGrammarHint,
       userSentence,
       correctedJp: correctedJp || userSentence,
       kana: kana || '',
@@ -581,6 +597,126 @@ export function createLessonController(ctx) {
     container.querySelector('#gm-trap-next')?.addEventListener('click', () => advanceStep());
   }
 
+  // ==================== Composition helper (spoiler-free words & hints while typing) ====================
+  function helperInner() {
+    const res = stepUi.helperResult;
+    const capTag = stepUi.usedGrammarHint
+      ? '<span class="gm-helper-cap">已使用文法提示（本題評級上限：熟練 Good）</span>'
+      : '';
+    if (!stepUi.helperOpen) {
+      return `<div class="gm-helper-head"><button type="button" class="gm-btn gm-btn-ghost gm-btn-sm" data-helper="toggle" aria-expanded="false">💡 造句小幫手</button>${capTag}</div>`;
+    }
+    const busy = stepUi.helperBusy ? 'disabled' : '';
+    return `
+      <div class="gm-helper-head"><button type="button" class="gm-btn gm-btn-ghost gm-btn-sm" data-helper="toggle" aria-expanded="true">💡 造句小幫手 ▴</button>${capTag}</div>
+      <div class="gm-helper-body">
+        <div class="gm-helper-quick">
+          <button type="button" class="gm-btn gm-btn-secondary gm-btn-sm" data-helper="vocab" ${busy}>🔤 推薦本題可用單字</button>
+          <button type="button" class="gm-btn gm-btn-secondary gm-btn-sm" data-helper="grammar_hint" ${busy} title="使用後本題評級上限為熟練（Good）">🧩 提醒目標文法接續</button>
+        </div>
+        <form class="gm-chat-form gm-helper-form" data-helper-form>
+          <input type="text" class="gm-input" data-helper-query placeholder="例：「延誤」日文怎麼說？" value="${esc(stepUi.helperQuery)}" maxlength="200" ${busy}>
+          <button type="submit" class="gm-btn gm-btn-primary gm-btn-sm" ${busy}>${stepUi.helperBusy ? '…' : '問'}</button>
+        </form>
+        ${stepUi.helperBusy ? '<div class="gm-subtitle"><span class="gm-spinner"></span> 小幫手查詢中…</div>' : ''}
+        ${stepUi.helperError ? `<div class="gm-helper-error">${esc(stepUi.helperError)}</div>` : ''}
+        ${
+          res && !stepUi.helperBusy
+            ? `${res.words.length ? `<div class="gm-helper-words">${res.words
+                .map(
+                  (w, i) => `
+              <div class="gm-helper-word">
+                <div class="gm-helper-word-main"><span class="gm-jp">${esc(w.word)}</span>${w.kana && w.kana !== w.word ? `<span class="gm-kana">（${esc(w.kana)}）</span>` : ''}<span class="gm-helper-meaning">｜${esc(w.meaning)}</span>${w.note ? `<div class="gm-subtitle">${esc(w.note)}</div>` : ''}</div>
+                <div class="gm-helper-word-actions">
+                  <button type="button" class="gm-speak-btn" style="width:30px;height:30px;font-size:14px" data-helper-speak="${i}" aria-label="朗讀${esc(w.word)}">🔊</button>
+                  ${onAddSpottedWord ? `<button type="button" class="gm-btn gm-btn-ghost gm-btn-sm" data-helper-add="${i}">＋ 收到隨見單字</button>` : ''}
+                </div>
+              </div>`
+                )
+                .join('')}</div>` : ''}
+              ${res.tip ? `<div class="gm-helper-tip">💡 ${esc(res.tip)}</div>` : ''}
+              ${!res.words.length && !res.tip ? '<div class="gm-subtitle">小幫手沒有找到合適的建議，換個問法試試。</div>' : ''}`
+            : ''
+        }
+      </div>`;
+  }
+
+  function bindHelper(el, step, lesson) {
+    const refresh = () => {
+      if (el.isConnected) el.innerHTML = helperInner();
+    };
+    const ask = async (mode, query = '') => {
+      if (stepUi.helperBusy) return;
+      if (mode === 'custom' && !query) {
+        notify('請先輸入想問小幫手的問題');
+        return;
+      }
+      const stepIndex = session.stepIndex;
+      stepUi.helperBusy = true;
+      stepUi.helperError = '';
+      refresh();
+      try {
+        const res = await aiClient.askCompositionHelper({
+          lesson,
+          exercise: step,
+          roleplayData: step.roleplayData || null,
+          userDraft: stepUi.inputText,
+          mode,
+          query,
+        });
+        if (session.stepIndex !== stepIndex) return;
+        stepUi.helperResult = res;
+        if (mode === 'custom') stepUi.helperQuery = '';
+        if (res.used_grammar_hint) {
+          stepUi.usedGrammarHint = true;
+          persistDraft();
+        }
+      } catch (err) {
+        if (session.stepIndex !== stepIndex) return;
+        stepUi.helperError = err.message || '小幫手暫時無法回應，請稍後再試。';
+      } finally {
+        if (session.stepIndex === stepIndex) {
+          stepUi.helperBusy = false;
+          refresh();
+        }
+      }
+    };
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      const action = b.dataset.helper;
+      if (action === 'toggle') {
+        stepUi.helperOpen = !stepUi.helperOpen;
+        refresh();
+        if (stepUi.helperOpen && !stepUi.helperResult) el.querySelector('[data-helper-query]')?.focus({ preventScroll: true });
+      } else if (action === 'vocab' || action === 'grammar_hint') {
+        ask(action);
+      } else if (b.dataset.helperSpeak !== undefined) {
+        const w = stepUi.helperResult?.words?.[Number(b.dataset.helperSpeak)];
+        if (w) speakJp(w.kana || w.word);
+      } else if (b.dataset.helperAdd !== undefined) {
+        const w = stepUi.helperResult?.words?.[Number(b.dataset.helperAdd)];
+        if (!w) return;
+        persistDraft();
+        onAddSpottedWord({
+          word: w.word,
+          kana: w.kana,
+          meaning: w.meaning,
+          context: `文法練習「${lesson.title}」：${step.roleplayData?.situation_zh || step.zh || step.prompt || ''}`.slice(0, 300),
+        });
+      }
+    });
+    el.addEventListener('input', (e) => {
+      if (e.target.matches('[data-helper-query]')) stepUi.helperQuery = e.target.value;
+    });
+    el.addEventListener('submit', (e) => {
+      if (!e.target.matches('[data-helper-form]')) return;
+      e.preventDefault();
+      if (e.isComposing) return;
+      ask('custom', stepUi.helperQuery.trim());
+    });
+  }
+
   // ==================== Step 3: Active Production (Strict Hand-Typing + AI Grading) ====================
   function renderProduction(step) {
     const lesson = stepLesson(step);
@@ -865,6 +1001,8 @@ export function createLessonController(ctx) {
 
           ${promptHtml}
 
+          ${canType && hasKey && aiClient?.askCompositionHelper ? '<div id="gm-helper" class="gm-helper"></div>' : ''}
+
           ${
             canType
               ? `
@@ -901,6 +1039,12 @@ export function createLessonController(ctx) {
     `;
 
     bindTopBar();
+
+    const helperEl = container.querySelector('#gm-helper');
+    if (helperEl) {
+      helperEl.innerHTML = helperInner();
+      bindHelper(helperEl, step, lesson);
+    }
 
     container.querySelectorAll('[data-speak]').forEach((btn) => {
       btn.addEventListener('click', () => speakJp(btn.dataset.speak));
@@ -1073,7 +1217,8 @@ export function createLessonController(ctx) {
         stepUi.inputText.trim(),
         result?.corrected_sentence,
         result?.corrected_kana,
-        step.zh
+        step.zh,
+        stepUi.usedGrammarHint
       );
       advanceStep();
     });

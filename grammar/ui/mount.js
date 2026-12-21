@@ -480,6 +480,7 @@ export function mountGrammarModule(hostEl, bridge = {}) {
       aiClient,
       sourceViewer,
       notify,
+      onAddSpottedWord: bridge.onAddSpottedWord || null,
       onExitToHome: () => {
         activeSession = null;
         onSessionModeChange(false);

@@ -1100,14 +1100,14 @@ mark.target {
   color: var(--muted);
   margin-left: 6px;
 }
-.result-block .word-info {
+.result-block .word-info, .spot-card .word-info, .kanji-feedback .word-info {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px;
   margin: 0;
 }
-.result-block .info-pill {
+.result-block .info-pill, .spot-card .info-pill, .kanji-feedback .info-pill {
   display: inline-flex;
   align-items: center;
   padding: 1px 7px;
@@ -1540,6 +1540,94 @@ mark.target {
 
 .confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
 
+/* Quiz top bar: a long praise line is truncated instead of widening the page past the screen edge. */
+.quiz-layout { grid-template-columns: minmax(0, 1fr); }
+.quiz-mode main, .quiz-top { min-width: 0; }
+.quiz-top > .text-link, .quiz-top > .quiz-count { flex: none; }
+.top-result > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Spotted words (隨見單字) */
+.head-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.pill-action.spot-action { color: var(--green); border-color: #9DD1C8; background: var(--green-soft); }
+.custom-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; font-size: 13px; }
+.custom-bar .button { flex: none; }
+.spot-overlay {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(22, 56, 57, 0.38);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 12px;
+}
+.spot-sheet {
+  width: min(620px, 100%);
+  max-height: min(88dvh, 760px);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  box-shadow: 0 18px 44px rgba(22, 56, 57, 0.28);
+  display: flex; flex-direction: column; overflow: hidden;
+  animation: arrive 0.2s ease-out;
+}
+.spot-head { padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.spot-head strong { color: var(--green); font-size: 15px; }
+.spot-body { overflow-y: auto; padding: 14px 16px 18px; overscroll-behavior: contain; }
+.spot-body .actions { margin-top: 12px; }
+.spot-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; margin: 0 0 10px; }
+.spot-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.spot-card-head b { font-family: var(--font-jp); font-size: 22px; }
+.spot-card-head .kana { font-family: var(--font-jp); color: var(--muted); }
+.spot-card-head .icon-button { margin-left: auto; }
+.spot-meaning { margin: 6px 0 4px; font-weight: 650; }
+.spot-card .word-info, .kanji-feedback .word-info { display: flex; margin: 2px 0 6px; }
+.spot-expl { font-size: 13.5px; color: var(--muted); margin: 6px 0; }
+.spot-ex { font-family: var(--font-jp); font-size: 16px; line-height: 2; margin: 4px 0 0; }
+.spot-ex rt { font-size: 9.5px; }
+.spot-ex-zh { font-size: 13px; color: var(--muted); margin: 0; }
+.spot-ex-block { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 6px; }
+.spot-ex-block small { font-size: 11.5px; font-weight: 650; }
+.spot-edit { margin: 6px 0 0; }
+.spot-edit summary { cursor: pointer; font-weight: 650; color: var(--green); padding: 6px 0; }
+.spot-edit .field { margin-top: 8px; }
+.spot-edit textarea, .spot-edit input, .spot-form textarea, .spot-form input { width: 100%; }
+.spot-ex-edit { border: 1px solid var(--line); border-radius: var(--radius-sm); margin: 10px 0 0; padding: 4px 12px 10px; }
+.spot-ex-edit legend { font-size: 12.5px; font-weight: 700; color: var(--muted); padding: 0 4px; }
+.spot-error { color: var(--error); background: var(--error-soft); border-radius: 10px; padding: 8px 10px; font-size: 13px; margin: 10px 0 0; }
+.spot-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 36px 10px; color: var(--muted); }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--green); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spot-done { text-align: center; padding: 8px 0; }
+.spot-done .summary-icon { margin: 0 auto 6px; }
+body.spot-open { overflow: hidden; }
+
+/* Kanji reading challenge */
+.kanji-entry { margin-top: 14px; }
+.kanji-setup h3 { margin-top: 10px; }
+.kanji-setup .filter-row { flex-wrap: wrap; overflow: visible; }
+.kanji-setup .button.cta { margin-top: 12px; }
+.kanji-auto { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; margin-top: 12px; color: var(--muted); }
+.kanji-auto.small { font-size: 12px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.kanji-play { max-width: 620px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.kanji-card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-sm); padding: 18px 16px; }
+.kanji-word { font-family: var(--font-jp); font-size: clamp(40px, 13vw, 64px); font-weight: 700; text-align: center; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+.kanji-meaning-hint { text-align: center; color: var(--muted); font-size: 13.5px; margin: 2px 0 0; }
+.kanji-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.kanji-option {
+  position: relative; min-height: 58px; padding: 10px 12px 10px 34px;
+  border: 1.5px solid var(--line-strong); border-radius: 14px; background: var(--panel);
+  font-family: var(--font-jp); font-size: 19px; font-weight: 650; text-align: left; overflow-wrap: anywhere;
+}
+.kanji-option:hover:not(:disabled) { border-color: var(--green); background: var(--panel-soft); }
+.kanji-option:disabled { opacity: 1; cursor: default; }
+.kanji-option.correct { border-color: var(--teal); background: #E6F7F4; color: var(--green); }
+.kanji-option.wrong { border-color: var(--error); background: var(--error-soft); color: var(--error); }
+.kanji-option.dim { opacity: 0.55; }
+.kanji-key { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-family: Inter, system-ui, sans-serif; font-size: 11px; color: var(--muted); }
+.kanji-feedback { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.kanji-feedback.ok strong { color: var(--green); }
+.kanji-feedback.ng strong { color: var(--error); }
+.kanji-answer { font-family: var(--font-jp); font-size: 20px; font-weight: 700; margin-left: 4px; }
+.kanji-feedback .word-actions { display: flex; gap: 6px; flex: none; }
+.kanji-feedback .button { margin-top: 10px; }
+
 /* Mobile & Software Keyboard Responsiveness */
 @media (max-width: 600px) {
   .app-header { padding: 12px 16px; }
@@ -1592,6 +1680,12 @@ mark.target {
   .quiz-mode .result-block .explanation { font-size: 13.5px; }
   .quiz-mode .question-illustration { display: none; }
   .ai-overlay { padding: 8px; }
+  .spot-overlay { padding: 6px; }
+  .spot-sheet { max-height: calc(var(--quiz-height, 100dvh) - 12px); }
+  .page-head { flex-wrap: wrap; }
+  .custom-bar { flex-direction: column; align-items: stretch; }
+  .kanji-option { min-height: 56px; font-size: 17px; padding-left: 28px; }
+  .kanji-key { left: 9px; }
   .ai-drawer { max-height: calc(var(--quiz-height, 100dvh) - 24px); }
 }
 
@@ -1636,6 +1730,7 @@ mark.target {
       <button id="retry-button" class="button secondary small">重試</button>
     </div>
     <main id="main" tabindex="-1"><div class="loading-state">正在準備你的學習內容…</div></main>
+    <div id="spot-layer" hidden></div>
     <nav class="bottom-nav" aria-label="主要導覽">
       <button data-page="home" class="active">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1v-9.5z"/></svg>
@@ -1777,6 +1872,9 @@ var Learning = (function () {
     }));
     return list.filter(function (e) { return /\{[^|}]+\|[^}]+\}/.test(e.jp || ''); });
   }
+  // Words the learner added themselves (not yet learned) and words sent to "practice today"
+  // are placed at the front of the next daily round, whatever the level setting.
+  function isPriority(w, p) { return !!((w.isCustom && !(p && p.seen)) || (p && p.priority)); }
   function candidates(words, records, s, kind, now) {
     return words.filter(function (w) {
       var p = records[w.id];
@@ -1784,7 +1882,8 @@ var Learning = (function () {
       if (kind === 'review') return isDue(p, now);
       if (kind === 'weak') return p && p.lastFailed;
       if (kind === 'favorites') return p && p.favorite;
-      if (isDue(p, now)) return true;
+      if (kind === 'custom') return !!w.isCustom;
+      if (isDue(p, now) || isPriority(w, p)) return true;
       return (!p || !p.seen) && (s.level === 'all' || w.level === s.level) &&
         (s.topic === 'all' || w.topic === s.topic) && (s.mode !== 'usage' || w.type === 'usage');
     }).sort(function (a, b) {
@@ -1792,7 +1891,8 @@ var Learning = (function () {
       var da = isDue(pa, now), db = isDue(pb, now);
       if (da !== db) return da ? -1 : 1;
       if (da && pa.due !== pb.due) return pa.due - pb.due;
-      if (kind === 'favorites' || kind === 'weak') {
+      if (kind === 'custom' && !!pa.seen !== !!pb.seen) return pa.seen ? 1 : -1;
+      if (kind === 'favorites' || kind === 'weak' || kind === 'custom') {
         var age = (pa.lastPracticedAt || 0) - (pb.lastPracticedAt || 0);
         if (age) return age;
       }
@@ -1859,7 +1959,15 @@ var Learning = (function () {
   // either pool covers the other's shortfall, and any remaining slots take new words.
   function plan(words, records, s, now) {
     var n = slots(s), today = day(now);
-    var due = candidates(words, records, s, 'review', now);
+    // Priority words come first (oldest request first); the rest of the round follows the usual rules.
+    var priority = words.filter(function (w) { return isPriority(w, records[w.id]); }).sort(function (a, b) {
+      var pa = records[a.id] || {}, pb = records[b.id] || {};
+      return (pa.priorityAt || a.createdAt || 0) - (pb.priorityAt || b.createdAt || 0) || a.id.localeCompare(b.id);
+    }).slice(0, n.total);
+    var taken = {};
+    priority.forEach(function (w) { taken[w.id] = true; });
+    n = {total: n.total - priority.length, review: Math.min(n.review, n.total - priority.length)};
+    var due = candidates(words, records, s, 'review', now).filter(function (w) { return !taken[w.id]; });
     var overdue = due.filter(function (w) { return day(records[w.id].due) < today; });
     var dueToday = due.filter(function (w) { return day(records[w.id].due) >= today; });
     var takeOverdue = Math.min(Math.round(n.review * OVERDUE_SHARE), overdue.length);
@@ -1867,17 +1975,18 @@ var Learning = (function () {
     takeOverdue = Math.min(overdue.length, n.review - takeToday);
     var reviews = overdue.slice(0, takeOverdue).map(function (w) { return {word: w, overdue: true}; })
       .concat(dueToday.slice(0, takeToday).map(function (w) { return {word: w, overdue: false}; }));
-    var pool = candidates(words, records, s, 'daily', now).filter(function (w) { return !(records[w.id] || {}).seen; });
+    var pool = candidates(words, records, s, 'daily', now).filter(function (w) { return !taken[w.id] && !(records[w.id] || {}).seen; });
     var fresh = diverse(pool, n.total - reviews.length).map(function (w) { return {word: w, overdue: false}; });
     // Spread new words evenly between reviews.
     var picked = reviews.map(function (x, i) { return {x: x, key: (i + 0.5) / reviews.length}; })
       .concat(fresh.map(function (x, i) { return {x: x, key: (i + 0.5) / fresh.length + 1e-9}; }))
       .sort(function (a, b) { return a.key - b.key; }).map(function (e) { return e.x; });
-    return {picked: picked, available: due.length + pool.length};
+    picked = priority.map(function (w) { return {word: w, overdue: false}; }).concat(picked);
+    return {picked: picked, available: priority.length + due.length + pool.length};
   }
   function start(words, records, profile, kind, now, id) {
     var s = settings(profile.settings), picked, available;
-    var normalizedKind = kind === 'weak' || kind === 'favorites' ? kind : 'daily';
+    var normalizedKind = kind === 'weak' || kind === 'favorites' || kind === 'custom' ? kind : 'daily';
     if (normalizedKind === 'daily') {
       var result = plan(words, records, s, now); picked = result.picked; available = result.available;
     } else {
@@ -1938,6 +2047,8 @@ var Learning = (function () {
     p.modes[mode] = m;
     if (correct && !helped) { p.correct++; if (!sameDay) p.lastFailed = false; }
     else p.lastFailed = true;
+    // Once practiced, a prioritized word is scheduled by FSRS like any other.
+    p.priority = false;
     // A first answer without hints is an Easy review; wrong edits and automatic reminders are not hints.
     schedule(p, g, now);
     var xp = correct ? (helped ? 5 : 10) : 2;
@@ -2076,6 +2187,144 @@ var Learning = (function () {
       reasons: reasons,
       message: reasons.join(' · ')
     };
+  }
+  // --- Spotted words: find existing entries before creating a new one.
+  // Input with kanji matches the written word; kana-only input also matches readings.
+  function findDuplicates(words, input) {
+    var key = normalize(input), out = {custom: [], shared: []};
+    if (!key) return out;
+    var byKana = !hasKanji(input);
+    words.forEach(function (w) {
+      if (normalize(w.word) === key || (byKana && normalize(w.kana) === key)) (w.isCustom ? out.custom : out.shared).push(w);
+    });
+    return out;
+  }
+
+  // Format rules for one example sentence (same as the shared vocabulary); returns the problems found.
+  function exampleProblems(e) {
+    var jp = String((e && e.jp) || ''), zh = String((e && e.zh) || ''), out = [];
+    var blanks = jp.match(/\{[^|{}]+\|[^{}]+\}/g) || [];
+    if (blanks.length !== 1) out.push('日文例句要恰好一個挖空 {答案|讀音}');
+    var rest = jp.replace(/\{[^|{}]+\|[^{}]+\}/g, '').replace(/[\u3400-\u9fff々〆ヵヶ][\u3400-\u9fff々〆ヵヶぁ-ゖ]*\[[^\]]+\]/g, '');
+    if (hasKanji(rest)) out.push('其他漢字後面要加 [讀音]');
+    if ((zh.match(/\*\*[^*]+\*\*/g) || []).length !== 1) out.push('中文要恰好一處用 **…** 標出單字意思');
+    return out;
+  }
+
+  // --- Kanji reading challenge: four-choice questions built on the device, independent of FSRS.
+  var KANJI = /[\u3400-\u9fff々]/;
+  var KANJI_SCOPES = ['N5', 'N4', 'N3', 'N2', 'N1', 'all', 'learned', 'custom'];
+  function kanjiPool(words, records, scope) {
+    records = records || {};
+    return words.filter(function (w) {
+      if (w.type === 'usage' || !KANJI.test(w.word || '') || !/^[\u3040-\u30ffー]+$/.test(w.kana || '')) return false;
+      if (scope === 'all') return true;
+      if (scope === 'learned') return !!(records[w.id] && records[w.id].seen);
+      if (scope === 'custom') return !!w.isCustom;
+      return w.level === scope;
+    });
+  }
+  // Index of every reading per written form, plus words per kanji, shared by all questions of a round.
+  function kanjiIndex(words) {
+    var readings = {}, byChar = {};
+    words.forEach(function (w) {
+      if (!KANJI.test(w.word || '') || !w.kana) return;
+      (readings[w.word] = readings[w.word] || {})[normalize(w.kana)] = true;
+      Array.from(w.word).forEach(function (c) {
+        if (KANJI.test(c)) (byChar[c] = byChar[c] || []).push(w);
+      });
+    });
+    return {readings: readings, byChar: byChar, words: words};
+  }
+  var VOICE_PAIRS = {'か':'が','き':'ぎ','く':'ぐ','け':'げ','こ':'ご','さ':'ざ','し':'じ','す':'ず','せ':'ぜ','そ':'ぞ','た':'だ','ち':'ぢ','つ':'づ','て':'で','と':'ど','は':'ばぱ','ひ':'びぴ','ふ':'ぶぷ','へ':'べぺ','ほ':'ぼぽ'};
+  var VOICE_SWAP = {};
+  Object.keys(VOICE_PAIRS).forEach(function (base) {
+    var group = [base].concat(Array.from(VOICE_PAIRS[base]));
+    group.forEach(function (c) { VOICE_SWAP[c] = group.filter(function (x) { return x !== c && x !== 'ぢ' && x !== 'づ'; }); });
+  });
+  var O_ROW = /[おこそとのほもよろをごぞどぼぽょ]$/, U_ROW = /[うくすつぬふむゆるぐずぶぷゅ]$/;
+  function plausibleKana(k) {
+    return !!k && !/^[っゃゅょぁぃぅぇぉんー]/.test(k) && !/っ$/.test(k) && !/っ[あいうえおなにぬねのまみむめもやゆよらりるれろわをんっゃゅょ]/.test(k) &&
+      !/(^|[^きぎしじちぢにひびぴみり])[ゃゅょ]/.test(k) && (k.match(/っ/g) || []).length <= 1;
+  }
+  // Which kana of the reading belong to a kanji (true) rather than to kana written in the word (okurigana).
+  function kanjiMask(written, kana) {
+    var chars = Array.from(kana), parts = String(written || '').split(/([\u3400-\u9fff々〆ヵヶ]+)/);
+    if (!written || parts.length < 3) return chars.map(function () { return true; });
+    var m = kana.match(new RegExp('^' + parts.map(function (p, i) { return i % 2 ? '(.+?)' : '(' + normalize(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')'; }).join('') + '$'));
+    if (!m) return chars.map(function () { return true; });
+    var mask = [];
+    parts.forEach(function (p, i) { Array.from(m[i + 1]).forEach(function () { mask.push(i % 2 === 1); }); });
+    return mask;
+  }
+  // One common misreading per variant: long/short vowel, voicing, or a geminate っ dropped or wrongly formed.
+  // Only the kanji's own reading changes; okurigana written in kana stay as they are.
+  function readingTraps(kana, written) {
+    var k = normalize(kana), chars = Array.from(k), out = [], mask = kanjiMask(written, k);
+    function add(v) { if (v !== k && plausibleKana(v) && out.indexOf(v) < 0) out.push(v); }
+    chars.forEach(function (c, i) {
+      if (!mask[i]) return;
+      var before = chars.slice(0, i).join(''), after = chars.slice(i + 1).join('');
+      if (c === 'う' && i > 0 && mask[i - 1] && (O_ROW.test(before) || U_ROW.test(before))) add(before + after);
+      if (c !== 'う' && c !== 'っ' && (O_ROW.test(before + c) || /[ゅ]$/.test(before + c)) && (i + 1 >= chars.length || mask[i + 1]) && chars[i + 1] !== 'う' && chars[i + 1] !== 'っ' && chars[i + 1] !== 'ん') add(before + c + 'う' + after);
+      (VOICE_SWAP[c] || []).forEach(function (v) { add(before + v + after); });
+      if (c === 'っ') add(before + after);
+      // 学生 がくせい → がっせい: a final き／く／ち／つ before a k/s/t/p sound turned into っ.
+      if (i > 0 && /[きくちつ]/.test(c) && mask[i + 1] && /^[かきくけこさしすせそたちてとぱぴぷぺぽ]/.test(chars[i + 1] || '')) add(before + 'っ' + after);
+    });
+    return out;
+  }
+  function shuffled(list, rng) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  // Three distractors: readings of words sharing a kanji, then misreading variants, then same-level
+  // readings of similar length. None may be another valid reading of the same written word.
+  function kanjiDistractors(word, index, rng) {
+    rng = rng || Math.random;
+    var answer = normalize(word.kana), legal = index.readings[word.word] || {}, picked = [];
+    function ok(k) { return k && k !== answer && !legal[k] && picked.indexOf(k) < 0 && Math.abs(Array.from(k).length - Array.from(answer).length) <= 3; }
+    var chars = Array.from(word.word), first = chars[0], last = chars[chars.length - 1], seen = {};
+    var related = [];
+    chars.forEach(function (c) {
+      (index.byChar[c] || []).forEach(function (w) {
+        if (w.word === word.word || seen[w.id]) return;
+        seen[w.id] = true;
+        var wc = Array.from(w.word), score = (wc[0] === first ? 2 : 0) + (wc[wc.length - 1] === last ? 2 : 0) - Math.abs(Array.from(normalize(w.kana)).length - Array.from(answer).length);
+        related.push({kana: normalize(w.kana), score: score + rng()});
+      });
+    });
+    related.sort(function (a, b) { return b.score - a.score; });
+    var traps = shuffled(readingTraps(word.kana, word.word), rng);
+    var near = function (k) { return Math.abs(Array.from(k).length - Array.from(answer).length) <= 1; };
+    related = related.filter(function (r) { return near(r.kana); });
+    related.slice(0, 2).forEach(function (r) { if (picked.length < 2 && ok(r.kana)) picked.push(r.kana); });
+    traps.forEach(function (t) { if (picked.length < 3 && ok(t)) picked.push(t); });
+    related.forEach(function (r) { if (picked.length < 3 && ok(r.kana)) picked.push(r.kana); });
+    if (picked.length < 3) {
+      var len = Array.from(answer).length;
+      shuffled(index.words.filter(function (w) {
+        return w.level === word.level && Math.abs(Array.from(w.kana || '').length - len) <= 1;
+      }), rng).forEach(function (w) { var k = normalize(w.kana); if (picked.length < 3 && ok(k)) picked.push(k); });
+    }
+    if (picked.length < 3) shuffled(index.words, rng).forEach(function (w) { var k = normalize(w.kana); if (picked.length < 3 && ok(k)) picked.push(k); });
+    return picked;
+  }
+  function kanjiQuestion(word, index, rng) {
+    rng = rng || Math.random;
+    var answer = normalize(word.kana), options = shuffled([answer].concat(kanjiDistractors(word, index, rng)), rng);
+    return {wordId: word.id, word: word.word, kana: answer, meaning: word.meaning || '', level: word.level || '', pitch: word.pitch || '',
+      // Written forms with several readings (開く, 一日) show the meaning so the intended reading is clear.
+      ambiguous: Object.keys(index.readings[word.word] || {}).length > 1,
+      options: options, answerIndex: options.indexOf(answer)};
+  }
+  function kanjiRound(allWords, records, scope, count, rng, onlyIds) {
+    rng = rng || Math.random;
+    var pool = kanjiPool(allWords, records, KANJI_SCOPES.indexOf(scope) >= 0 ? scope : 'N5');
+    if (onlyIds) pool = pool.filter(function (w) { return onlyIds.indexOf(w.id) >= 0; });
+    var index = kanjiIndex(allWords), list = shuffled(pool, rng).slice(0, count || 10);
+    return {scope: scope, available: pool.length, questions: list.map(function (w) { return kanjiQuestion(w, index, rng); })};
   }
   function answer(session, records, profile, input, now, recorded) {
     if (session.events && session.events[input.eventId]) return session.events[input.eventId];
@@ -2291,7 +2540,10 @@ var Learning = (function () {
       state.profile.settings = settings(Object.assign({}, payload.settings, {onboarding: true}));
       if (at && day(at) >= GOAL_STREAK_FROM) checkGoalStreak(state.records, state.profile, at, null);
     } else if (event.kind === 'favorite') {
-      var fav = migrate(state.records[payload.wordId]); fav.favorite = !!payload.value; state.records[payload.wordId] = fav;
+      var fav = migrate(state.records[payload.wordId]);
+      if (payload.value !== undefined) fav.favorite = !!payload.value;
+      if (payload.priority !== undefined) { fav.priority = !!payload.priority; if (fav.priority) fav.priorityAt = at || 0; }
+      state.records[payload.wordId] = fav;
     } else if (event.kind === 'start') {
       closeActive(state, at, payload.session.id);
       result = hydrate(payload.session, words, state.records);
@@ -2323,6 +2575,8 @@ var Learning = (function () {
   return {textFallback: textFallback, normalize: normalize, acceptedAnswers: acceptedAnswers, diagnoseAnswer: diagnoseAnswer, day: day, defaults: defaults, settings: settings, progress: progress, status: status,
     candidates: candidates, openNew: openNew, start: start, answer: answer, dashboard: dashboard, forecast: forecast, examples: examples,
     isDue: isDue, summarize: summarize, completedWords: completedWords, mastered: mastered, migrate: migrate, compact: compact, apply: apply, replay: replay, emptyState: emptyState, RATING: RATING, GOAL_STREAK_FROM: GOAL_STREAK_FROM,
+    findDuplicates: findDuplicates, isPriority: isPriority, exampleProblems: exampleProblems,
+    kanji: {mask: kanjiMask, pool: kanjiPool, index: kanjiIndex, traps: readingTraps, distractors: kanjiDistractors, question: kanjiQuestion, round: kanjiRound, scopes: KANJI_SCOPES},
     fsrs: {schedule: schedule, intervalDays: intervalDays, retrievability: retrievability}};
 })();
 
@@ -2331,7 +2585,7 @@ var Learning = (function () {
 (function(){
   const client=window.supabase.createClient('https://lsoadcuagkqahwobfrbq.supabase.co','sb_publishable_f9vd8PlQaBdZXpgC1UCMlA_GRuqj6XR');
   const PAGE=1000,BATCH=200,OVERLAP=200,NETWORK=/fetch|network|load failed|逾時/i;
-  let lastAt=0,user,words,db,cache,state=Learning.emptyState(),events=new Map(),results=new Map(),syncing=null,lastError='',online=true,listening=false;
+  let lastAt=0,user,words,custom=[],merged=null,db,cache,state=Learning.emptyState(),events=new Map(),results=new Map(),syncing=null,lastError='',online=true,listening=false;
   // The signed-in account is remembered so the app still opens offline after the access token expires.
   const LAST_USER='epop-last-user';
   const remember=u=>{try{localStorage.setItem(LAST_USER,JSON.stringify({id:u.id,email:u.email||''}));}catch(e){}};
@@ -2372,11 +2626,33 @@ var Learning = (function () {
     return words;
   }
 
-  function rebuild(){state=Learning.replay(words,[...events.values()]);}
+  // Words the learner added (user_vocabulary) join the shared vocabulary; their IDs start with u_.
+  const EXAMPLE_KEYS=['jp','zh','form','alt'];
+  function cleanExamples(list){
+    return (Array.isArray(list)?list:[]).slice(0,4).map(e=>{const out={jp:String(e?.jp||'').trim(),zh:String(e?.zh||'').trim()};if(e?.form)out.form=String(e.form).trim();const alt=(Array.isArray(e?.alt)?e.alt:[]).map(a=>String(a).trim()).filter(Boolean);if(alt.length)out.alt=alt;return out;}).filter(e=>e.jp);
+  }
+  function customWord(row){
+    const examples=cleanExamples(row.examples);
+    return {id:row.id,word:row.word,kana:row.kana,meaning:row.meaning,hint:row.hint||'',explanation:row.explanation||'',pitch:row.pitch||'',pos:row.pos||'',
+      source_note:row.source_note||'',examples,sentence_jp:examples[0]?.jp||'',sentence_zh:String(examples[0]?.zh||'').replace(/\*\*/g,''),
+      isCustom:true,level:'自建',topic:'daily',type:'word',createdAt:Date.parse(row.created_at||'')||0};
+  }
+  function all(){if(!merged)merged=(words||[]).concat(custom.map(customWord));return merged;}
+  const customKey=()=>'user_vocabulary:'+user.id;
+  async function saveCustom(rows){custom=rows;merged=null;try{await cache.put('kv',{id:customKey(),rows,savedAt:Date.now()});}catch(e){}}
+  // Returns true when the list changed. A missing table or network error keeps the cached list.
+  async function refreshCustom(){
+    try{
+      const rows=check(await timeout(client.from('user_vocabulary').select('*').order('created_at'),10000));
+      if(JSON.stringify(rows)===JSON.stringify(custom))return false;
+      await saveCustom(rows);return true;
+    }catch(e){return false;}
+  }
+  function rebuild(){state=Learning.replay(all(),[...events.values()]);}
   function unsynced(){return [...events.values()].filter(e=>!e.synced);}
   function status(){
     const pending=unsynced().length;
-    const text=!online?'離線中 · 作答已存在此裝置'+(pending?'，'+pending+' 筆待同步':''):lastError?'同步未完成 · '+pending+' 筆待同步':pending?'同步中 · '+pending+' 筆待同步':'已同步 · '+words?.length+' 個單字';
+    const text=!online?'離線中 · 作答已存在此裝置'+(pending?'，'+pending+' 筆待同步':''):lastError?'同步未完成 · '+pending+' 筆待同步':pending?'同步中 · '+pending+' 筆待同步':'已同步 · '+all().length+' 個單字';
     if($('sync-status'))$('sync-status').textContent=text;
     return text;
   }
@@ -2385,7 +2661,7 @@ var Learning = (function () {
     // Strictly increasing times keep this device's events in order when replayed.
     lastAt=Math.max(Date.now(),lastAt+1);
     const event={id,at:lastAt,kind,payload,synced:0};
-    const result=Learning.apply(state,words,event);
+    const result=Learning.apply(state,all(),event);
     // Known before the write, so a sync that rebuilds meanwhile keeps this event.
     events.set(id,event);
     try{await db.put('events',event);}catch(error){events.delete(id);rebuild();throw new Error('無法存到此裝置，作答尚未記錄。請確認瀏覽器儲存空間後重試。');}
@@ -2438,6 +2714,7 @@ var Learning = (function () {
         const auth=await client.auth.getSession();
         if(!auth.data?.session)throw Object.assign(new Error(auth.error?.message||'登入已過期，請重新登入。'),{offline:!!auth.error&&NETWORK.test(auth.error.message||'')});
         changed+=await pullEvents();
+        if(await refreshCustom())changed++;
         changed+=await baseline();
         await pushEvents();
         online=true;lastError='';
@@ -2504,25 +2781,7 @@ var Learning = (function () {
     await syncPushSubscription(false);
     return pushState();
   }
-  // Real end-to-end test: the Edge Function sends a push through Apple/Google to this learner's devices.
-  async function serverTestPush(){
-    const auth=await client.auth.getSession();
-    const token=auth.data?.session?.access_token;
-    if(!token)throw new Error('請先登入帳號後再測試推播。');
-    await syncPushSubscription(true);
-    const res=await timeout(fetch('https://lsoadcuagkqahwobfrbq.supabase.co/functions/v1/push-reminder',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','apikey':'sb_publishable_f9vd8PlQaBdZXpgC1UCMlA_GRuqj6XR','Authorization':'Bearer '+token},
-      body:JSON.stringify({test:true})
-    }),20000);
-    const data=await res.json().catch(()=>({}));
-    if(!res.ok)throw new Error(data.error||'推播伺服器暫時無法回應，請稍後再試。');
-    if(!data.devices)throw new Error('伺服器找不到這台裝置的通知訂閱，請先關閉再重新開啟手機通知。');
-    if(!data.sent){const e=data.errors?.[0];throw new Error(`推播伺服器送出失敗（${e?.status||'未知錯誤'}）${e?.error?'：'+e.error:''}`);}
-    return {server:true,sent:data.sent,devices:data.devices,failed:data.failed||0};
-  }
   async function testNotification(info={}){
-    if(pushState()==='enabled')return serverTestPush();
     const goal=Number(info.goal)||20,done=Number(info.todayCount)||0,streak=Number(info.streak)||0;
     const remaining=Math.max(0,goal-done);
     const title=remaining>0?(streak>0?`🔥 維持 ${streak} 天連勝！`:'今日日文練習提醒'):`✓ 今日目標已達成（🔥 ${streak} 天）`;
@@ -2569,6 +2828,22 @@ var Learning = (function () {
     return data;
   }
 
+  // AI card for a spotted word: reading, meaning, pitch, part of speech and two cloze sentences.
+  async function vocabAi(payload){
+    if(navigator.onLine===false)throw new Error('目前離線，連線後才能使用 AI 生成。');
+    const auth=await client.auth.getSession();
+    const token=auth.data?.session?.access_token;
+    if(!token)throw new Error('請先登入帳號後再使用 AI 生成。');
+    const res=await timeout(fetch('https://lsoadcuagkqahwobfrbq.supabase.co/functions/v1/vocab-ai',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':'sb_publishable_f9vd8PlQaBdZXpgC1UCMlA_GRuqj6XR','Authorization':'Bearer '+token},
+      body:JSON.stringify(payload)
+    }),30000);
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok||!data.result)throw new Error(data.error||'AI 暫時無法生成，請稍後再試。');
+    return data.result;
+  }
+
   async function grammarLoad(){
     if(!user)return null;
     const res=await timeout(client.from('grammar_states').select('settings,records,daily,notebook,traps,revision,updated_at').eq('user_id',user.id).maybeSingle(),12000);
@@ -2600,7 +2875,7 @@ var Learning = (function () {
     return {revision:rows[0].revision};
   }
 
-  const fresh=()=>Learning.dashboard(words,state.records,state.profile,state.sessions,Date.now());
+  const fresh=()=>Learning.dashboard(all(),state.records,state.profile,state.sessions,Date.now());
   const released=s=>({...Learning.settings(s),topic:'all',mode:'recall'});
   async function run(method,args){
     if(!user)throw new Error('請先登入。');
@@ -2611,13 +2886,13 @@ var Learning = (function () {
     if(method==='updateSettings'){await record('settings',{settings:released(args[0])});if(pushState()==='enabled')syncPushSubscription(true);return fresh();}
     if(method==='startSession'){
       const current=active();if(current)return clone(current);
-      const next=Learning.start(words,state.records,state.profile,args[0],Date.now(),uid());
+      const next=Learning.start(all(),state.records,state.profile,args[0],Date.now(),uid());
       if(!next.total)return clone(next);
       return clone(await record('start',{session:Learning.compact(next)}));
     }
     if(method==='startNewSession'){
       const previous=state.sessions.find(s=>s.startRequestId===args[1]);if(previous)return clone(previous);
-      const next=Learning.openNew(words,state.records,state.profile,state.sessions,args[0],Date.now(),uid(),args[1]);
+      const next=Learning.openNew(all(),state.records,state.profile,state.sessions,args[0],Date.now(),uid(),args[1]);
       return clone(await record('start',{session:Learning.compact(next)}));
     }
     if(method==='answerQuestion'){
@@ -2631,8 +2906,38 @@ var Learning = (function () {
     }
     if(method==='switchToTextQuestion')return clone(await record('textFallback',{sessionId:args[0],questionId:args[1]}));
     if(method==='toggleFavorite'){
-      if(!words.some(w=>w.id===args[0]))throw new Error('找不到此單字。');
+      if(!all().some(w=>w.id===args[0]))throw new Error('找不到此單字。');
       await record('favorite',{wordId:args[0],value:!state.records[args[0]]?.favorite});return fresh();
+    }
+    // A word already in the shared vocabulary: favorite it and put it at the front of the next daily round.
+    if(method==='prioritizeWord'){
+      if(!all().some(w=>w.id===args[0]))throw new Error('找不到此單字。');
+      await record('favorite',{wordId:args[0],value:true,priority:true});return fresh();
+    }
+    if(method==='addCustomWord'||method==='updateCustomWord'){
+      if(navigator.onLine===false)throw new Error('目前離線，連線後才能儲存隨見單字。');
+      const input=method==='addCustomWord'?args[0]:args[1];
+      const row={word:String(input.word||'').trim(),kana:String(input.kana||'').trim(),meaning:String(input.meaning||'').trim(),hint:String(input.hint||'').trim(),
+        explanation:String(input.explanation||'').trim(),pitch:String(input.pitch||'').trim(),pos:String(input.pos||'').trim(),source_note:String(input.source_note||'').trim().slice(0,300),examples:cleanExamples(input.examples)};
+      if(!row.word||!row.kana||!row.meaning)throw new Error('單字、讀音和中文意思都要填寫。');
+      if(!row.examples.length)throw new Error('至少需要一句例句。');
+      let saved;
+      if(method==='addCustomWord'){
+        saved=check(await timeout(client.from('user_vocabulary').insert({id:'u_'+uid(),...row}).select().single(),12000));
+        await saveCustom(custom.concat([saved]));
+      }else{
+        saved=check(await timeout(client.from('user_vocabulary').update({...row,updated_at:new Date().toISOString()}).eq('id',args[0]).select().single(),12000));
+        await saveCustom(custom.map(r=>r.id===args[0]?saved:r));
+      }
+      rebuild();
+      return {word:customWord(saved),dashboard:fresh()};
+    }
+    if(method==='deleteCustomWord'){
+      if(navigator.onLine===false)throw new Error('目前離線，連線後才能刪除隨見單字。');
+      check(await timeout(client.from('user_vocabulary').delete().eq('id',args[0]),12000));
+      await saveCustom(custom.filter(r=>r.id!==args[0]));
+      rebuild();
+      return fresh();
     }
     if(method==='reportProblem'){
       const row={id:uid(),...args[0]};await db.put('outbox',{id:row.id,table:'vocabulary_reports',row});sync();return true;
@@ -2667,6 +2972,7 @@ var Learning = (function () {
       const nav=document.querySelector('.bottom-nav');if(nav)nav.hidden=false;
       cache=storage('epop-cache');db=storage('epop-user-'+user.id);
       await vocabulary();
+      try{custom=(await cache.get('kv',customKey()))?.rows||[];}catch(e){custom=[];}merged=null;
       for(const event of await db.all('events')){events.set(event.id,event);if(event.at>lastAt)lastAt=event.at;}
       rebuild();
       // Wait briefly for other devices' answers; after that, sync continues in the background.
@@ -2684,7 +2990,10 @@ var Learning = (function () {
     userId:()=>user?.id||'',
     status,
     pending:()=>unsynced().length,
-    forecast:settings=>Learning.forecast(words,state.records,released(settings),Date.now()),
+    forecast:settings=>Learning.forecast(all(),state.records,released(settings),Date.now()),
+    words:()=>all(),
+    records:()=>state.records,
+    vocabAi,
     pushSupported,
     pushState,
     enablePush,
@@ -2789,6 +3098,7 @@ function mountGrammarHost(){
       grammarLoad:window.epopCloud?.grammarLoad,
       grammarSave:window.epopCloud?.grammarSave,
       notify,
+      onAddSpottedWord:({word,context}={})=>openSpot({word,context,auto:true,fromGrammar:true}),
       onSessionModeChange:inSession=>{document.body.classList.toggle('grammar-session-mode',!!inSession);}
     });
   }).catch(err=>{
@@ -2817,12 +3127,13 @@ function go(page){
   clearTimeout(state.liveHintTimer);
   state.keepKeyboard=false;state.composing=false;state.ai={open:false,loading:false,messages:[],questionId:''};stopSpeech();
   if(state.page==='grammar'&&page!=='grammar')unmountGrammar();
+  if(state.page==='kanji'&&page!=='kanji'){clearTimeout(state.kanjiTimer);if(state.kanji?.phase==='play')state.kanji.phase='setup';}
   if(page==='words')state.wordLimit=WORD_PAGE_SIZE;
   state.page=page;render();window.scrollTo({top:0,behavior:'instant'});
 }
 function render(){
   if(!state.data)return;header();
-  document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===state.page||(state.page==='quiz'&&b.dataset.page==='home'));b.setAttribute('aria-current',b.classList.contains('active')?'page':'false');});
+  document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===state.page||(['quiz','kanji'].includes(state.page)&&b.dataset.page==='home'));b.setAttribute('aria-current',b.classList.contains('active')?'page':'false');});
   if(state.page==='grammar'){
     $('main').innerHTML=grammarView();
     document.body.classList.toggle('quiz-mode',false);
@@ -2830,7 +3141,7 @@ function render(){
     mountGrammarHost();
     return;
   }
-  const view={home:homeView,words:wordsView,stats:statsView,settings:settingsView,quiz:quizView,summary:summaryView}[state.page]||homeView;
+  const view={home:homeView,words:wordsView,stats:statsView,settings:settingsView,quiz:quizView,summary:summaryView,kanji:kanjiView}[state.page]||homeView;
   const markup=view(),existing=$('main').querySelector?.('.quiz-layout');
   if(state.page==='quiz'&&existing&&document.createRange){
     // Keep the actual form and input mounted: replacing a focused input dismisses mobile keyboards.
@@ -2872,7 +3183,7 @@ function homeView(){
     :'目前設定下已無可安排題目，可切換程度或練習錯題與收藏。';
   return `<div class="page-head">
     <div><div class="page-date">${esc(todayText())}</div><h1>${done?'今日目標已達成':'今日學習'}</h1></div>
-    <button class="pill-action" data-action="settings">${esc(s.level==='all'?'不限程度':s.level)} · ${s.goal} 題 ⚙</button>
+    <div class="head-actions"><button class="pill-action spot-action" data-action="spot-open">＋ 隨見單字</button><button class="pill-action" data-action="settings">${esc(s.level==='all'?'不限程度':s.level)} · ${s.goal} 題 ⚙</button></div>
   </div>
   ${!s.onboarding?`<section class="panel" style="margin-bottom:14px"><div class="between"><div><h3>先設定你的每日目標</h3><p class="muted" style="margin:0">挑選每天題數與 JLPT 程度，做滿目標即可維持連勝。</p></div>${button('設定計畫','settings','secondary small')}</div></section>`:''}
   ${d.forecast?.overloaded?forecastHtml(d.forecast):''}
@@ -2901,7 +3212,11 @@ function homeView(){
       <div><h3>★ 收藏單字本</h3><p class="muted">隨時複習自己標記收藏的重點詞彙。</p></div>
       ${button(`練習收藏 (${d.favorites})`,'start','secondary','data-kind="favorites" '+(!d.favorites?'disabled':''))}
     </section>
-  </div>`;
+  </div>
+  <section class="panel practice-card kanji-entry">
+    <div><h3>🈯 漢字讀音挑戰</h3><p class="muted">四選一速練日文漢字讀音，零壓力不影響每日排程。</p></div>
+    ${button('開始挑戰 →','kanji-open','secondary')}
+  </section>`;
 }
 
 function loadDraft(){state.submittedAnswer='';const q=state.session?.queue[state.session.index];const key=q?state.session.id+':'+q.id:'';let draft={};try{draft=JSON.parse(readLocal('jepop-draft')||'{}');}catch(e){}state.draft=draft.key===key?draft:{key,answer:'',hints:0,revealed:false,assistedAudio:false};}
@@ -3143,8 +3458,9 @@ function summaryView(){
 function filteredWords(){
   const needle=state.search.trim().toLowerCase();
   return state.data.words.filter(w=>{
-    if(state.levelFilter!=='all'&&w.level!==state.levelFilter)return false;
+    if(state.levelFilter!=='all'&&state.filter!=='custom'&&w.level!==state.levelFilter)return false;
     if(state.filter==='favorites'&&!w.progress.favorite)return false;
+    else if(state.filter==='custom'&&!w.isCustom)return false;
     else if(state.filter==='mastered'&&!w.mastered)return false;
     else if(state.filter==='learning'&&(w.status!=='learning'||w.mastered))return false;
     else if(['weak','new'].includes(state.filter)&&w.status!==state.filter)return false;
@@ -3156,23 +3472,29 @@ function wordsView(){
   const d=state.data;
   return `<div class="page-head">
     <div><div class="page-date">共 ${d.words.length.toLocaleString()} 個詞彙 · 收藏 ${d.favorites} 個</div><h1>我的單字</h1></div>
+    <button class="pill-action spot-action" data-action="spot-open">＋ 新增單字</button>
   </div>
   <div class="search-box">
     <input id="word-search" type="search" aria-label="搜尋日文、假名或中文" placeholder="搜尋單字、假名讀音或中文意思…" value="${esc(state.search)}">
   </div>
   <div class="filter-group">
     <div class="filter-row" role="group" aria-label="學習狀態篩選">
-      ${[['all','全部'],['favorites','★ 收藏'],['weak','待加強'],['learning','熟悉中'],['mastered','⭐ 已熟記'],['new','未學習']].map(([k,v])=>`<button data-filter="${k}" class="${state.filter===k?'active':''}">${v}</button>`).join('')}
+      ${[['all','全部'],['favorites','★ 收藏'],['custom','✨ 隨見單字'],['weak','待加強'],['learning','熟悉中'],['mastered','⭐ 已熟記'],['new','未學習']].map(([k,v])=>`<button data-filter="${k}" class="${state.filter===k?'active':''}">${v}</button>`).join('')}
     </div>
-    <div class="filter-row levels" role="group" aria-label="JLPT 等級篩選">
+    <div class="filter-row levels" role="group" aria-label="JLPT 等級篩選" ${state.filter==='custom'?'hidden':''}>
       ${[['all','全部等級'],['N5','N5'],['N4','N4'],['N3','N3'],['N2','N2'],['N1','N1']].map(([k,v])=>`<button data-level="${k}" class="${state.levelFilter===k?'active':''}">${v}</button>`).join('')}
     </div>
   </div>
+  ${state.filter==='custom'?customBar(d):''}
   <div id="word-results">${wordRows()}</div>`;
+}
+function customBar(d){
+  const n=d.words.filter(w=>w.isCustom).length;
+  return `<div class="custom-bar"><span class="muted">生活中看到的字，存進來會優先排入每日練習。</span>${button(`練習隨見單字 (${n})`,'start','secondary small','data-kind="custom" '+(n?'':'disabled'))}</div>`;
 }
 function wordRows(){
   const list=filteredWords();
-  if(!list.length)return '<div class="panel"><div class="empty">沒有符合篩選條件的單字。</div></div>';
+  if(!list.length)return `<div class="panel"><div class="empty">${state.filter==='custom'&&!state.search?'還沒有隨見單字，按「＋ 新增單字」收錄生活中看到的日文吧。':'沒有符合篩選條件的單字。'}</div></div>`;
   const shown=list.slice(0,state.wordLimit),rest=list.length-shown.length;
   return `<div class="word-list-meta"><span>符合條件 ${list.length.toLocaleString()} 筆</span><span>顯示前 ${shown.length.toLocaleString()} 筆</span></div>
   <div class="panel">${shown.map(w=>`<article class="word-row">
@@ -3183,9 +3505,9 @@ function wordRows(){
         ${w.mastered?'<span class="tag amber">⭐ 已熟記</span>':`<span class="tag ${w.status==='weak'?'amber':w.status==='learning'?'green':''}">${labels[w.status]}</span>`}
       </div>
       <p>${esc(w.meaning)}</p>
-      <small>${esc(w.level)}${w.pitch?' · '+esc(w.pitch):''}</small>
+      <small>${w.isCustom?'✨ 隨見單字':esc(w.level)}${w.pitch?' · '+esc(w.pitch):''}${w.isCustom&&w.source_note?' · '+esc(w.source_note):''}</small>
     </div>
-    <div class="word-actions">
+    <div class="word-actions">${w.isCustom?`<button class="icon-button" data-edit-custom="${esc(w.id)}" aria-label="編輯${esc(w.word)}">✎</button><button class="icon-button" data-delete-custom="${esc(w.id)}" aria-label="刪除${esc(w.word)}">🗑</button>`:''}
       <button class="icon-button" data-speak="${esc(w.id)}" aria-label="播放${esc(w.word)}的讀音">▶</button>
       <button class="icon-button ${w.progress.favorite?'selected':''}" data-favorite="${esc(w.id)}" aria-label="${w.progress.favorite?'取消收藏':'收藏'}${esc(w.word)}" aria-pressed="${w.progress.favorite}">${w.progress.favorite?'★':'☆'}</button>
     </div>
@@ -3235,6 +3557,220 @@ function statsView(){
   <div class="badge-grid">${d.badges.map(b=>`<div class="badge ${b.unlocked?'':'locked'}"><div class="badge-icon">${b.icon}</div><strong>${esc(b.name)}</strong><small>${esc(b.detail)}</small></div>`).join('')}</div>
   <div class="section-label"><h2>最近完成的練習</h2></div>
   <section class="panel">${d.recent.length?d.recent.map(s=>`<div class="history-row"><div><strong>${when(s.completedAt||s.closedAt)}</strong><br><small>${s.closedAt?(s.closedReason==='expired'?'跨日未完 · 已答 ':'提前結束 · 已答 ')+Object.keys(s.results).length+'/':''}${s.total} 題 · 新字 ${s.fresh}</small></div><div style="text-align:right"><span>無提示 ${s.firstCorrect}／${s.closedAt?Object.keys(s.results).length:s.total}</span><br><button class="text-link" data-session="${esc(s.id)}">查看成果 →</button></div></div>`).join(''):'<div class="empty">完成第一輪練習後，這裡會顯示你的歷史紀錄。</div>'}</section>`;
+}
+
+// ===== 隨見單字：新增／查重／AI 預覽編修（畫面最上層的對話框，文法頁也能開，不影響底下的畫面） =====
+const POS_HINT='例：名・自動3、他動1、イ形、ナ形、副';
+const spot={open:false,step:'input',word:'',context:'',dup:null,card:null,editId:'',error:'',fromGrammar:false,saved:null};
+function allWordsList(){return state.data?.words||[];}
+function openSpot(opts={}){
+  Object.assign(spot,{open:true,step:'input',word:opts.word||'',context:opts.context||'',dup:null,card:null,editId:'',error:'',fromGrammar:!!opts.fromGrammar,saved:null});
+  if(opts.editId){const w=allWordsList().find(x=>x.id===opts.editId);if(w){spot.editId=w.id;spot.word=w.word;spot.context=w.source_note||'';spot.card=cardFromWord(w);spot.step='preview';}}
+  renderSpot();
+  if(opts.auto&&spot.word)spotNext();
+  else setTimeout(()=>$('spot-word')?.focus?.({preventScroll:true}),0);
+}
+function closeSpot(){spot.open=false;renderSpot();}
+function cardFromWord(w){return {word:w.word||'',kana:w.kana||'',meaning:w.meaning||'',pitch:w.pitch||'',pos:w.pos||'',hint:w.hint||'',explanation:w.explanation||'',examples:Learning.examples(w).map(e=>({jp:e.jp,zh:e.zh,form:e.form||'',alt:e.alt||[]}))};}
+function spotWordCard(w,actions=''){
+  const ex=Learning.examples(w)[0];
+  return `<article class="spot-card"><div class="spot-card-head"><b lang="ja">${esc(w.word)}</b><span class="kana" lang="ja">${esc(w.kana)}</span><span class="tag ${w.isCustom?'amber':'green'}">${w.isCustom?'✨ 隨見單字':esc(w.level)}</span></div>
+    <p class="spot-meaning">${esc(w.meaning)}</p>${ex?`<p class="spot-ex" lang="ja">${sentenceHtml(ex.jp,false)}</p><p class="spot-ex-zh">${zhHtml(ex.zh)}</p>`:''}${actions}</article>`;
+}
+function spotPreviewCard(c){
+  const pills=[c.pitch?`重音 ${esc(c.pitch)}`:'',c.pos?esc(c.pos):''].filter(Boolean).map(p=>`<span class="info-pill">${p}</span>`).join('');
+  return `<article class="spot-card spot-preview"><div class="spot-card-head"><b lang="ja">${esc(c.word)}</b><span class="kana" lang="ja">${esc(c.kana)}</span><button type="button" class="icon-button" data-spot="speak" aria-label="播放讀音">▶</button></div>
+    <p class="spot-meaning">${esc(c.meaning)}</p>${pills?`<p class="word-info">${pills}</p>`:''}${c.hint?`<p class="word-hint"><span>提示</span>${esc(c.hint)}</p>`:''}${c.explanation?`<p class="spot-expl">${esc(c.explanation)}</p>`:''}
+    ${c.examples.map((e,i)=>`<div class="spot-ex-block"><small>例句 ${i+1}${e.form?` · ${esc(e.form)}`:''}</small><p class="spot-ex" lang="ja">${sentenceHtml(e.jp,false)}</p><p class="spot-ex-zh">${zhHtml(e.zh)}</p></div>`).join('')}</article>`;
+}
+function spotField(label,key,value,{area=false,hint=''}={}){
+  const attrs=`id="spot-f-${key}" data-spot-field="${key}" autocomplete="off" spellcheck="false"`;
+  return `<div class="field"><label for="spot-f-${key}">${label}</label>${area?`<textarea ${attrs} rows="2">${esc(value)}</textarea>`:`<input ${attrs} type="text" value="${esc(value)}">`}${hint?`<small>${esc(hint)}</small>`:''}</div>`;
+}
+function spotBody(){
+  const s=spot;
+  if(s.step==='input')return `<form id="spot-form" class="spot-form">
+      <div class="field"><label for="spot-word">日文單字或短語</label><input id="spot-word" type="text" lang="ja" autocomplete="off" spellcheck="false" maxlength="80" placeholder="例：遅延、割り勘、見落とす" value="${esc(s.word)}" required></div>
+      <div class="field"><label for="spot-context">看到的原句或情境（選填）</label><textarea id="spot-context" rows="2" maxlength="300" placeholder="例：電車が遅延している／居酒屋帳單上看到的">${esc(s.context)}</textarea></div>
+      <div class="actions"><button class="button cta" type="submit">下一步 →</button></div></form>`;
+  if(s.step==='dup-custom')return `<p class="muted">你已經收錄過這個字：</p>${s.dup.custom.map(w=>spotWordCard(w,`<div class="actions"><button type="button" class="button secondary small" data-spot="edit" data-id="${esc(w.id)}">檢視／編輯</button></div>`)).join('')}
+      <div class="actions"><button type="button" class="button ghost small" data-spot="back">換一個字</button></div>`;
+  if(s.step==='dup-shared')return `<p class="muted">題庫裡已經有這個字，可以直接排進今日練習：</p>${s.dup.shared.slice(0,4).map(w=>spotWordCard(w,`<div class="actions"><button type="button" class="button cta small" data-spot="prioritize" data-id="${esc(w.id)}">直接排入今日練習（並加入收藏）</button></div>`)).join('')}
+      <div class="actions"><button type="button" class="button ghost small" data-spot="generate">仍以我的情境自建一筆</button><button type="button" class="button ghost small" data-spot="back">換一個字</button></div>`;
+  if(s.step==='loading')return `<div class="spot-loading"><span class="spinner"></span>AI 正在製作「${esc(s.word)}」的單字卡…</div>`;
+  if(s.step==='preview'){const c=s.card;return `<div id="spot-preview-box">${spotPreviewCard(c)}</div>
+      <details class="spot-edit"${s.error?' open':''}><summary>微調內容</summary>
+        <div class="grid two">${spotField('單字','word',c.word)}${spotField('讀音（假名）','kana',c.kana)}</div>
+        ${spotField('中文意思','meaning',c.meaning)}
+        <div class="grid two">${spotField('重音','pitch',c.pitch,{hint:'例：⓪、①'})}${spotField('詞性','pos',c.pos,{hint:POS_HINT})}</div>
+        ${spotField('提示（選填）','hint',c.hint)}${spotField('解析','explanation',c.explanation,{area:true})}
+        ${c.examples.map((e,i)=>`<fieldset class="spot-ex-edit"><legend>例句 ${i+1}</legend>${spotField('日文','ex'+i+'-jp',e.jp,{area:true,hint:'挖空寫成 {答案|讀音}，其他漢字後面加 [讀音]'})}${spotField('中文','ex'+i+'-zh',e.zh,{hint:'用 **…** 標出單字的意思'})}${spotField('變化形（不是辭書形時填）','ex'+i+'-form',e.form||'')}</fieldset>`).join('')}
+      </details>
+      ${s.error?`<p class="spot-error" role="alert">${esc(s.error)}</p>`:''}
+      <div class="actions">${s.editId?'':'<button type="button" class="button secondary" data-spot="regenerate">↻ 重新生成</button>'}<button type="button" class="button cta" data-spot="save">${s.editId?'儲存修改':'存入並排入練習'}</button></div>`;}
+  if(s.step==='done'){const active=!!state.data?.active;const w=s.saved||{};
+    return `<div class="spot-done"><div class="summary-icon">✦</div><h3>已加入！</h3><p class="muted">「${esc(w.word||'')}」${s.editId?'已更新。':active?'將在下一輪每日練習優先出現。':'已排進今日練習的最前面。'}</p>
+      <div class="actions stack">${s.fromGrammar||s.editId?'':`<button type="button" class="button cta full" data-spot="practice">${active?'立刻練習':'開始練習'}</button>`}<button type="button" class="button ${s.fromGrammar||s.editId?'cta':'ghost'} full" data-spot="close">${s.fromGrammar?'回到造句':'完成'}</button></div></div>`;}
+  return '';
+}
+function renderSpot(){
+  const layer=$('spot-layer');if(!layer)return;
+  if(!spot.open){layer.hidden=true;layer.innerHTML='';document.body?.classList?.toggle?.('spot-open',false);return;}
+  const title=spot.editId?'編輯隨見單字':'＋ 隨見單字';
+  layer.innerHTML=`<div class="spot-overlay" data-spot="backdrop"><section class="spot-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="spot-head"><strong>${esc(title)}</strong><button type="button" class="ai-close" data-spot="close" aria-label="關閉">✕</button></div><div class="spot-body">${spotBody()}</div></section></div>`;
+  layer.hidden=false;document.body?.classList?.toggle?.('spot-open',true);
+}
+function spotNext(){
+  const input=$('spot-word'),ctx=$('spot-context');
+  if(input)spot.word=input.value.trim();if(ctx)spot.context=ctx.value.trim();
+  if(!spot.word){notify('請先輸入日文單字。');return;}
+  spot.dup=Learning.findDuplicates(allWordsList(),spot.word);
+  if(spot.dup.custom.length){spot.step='dup-custom';renderSpot();return;}
+  if(spot.dup.shared.length){spot.step='dup-shared';renderSpot();return;}
+  spotGenerate(false);
+}
+async function spotGenerate(regenerate){
+  spot.step='loading';spot.error='';renderSpot();
+  try{
+    if(!window.epopCloud?.vocabAi)throw new Error('目前環境尚未啟用 AI 生成。');
+    const card=await window.epopCloud.vocabAi({word:spot.word,context:spot.context,regenerate:!!regenerate});
+    if(!spot.open)return;
+    spot.card={...card,examples:(card.examples||[]).map(e=>({jp:e.jp||'',zh:e.zh||'',form:e.form||'',alt:e.alt||[]}))};spot.step='preview';
+  }catch(e){if(!spot.open)return;spot.error=e.message||'AI 暫時無法生成，請稍後再試。';spot.step=spot.card?'preview':'input';if(spot.step==='input')notify(spot.error);}
+  renderSpot();
+}
+function spotReadFields(){
+  const c=spot.card;if(!c)return;
+  document.querySelectorAll('[data-spot-field]').forEach(el=>{
+    const key=el.dataset.spotField,m=key.match(/^ex(\d)-(jp|zh|form)$/);
+    if(m){if(c.examples[m[1]])c.examples[m[1]][m[2]]=el.value.trim();}else c[key]=el.value.trim();
+  });
+}
+async function spotSave(){
+  spotReadFields();const c=spot.card;
+  const bad=c.examples.map((e,i)=>Learning.exampleProblems(e).map(p=>`例句 ${i+1}：${p}`)).flat();
+  if(!c.word||!c.kana||!c.meaning)bad.unshift('單字、讀音和中文意思都要填寫');
+  if(bad.length){spot.error=bad.join('；');renderSpot();return;}
+  const payload={...c,source_note:spot.context};
+  await task(async()=>{
+    const res=spot.editId?await api('updateCustomWord',spot.editId,payload):await api('addCustomWord',payload);
+    state.data=res.dashboard;spot.saved=res.word;spot.error='';spot.step='done';renderSpot();refreshUnderlying();
+  });
+}
+async function spotPrioritize(id){
+  const w=allWordsList().find(x=>x.id===id);if(!w)return;
+  await task(async()=>{state.data=await api('prioritizeWord',id);spot.saved=w;spot.step='done';renderSpot();refreshUnderlying();});
+}
+// Pages behind the dialog refresh their numbers; the grammar page and a running quiz keep their state.
+function refreshUnderlying(){if(['home','words','stats'].includes(state.page))render();else header();}
+async function deleteCustom(id){
+  const w=allWordsList().find(x=>x.id===id);if(!w)return;
+  if(!confirm(`確定要刪除隨見單字「${w.word}」嗎？學習紀錄會保留，但這個字不會再出題。`))return;
+  await task(async()=>{state.data=await api('deleteCustomWord',id);render();notify('已刪除。');});
+}
+function spotAction(action,b){
+  if(action==='backdrop'||action==='close'){closeSpot();return;}
+  if(action==='back'){spot.step='input';spot.error='';renderSpot();return;}
+  if(action==='edit'){openSpot({editId:b.dataset.id,fromGrammar:spot.fromGrammar});return;}
+  if(action==='generate'){spotGenerate(false);return;}
+  if(action==='regenerate'){spotReadFields();spotGenerate(true);return;}
+  if(action==='save'){spotSave();return;}
+  if(action==='prioritize'){spotPrioritize(b.dataset.id);return;}
+  if(action==='speak'){spotReadFields();if(spot.card)speak(spot.card.kana);return;}
+  if(action==='practice'){closeSpot();start('daily',!!state.data?.active);return;}
+}
+
+// ===== 漢字讀音挑戰：四選一，離線出題，不影響每日排程 =====
+const KANJI_SCOPE_LABELS={N5:'N5',N4:'N4',N3:'N3',N2:'N2',N1:'N1',all:'不限等級',learned:'已學過的字',custom:'✨ 隨見單字'};
+const KANJI_AUTO_MS=900;
+function kanjiSettings(){let s={};try{s=JSON.parse(readLocal('kanji-settings')||'{}');}catch(e){}return {scope:KANJI_SCOPE_LABELS[s.scope]?s.scope:(state.data?.profile.settings.level&&KANJI_SCOPE_LABELS[state.data.profile.settings.level]?state.data.profile.settings.level:'N5'),count:s.count===20?20:10,auto:!!s.auto};}
+function saveKanjiSettings(s){writeLocal('kanji-settings',JSON.stringify(s));}
+function kanjiStats(){try{return JSON.parse(readLocal('kanji-stats')||'{}');}catch(e){return {};}}
+function kanjiRecords(){const r={};allWordsList().forEach(w=>{if(w.progress)r[w.id]=w.progress;});return r;}
+function kanjiAvailable(scope){return Learning.kanji.pool(allWordsList(),kanjiRecords(),scope).length;}
+function openKanji(){state.kanji={phase:'setup',...kanjiSettings()};go('kanji');}
+function startKanji(onlyIds){
+  const k=state.kanji,round=Learning.kanji.round(allWordsList(),kanjiRecords(),k.scope,onlyIds?onlyIds.length:k.count,Math.random,onlyIds);
+  if(!round.questions.length){notify('這個範圍目前沒有含漢字的單字。');return;}
+  if(!onlyIds&&round.available<k.count)notify(`這個範圍只有 ${round.available} 個含漢字的單字，本輪出 ${round.questions.length} 題。`);
+  Object.assign(k,{phase:'play',questions:round.questions,index:0,answers:[],combo:0,bestCombo:0,startedAt:Date.now(),endedAt:0,retry:!!onlyIds,record:null});
+  render();
+}
+function kanjiPick(i){
+  const k=state.kanji;if(!k||k.phase!=='play')return;const q=k.questions[k.index];if(!q||k.answers[k.index])return;
+  const correct=i===q.answerIndex;k.answers[k.index]={picked:i,correct};
+  k.combo=correct?k.combo+1:0;k.bestCombo=Math.max(k.bestCombo,k.combo);
+  render();
+  const w=allWordsList().find(x=>x.id===q.wordId);if(w)speakWord(w);
+  if(correct){chime(comboMilestone(k.combo)?'milestone':'correct');buzz(18);}else buzz([30,40,30]);
+  clearTimeout(state.kanjiTimer);
+  if(correct&&k.auto){const at=k.index;state.kanjiTimer=setTimeout(()=>{if(state.page==='kanji'&&state.kanji===k&&k.index===at)kanjiNext();},KANJI_AUTO_MS);}
+}
+function kanjiNext(){
+  const k=state.kanji;if(!k||k.phase!=='play'||!k.answers[k.index])return;clearTimeout(state.kanjiTimer);stopSpeech();
+  if(k.index<k.questions.length-1){k.index++;render();return;}
+  k.phase='result';k.endedAt=Date.now();
+  if(!k.retry){
+    const stats=kanjiStats(),cur=stats[k.scope]||{bestAccuracy:0,bestCombo:0,plays:0},acc=Math.round(k.answers.filter(a=>a.correct).length/k.questions.length*100);
+    k.record={accuracy:acc>cur.bestAccuracy&&cur.plays>0,combo:k.bestCombo>cur.bestCombo&&cur.plays>0};
+    stats[k.scope]={bestAccuracy:Math.max(cur.bestAccuracy,acc),bestCombo:Math.max(cur.bestCombo,k.bestCombo),plays:cur.plays+1};
+    writeLocal('kanji-stats',JSON.stringify(stats));
+  }
+  render();chime('milestone');
+}
+function kanjiWordButtons(id){
+  const w=allWordsList().find(x=>x.id===id),fav=!!w?.progress?.favorite;
+  return `<button type="button" class="icon-button" data-speak="${esc(id)}" aria-label="播放讀音">▶</button><button type="button" class="icon-button ${fav?'selected':''}" data-favorite="${esc(id)}" aria-pressed="${fav}" aria-label="${fav?'取消收藏':'收藏'}">${fav?'★':'☆'}</button>`;
+}
+function kanjiView(){
+  const k=state.kanji||(state.kanji={phase:'setup',...kanjiSettings()});
+  if(k.phase==='play')return kanjiPlayView(k);
+  if(k.phase==='result')return kanjiResultView(k);
+  const stats=kanjiStats()[k.scope],avail=kanjiAvailable(k.scope);
+  return `<div class="page-head"><div><div class="page-date">四選一速練，不影響每日排程</div><h1>🈯 漢字讀音挑戰</h1></div><button class="pill-action" data-action="home">← 首頁</button></div>
+  <section class="panel kanji-setup">
+    <h3>題庫範圍</h3>
+    <div class="filter-row" role="group" aria-label="題庫範圍">${Object.entries(KANJI_SCOPE_LABELS).map(([key,label])=>`<button type="button" data-kanji-scope="${key}" class="${k.scope===key?'active':''}">${esc(label)}</button>`).join('')}</div>
+    <h3>回合題數</h3>
+    <div class="filter-row" role="group" aria-label="回合題數">${[10,20].map(n=>`<button type="button" data-kanji-count="${n}" class="${k.count===n?'active':''}">${n} 題</button>`).join('')}</div>
+    <label class="kanji-auto"><input type="checkbox" id="kanji-auto" ${k.auto?'checked':''}> 答對自動跳下一題</label>
+    <p class="note">${avail?`這個範圍有 ${avail.toLocaleString()} 個含漢字的單字。`:'這個範圍目前沒有含漢字的單字。'}${stats?` 最佳正確率 ${stats.bestAccuracy}% · 最高連擊 ${stats.bestCombo} · 已挑戰 ${stats.plays} 局`:''}</p>
+    <button class="button cta" data-action="kanji-start" ${avail?'':'disabled'}>開始挑戰 →</button>
+  </section>`;
+}
+function kanjiPlayView(k){
+  const q=k.questions[k.index],ans=k.answers[k.index],done=k.answers.filter(Boolean).length;
+  const optCls=i=>!ans?'':i===q.answerIndex?'correct':i===ans.picked?'wrong':'dim';
+  return `<div class="kanji-play">
+    <div class="quiz-top"><button class="text-link" data-action="kanji-quit">← 結束</button><label class="kanji-auto small"><input type="checkbox" id="kanji-auto" ${k.auto?'checked':''}> 答對自動跳題</label><span class="quiz-count">${k.combo>=2?`<span class="combo ${comboMilestone(k.combo)?'milestone':''}">🔥 ${k.combo} 連對</span>`:''}${done} / ${k.questions.length}</span></div>
+    ${progress(done/k.questions.length*100)}
+    <section class="kanji-card">
+      <div class="kanji-word" lang="ja">${esc(q.word)}</div>
+      ${q.ambiguous&&!ans?`<p class="kanji-meaning-hint">${esc(q.meaning)}</p>`:''}
+      <div class="kanji-options">${q.options.map((o,i)=>`<button type="button" class="kanji-option ${optCls(i)}" data-kanji-pick="${i}" ${ans?'disabled':''} lang="ja"><span class="kanji-key">${i+1}</span>${esc(o)}</button>`).join('')}</div>
+      ${ans?`<div class="kanji-feedback ${ans.correct?'ok':'ng'}"><div class="between"><div><strong>${ans.correct?'✓ 答對了':'正確讀音'}</strong> <span lang="ja" class="kanji-answer">${esc(q.kana)}</span></div><span class="word-actions">${kanjiWordButtons(q.wordId)}</span></div>
+        <p class="spot-meaning">${esc(q.meaning)}</p><p class="word-info">${q.pitch?`<span class="info-pill">重音 ${esc(q.pitch)}</span>`:''}<span class="info-pill">${esc(q.level)}</span></p>
+        <button class="button cta full" data-action="kanji-next">${k.index<k.questions.length-1?'下一題 →':'查看成果 →'}</button></div>`:''}
+    </section>
+  </div>`;
+}
+function kanjiResultView(k){
+  const right=k.answers.filter(a=>a.correct).length,total=k.questions.length,acc=Math.round(right/total*100),sec=Math.round((k.endedAt-k.startedAt)/1000);
+  const wrong=k.questions.filter((q,i)=>!k.answers[i]?.correct);
+  return `<div class="summary celebrate"><div class="summary-icon">✦</div><h1>挑戰完成</h1><p class="muted">${esc(KANJI_SCOPE_LABELS[k.scope])}${k.retry?' · 錯題重練':''}${k.record?.accuracy||k.record?.combo?' · 🎉 刷新紀錄！':''}</p></div>
+  <div class="grid">
+    <div class="tile"><span class="tile-label">正確率</span><strong class="number-green">${acc}%</strong><small>${right} ／ ${total} 題${k.record?.accuracy?' · 新紀錄':''}</small></div>
+    <div class="tile"><span class="tile-label">最高連擊</span><strong>${k.bestCombo}</strong><small>${k.record?.combo?'新紀錄':'連續答對'}</small></div>
+    <div class="tile"><span class="tile-label">花費時間</span><strong>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</strong><small>分：秒</small></div>
+  </div>
+  <section class="panel"><h3>${wrong.length?'這幾個字再記一次':'全部答對！'}</h3>
+    ${wrong.length?wrong.map(q=>`<article class="word-row"><div class="word-main"><div class="word-head"><h3 lang="ja">${esc(q.word)}</h3><span class="kana" lang="ja">${esc(q.kana)}</span></div><p>${esc(q.meaning)}</p></div><div class="word-actions">${kanjiWordButtons(q.wordId)}</div></article>`).join(''):'<p class="muted" style="margin:0">漢字讀音很穩，換個範圍挑戰看看吧。</p>'}
+  </section>
+  <div class="actions stack" style="margin-top:16px">
+    ${wrong.length?button('↻ 重練本輪錯題','kanji-retry','secondary full'):''}
+    ${button('再玩一局','kanji-again','cta')}
+    ${button('回到首頁','home','ghost full')}
+  </div>`;
 }
 
 function options(values,selected){return Object.entries(values).map(([v,label])=>`<option value="${esc(v)}" ${String(selected)===v?'selected':''}>${esc(label)}</option>`).join('');}
@@ -3336,7 +3872,7 @@ async function togglePush(){
 async function testPush(){
   await task(async()=>{
     const d=state.data,res=await window.epopCloud?.testNotification?.({goal:d.profile.settings.goal,todayCount:d.todayCount,streak:d.streak});
-    notify(res?.server?`伺服器已送出測試推播（${res.sent}／${res.devices} 台裝置），幾秒內應該會跳出通知。`:res?.shown?`已送出測試通知：「${res.title}」`:`通知內容預覽：${res?.title||''} — ${res?.body||''}`);
+    notify(res?.shown?`已送出測試通知：「${res.title}」`:`通知內容預覽：${res?.title||''} — ${res?.body||''}`);
   });
 }
 
@@ -3422,10 +3958,13 @@ function downloadJson(name,value){const url=URL.createObjectURL(new Blob([JSON.s
 async function exportBackup(){await task(async()=>{const backup=await api('exportLearningBackup');backup.draft=state.draft;downloadJson('日日勉強日-進度-'+day()+'.json',backup);notify('備份已匯出，請保留在安全的位置。');});}
 function forecastHtml(f){if(!f)return '';return f.overloaded?`<div class="warning-panel" role="status"><strong>新字可能太多，複習會來不及</strong><p>預估未來 30 天平均每天約 ${f.average} 題到期複習，超過每日複習名額 ${f.reviewSlots} 題。建議降低新字比例，或提高每日題數。</p></div>`:`<p class="note">預估未來 30 天平均每天約 ${f.average} 題到期複習（每日複習名額 ${f.reviewSlots} 題，目前的步調來得及）。</p>`;}
 function settingsForecast(){const box=$('forecast-warning');if(!box||!window.epopCloud)return;box.innerHTML=forecastHtml(window.epopCloud.forecast({...state.data.profile.settings,goal:Number($('setting-goal').value),newRatio:Number($('setting-new-ratio').value),level:$('setting-level').value}));}
-document.addEventListener('change',e=>{if(['setting-goal','setting-new-ratio','setting-level'].includes(e.target.id))settingsForecast();if(e.target.id==='setting-voicevox'){writeLocal('voicevox',e.target.checked?'on':'off');notify(e.target.checked?'已開啟 N5～N3 VOICEVOX 自然語音。':'已改用裝置內建語音。');}if(e.target.id==='setting-voice'){writeLocal('voice',e.target.value);speak(VOICE_SAMPLE);}if(e.target.id==='setting-sound'){writeLocal('sound',e.target.checked?'on':'off');if(e.target.checked)chime();}});
+document.addEventListener('change',e=>{if(e.target.id==='kanji-auto'&&state.kanji){state.kanji.auto=e.target.checked;saveKanjiSettings({scope:state.kanji.scope,count:state.kanji.count,auto:state.kanji.auto});return;}if(['setting-goal','setting-new-ratio','setting-level'].includes(e.target.id))settingsForecast();if(e.target.id==='setting-voicevox'){writeLocal('voicevox',e.target.checked?'on':'off');notify(e.target.checked?'已開啟 N5～N3 VOICEVOX 自然語音。':'已改用裝置內建語音。');}if(e.target.id==='setting-voice'){writeLocal('voice',e.target.value);speak(VOICE_SAMPLE);}if(e.target.id==='setting-sound'){writeLocal('sound',e.target.checked?'on':'off');if(e.target.checked)chime();}});
 const VOICE_SAMPLE='毎日少しずつ日本語を勉強しています。';
 document.addEventListener('click',e=>{
   if(e.target?.dataset?.action==='ai-backdrop'){closeAi();return;}
+  const sb=e.target.closest?.('[data-spot]');
+  if(sb&&(sb.dataset.spot!=='backdrop'||e.target===sb)){if(!sb.disabled&&!state.busy)spotAction(sb.dataset.spot,sb);return;}
+  if(e.target.closest?.('#spot-layer'))return;
   const nav=e.target.closest('[data-page]');if(nav){go(nav.dataset.page);return;}
   if(state.page==='grammar')return;
   const b=e.target.closest('button');if(!b||b.disabled||state.busy)return;
@@ -3435,12 +3974,23 @@ document.addEventListener('click',e=>{
   if(b.dataset.level){state.levelFilter=b.dataset.level;state.wordLimit=WORD_PAGE_SIZE;render();return;}
   if(b.dataset.favorite){task(async()=>{state.data=await api('toggleFavorite',b.dataset.favorite);render();});return;}
   if(b.dataset.speak){const word=state.data.words.find(w=>w.id===b.dataset.speak);if(word)speakWord(word);return;}
+  if(b.dataset.editCustom){openSpot({editId:b.dataset.editCustom});return;}
+  if(b.dataset.deleteCustom){deleteCustom(b.dataset.deleteCustom);return;}
+  if(b.dataset.kanjiPick!==undefined){kanjiPick(Number(b.dataset.kanjiPick));return;}
+  if(b.dataset.kanjiScope){state.kanji.scope=b.dataset.kanjiScope;saveKanjiSettings({scope:state.kanji.scope,count:state.kanji.count,auto:state.kanji.auto});render();return;}
+  if(b.dataset.kanjiCount){state.kanji.count=Number(b.dataset.kanjiCount);saveKanjiSettings({scope:state.kanji.scope,count:state.kanji.count,auto:state.kanji.auto});render();return;}
   const action=b.dataset.action;
   if(QUIZ_TOUCH_ACTIONS.includes(action)&&Date.now()-touchHandledAt<600)return;
   if((action==='reveal'||action==='hint')&&Date.now()-(state.actionAt||0)<400)return;
   if(action==='ai-open'){openAi();return;}
   if(action==='ai-close'){closeAi();return;}
   if(action==='toggle-hints'){state.showPostHints=!state.showPostHints;render();return;}
+  if(action==='spot-open'){openSpot();return;}
+  if(action==='kanji-open'){openKanji();return;}
+  if(action==='kanji-start'||action==='kanji-again'){state.kanji.phase='setup';startKanji();return;}
+  if(action==='kanji-retry'){const k=state.kanji;startKanji(k.questions.filter((q,i)=>!k.answers[i]?.correct).map(q=>q.wordId));return;}
+  if(action==='kanji-next'){kanjiNext();return;}
+  if(action==='kanji-quit'){clearTimeout(state.kanjiTimer);stopSpeech();state.kanji.phase='setup';render();return;}
   if(action==='words-more'){state.wordLimit+=80;$('word-results').innerHTML=wordRows();return;}
   if(action==='push-toggle'){togglePush();return;}
   if(action==='push-test'){testPush();return;}
@@ -3494,10 +4044,15 @@ document.addEventListener('mousedown',e=>{
   const action=e.target.closest?.('[data-action]')?.dataset.action;
   if(state.page==='quiz'&&QUIZ_TOUCH_ACTIONS.includes(action)&&document.activeElement===$('answer-input')){state.keepKeyboard=true;e.preventDefault();}
 });
-document.addEventListener('submit',e=>{if(e.target.id==='answer-form'){e.preventDefault();if(!state.composing){if(state.feedback)next();else submitAnswer();}}if(e.target.id==='settings-form'){e.preventDefault();saveSettings();}if(e.target.id==='ai-form'){e.preventDefault();const inp=$('ai-input');if(inp&&inp.value.trim()){const t=inp.value.trim();inp.value='';sendAiQuestion(t);}}});
+document.addEventListener('submit',e=>{if(e.target.id==='spot-form'){e.preventDefault();spotNext();return;}if(e.target.id==='answer-form'){e.preventDefault();if(!state.composing){if(state.feedback)next();else submitAnswer();}}if(e.target.id==='settings-form'){e.preventDefault();saveSettings();}if(e.target.id==='ai-form'){e.preventDefault();const inp=$('ai-input');if(inp&&inp.value.trim()){const t=inp.value.trim();inp.value='';sendAiQuestion(t);}}});
 document.addEventListener('compositionstart',e=>{if(e.target.id==='answer-input'){state.composing=true;clearTimeout(state.liveHintTimer);}});
 document.addEventListener('compositionend',e=>{if(e.target.id!=='answer-input')return;setTimeout(()=>{state.composing=false;if(state.page==='quiz'&&$('answer-input')===e.target)checkLiveAnswer();},0);});
-document.addEventListener('keydown',e=>{if(e.target.id==='next-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!state.busy)next();return;}if(e.target.id==='answer-input'&&e.key==='Enter'&&(e.isComposing||state.composing||e.keyCode===229)){e.preventDefault();}});
+document.addEventListener('keydown',e=>{
+  if(spot.open){if(e.key==='Escape')closeSpot();return;}
+  if(state.page==='kanji'&&state.kanji?.phase==='play'&&!['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)){
+    const k=state.kanji;if(!k.answers[k.index]&&/^[1-4]$/.test(e.key)){e.preventDefault();kanjiPick(Number(e.key)-1);return;}
+    if(k.answers[k.index]&&(e.key==='Enter'||e.key===' ')){e.preventDefault();kanjiNext();return;}
+  }if(e.target.id==='next-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!state.busy)next();return;}if(e.target.id==='answer-input'&&e.key==='Enter'&&(e.isComposing||state.composing||e.keyCode===229)){e.preventDefault();}});
 document.addEventListener('input',e=>{if(e.target.id==='word-search'){state.search=e.target.value;state.wordLimit=WORD_PAGE_SIZE;$('word-results').innerHTML=wordRows();}if(e.target.id==='answer-input'&&!state.feedback&&!state.draft.pending){state.draft.answer=e.target.value;saveDraft();if(!e.isComposing&&!state.composing)return checkLiveAnswer();}});
 document.addEventListener('DOMContentLoaded',()=>{$('retry-button').onclick=()=>state.retry?.();document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};if(window.epopCloud)window.epopCloud.onChange=async()=>{if(state.busy||!state.data||['quiz','summary','grammar'].includes(state.page))return;try{state.data=await api('getDashboard');}catch(e){return;}const typing=['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName);if(state.page==='settings'||typing)header();else render();};if(!state.storage)notify('瀏覽器阻擋儲存，關閉頁面後可能無法取回此學習檔案。');task(async()=>{if(window.epopCloud&&!await window.epopCloud.init())return;state.data=await api('getDashboard');render();});});
 </script>
