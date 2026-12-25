@@ -1,4 +1,4 @@
-const CACHE='epop-c0b9582600e154';
+const CACHE='epop-badd7950653705';
 const AUDIO_CACHE='epop-audio-v1';
 const AUDIO_ORIGIN='https://lsoadcuagkqahwobfrbq.supabase.co';
 const AUDIO_PREFIX='/storage/v1/object/public/audio/';
@@ -10,7 +10,19 @@ const ASSETS=[
   './grammar/data/index.json'
 ];
 // cache:'reload' skips the browser's HTTP cache, so a new version never stores an older page.
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'}))))));
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  await cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'})));
+  // Grammar levels already used offline are downloaded again for this version; a failure does not stop the update.
+  for(const key of await caches.keys()){
+    if(!key.startsWith('epop-')||key===CACHE||key===AUDIO_CACHE)continue;
+    const old=await caches.open(key);
+    for(const level of ['n1','n2','n3','n4','n5']){
+      const url=`./grammar/data/${level}.json`;
+      try{if(await old.match(url)&&!await cache.match(url))await cache.addAll([new Request(url,{cache:'reload'})]);}catch(e){}
+    }
+  }
+})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const key of await caches.keys())if(key.startsWith('epop-')&&key!==CACHE&&key!==AUDIO_CACHE)await caches.delete(key);
   await self.clients.claim();
@@ -48,16 +60,35 @@ self.addEventListener('notificationclick',event=>{
     return self.clients?.openWindow?.(target);
   })());
 });
+// About 15 KB per clip; the oldest ones make room so clips never crowd out saved answers.
+const AUDIO_LIMIT=3000;
+async function trimAudio(cache){
+  const keys=await cache.keys();
+  for(const key of keys.slice(0,Math.max(0,keys.length-AUDIO_LIMIT)))await cache.delete(key);
+}
+// Safari only plays a clip when a range request gets a 206 answer.
+async function partial(response,range){
+  const m=/^bytes=(\d*)-(\d*)$/.exec(range||'');
+  if(!m||(!m[1]&&!m[2]))return response;
+  const body=await response.arrayBuffer(),size=body.byteLength,type=response.headers.get('content-type')||'audio/mp4';
+  const start=m[1]?Number(m[1]):Math.max(0,size-Number(m[2])),end=m[1]&&m[2]?Math.min(size-1,Number(m[2])):size-1;
+  if(start>end)return new Response(null,{status:416,headers:{'Content-Range':`bytes */${size}`}});
+  return new Response(body.slice(start,end+1),{status:206,headers:{'Content-Type':type,'Content-Length':String(end-start+1),'Content-Range':`bytes ${start}-${end}/${size}`,'Accept-Ranges':'bytes'}});
+}
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url),scope=new URL(self.registration.scope);
   if(event.request.method==='GET'&&url.origin===AUDIO_ORIGIN&&url.pathname.startsWith(AUDIO_PREFIX)){
     event.respondWith((async()=>{
       const cache=await caches.open(AUDIO_CACHE);
-      const cached=await cache.match(event.request);
-      if(cached)return cached;
-      const response=await fetch(event.request);
-      if(response&&response.ok)try{await cache.put(event.request,response.clone());}catch(e){}
-      return response;
+      const range=event.request.headers?.get?.('range');
+      const cached=await cache.match(url.href);
+      if(cached)return partial(cached,range);
+      // <audio> asks without CORS and for a byte range; neither answer can be cached, so fetch the whole clip instead.
+      let response=null;
+      try{response=await fetch(url.href,{mode:'cors',credentials:'omit'});}catch(e){}
+      if(!response||response.status!==200)return fetch(event.request);
+      try{await cache.put(url.href,response.clone());await trimAudio(cache);}catch(e){}
+      return partial(response,range);
     })());
     return;
   }

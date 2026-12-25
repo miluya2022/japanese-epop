@@ -197,39 +197,71 @@ export function segmentJapaneseTiles(jp, _kana = '') {
   return tiles;
 }
 
-const DISTRACTOR_SWAPS = [
-  ['が', 'を'],
-  ['を', 'が'],
-  ['は', 'が'],
-  ['に', 'で'],
-  ['で', 'に'],
-  ['へ', 'で'],
-  ['から', 'まで'],
-  ['まで', 'から'],
-  ['けど', 'ので'],
-  ['ので', 'のに'],
-  ['のに', 'ので'],
-  ['ても', 'たら'],
-  ['です。', 'でした。'],
-  ['ます。', 'ません。'],
-  ['ません。', 'ます。'],
+// Particle swaps that are wrong in any reading, judged from the tile that follows.
+// は⇄が, に⇄で, から⇄まで and similar swaps are left out on purpose: they often build another correct sentence.
+const FINAL_INTRANSITIVE = /^(あります|ありません|ありました|ある|います|いません|いました|いる|降り|降る|降っ|咲き|咲く|咲い|痛い|多い|少ない)/;
+const PARTICLE_ERRORS = [
+  // 雨が降る → ×雨を降る
+  ['が', 'を', (next, isLast) => isLast && FINAL_INTRANSITIVE.test(next)],
+  // バスに乗る → ×バスを乗る, 友達に会う → ×友達を会う
+  ['に', 'を', (next) => /^(乗[りるっれ]|会[いうっえ]|座[りるっれ]|住[みむん])/.test(next)],
+  // 東京に住む → ×東京で住む
+  ['に', 'で', (next) => /^住[みむん]/.test(next)],
+  // 学校へ行く → ×学校を行く (道を行く is fine)
+  ['へ', 'を', (next, isLast, noun) => /^(行[きくっか]|来[またる]|帰[りるっ])/.test(next) && !/[道路外家]$/.test(noun)],
 ];
+// A second を right before a plain を noun: 図書館で 本を → ×図書館を 本を
+const PLAIN_OBJECT = /^[一-龯々ァ-ヶーA-Za-z0-9０-９おご]+を$/;
+const BEFORE_OBJECT = /^(.*[一-龯々ァ-ヶー])(は|が|で|に|へ|と)$/;
+
+const U_ROW = { い: 'う', き: 'く', ぎ: 'ぐ', し: 'す', ち: 'つ', に: 'ぬ', び: 'ぶ', み: 'む', り: 'る' };
+const MASU = /(.?)([いきぎしちにびみり]|[えけげせぜてでねべめれじ]|[一-龯])(ます|ました|ません|ましょう)/;
+
+// Endings that do not exist, as learners produce them: ×食べるます, ×学生だです, ×待ったください, ×高いだ
+function brokenEnding(tile, isLast) {
+  const masu = tile.match(MASU);
+  if (masu && !/ますます/.test(tile)) {
+    const [whole, before, stem, ending] = masu;
+    let verb = U_ROW[stem] ? before + U_ROW[stem] : `${before}${stem}る`;
+    if (stem === 'し' && !/[一-龯]/.test(before)) verb = `${before}する`;
+    if (stem === 'い' && (!before || /[てで]/.test(before))) verb = `${before}いる`;
+    return tile.replace(whole, verb + ending);
+  }
+  if (/[てで](ください|下さい)/.test(tile)) return tile.replace(/([てで])(ください|下さい)/, (_, te, rest) => (te === 'て' ? 'た' : 'だ') + rest);
+  const desu = tile.match(/^(.*?[^だ])(です|でした|でしょう)/);
+  if (desu) return tile.replace(desu[0], `${desu[1]}だ${desu[2]}`);
+  if (!isLast) return null;
+  const plain = tile.match(/^(.*?)([よね]*[。！？]*)$/);
+  if (/だろう$/.test(plain[1])) return plain[1].replace(/だろう$/, 'だだろう') + plain[2];
+  if (/だ$/.test(plain[1]) && !/まだ$/.test(plain[1])) return `${plain[1]}です${plain[2]}`; // ×学生だです
+  const isVerbOrAdjective =
+    /([一-龯][うくぐすつぬぶむる]|[れえけせてねべめげきぎりいみじ]る|[っんいしきれえけめべせてみりぎびねげ]た|んだ|しい|ない|[高安暑寒熱早速遅近遠長短広狭重軽強弱良悪若古甘辛痛赤青白黒深浅太細]い)$/.test(plain[1]) &&
+    !/(あした|した|ふた|きた|みたい)$/.test(plain[1].replace(/[一-龯]した$/, ''));
+  return isVerbOrAdjective ? `${plain[1]}だ${plain[2]}` : null;
+}
 
 /**
- * Create a plausible single distractor tile by swapping a particle/ending
- * on one of the real tiles.
+ * Create a single distractor tile that can never complete a correct sentence:
+ * a wrong particle when the sentence allows one, otherwise an ending that does not exist.
  */
 export function makeDistractorTile(tiles, rng = Math.random) {
   const existing = new Set(tiles);
-  const candidates = [];
-  for (const tile of tiles) {
-    for (const [from, to] of DISTRACTOR_SWAPS) {
-      if (tile.endsWith(from) && tile.length > from.length) {
-        const fake = tile.slice(0, -from.length) + to;
-        if (!existing.has(fake)) candidates.push(fake);
-      }
+  const particles = [];
+  const endings = [];
+  tiles.forEach((tile, i) => {
+    const next = tiles[i + 1] || '';
+    const isLast = i === tiles.length - 2;
+    for (const [from, to, fits] of PARTICLE_ERRORS) {
+      const noun = tile.slice(0, -from.length);
+      if (noun && tile.endsWith(from) && /[一-龯々ァ-ヶー]$/.test(noun) && fits(next, isLast, noun)) particles.push(noun + to);
     }
-  }
+    const beforeObject = PLAIN_OBJECT.test(next) && tile.match(BEFORE_OBJECT);
+    if (beforeObject) particles.push(`${beforeObject[1]}を`);
+    const broken = brokenEnding(tile, i === tiles.length - 1);
+    if (broken) endings.push(broken);
+  });
+  const usable = (list) => list.filter((t) => !existing.has(t));
+  const candidates = usable(particles).length ? usable(particles) : usable(endings);
   if (!candidates.length) return null;
   return candidates[Math.floor(rng() * candidates.length)];
 }
@@ -261,7 +293,10 @@ export function buildTileQuiz(lesson, options = {}) {
   const candidates = idealPool.length ? idealPool : usablePool.length ? usablePool : fallbackPool;
   if (!candidates.length) return null;
 
-  const chosen = candidates[Math.floor(rng() * candidates.length)];
+  // Prefer sentences for which a safe distractor exists
+  const withTrap = options.withDistractor === false ? [] : candidates.filter((ex) => makeDistractorTile(segmentJapaneseTiles(ex.jp, ex.kana), () => 0));
+  const pool = withTrap.length ? withTrap : candidates;
+  const chosen = pool[Math.floor(rng() * pool.length)];
   const correctTiles = segmentJapaneseTiles(chosen.jp, chosen.kana);
   if (correctTiles.length < 2) return null;
 
@@ -618,6 +653,17 @@ export function scheduleGrammarFsrs(prevRecord, rating, nowMs = Date.now()) {
   };
 }
 
+const dayNumber = (ms) => {
+  const d = new Date(ms);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
+};
+/** Calendar days until review: due reviews open for the whole day, except the 12-hour retry after "again". */
+export function daysUntilDue(rec, nowMs = Date.now()) {
+  const days = dayNumber(rec.dueAt) - dayNumber(nowMs);
+  if (rec.intervalDays < 1) return rec.dueAt <= nowMs ? 0 : days || 0.5;
+  return Math.max(0, days);
+}
+
 /**
  * Compute today's commute dashboard state from index metadata and user progress.
  */
@@ -638,11 +684,11 @@ export function computeDailyPlan(indexLessons, records = {}, settings = {}, dail
     }
   }
 
-  // Find due lessons (learned, not skipped, dueAt <= nowMs), sorted most overdue first
+  // Find due lessons (learned, not skipped, due today or earlier), sorted most overdue first
   const dueLessons = indexLessons
     .filter((lesson) => {
       const rec = records[lesson.id];
-      return rec && !rec.skipped && rec.status !== 'new' && rec.dueAt > 0 && rec.dueAt <= nowMs;
+      return rec && !rec.skipped && rec.status !== 'new' && rec.dueAt > 0 && daysUntilDue(rec, nowMs) === 0;
     })
     .sort((a, b) => (records[a.id].dueAt || 0) - (records[b.id].dueAt || 0));
 

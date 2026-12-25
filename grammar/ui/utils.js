@@ -1,5 +1,7 @@
 // Shared UI utilities: HTML escaping, Japanese TTS, subtle chime, star formatting.
 
+import { daysUntilDue } from '../core/grammar_engine.js';
+
 export function esc(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -83,8 +85,9 @@ export function playChime(kind = 'ok') {
 
 export function formatDueText(rec, nowMs = Date.now()) {
   if (!rec || !rec.dueAt) return '';
-  const diffDays = Math.round((rec.dueAt - nowMs) / 86400000);
+  const diffDays = daysUntilDue(rec, nowMs);
   if (diffDays <= 0) return '已到期';
+  if (diffDays < 1) return '今天稍後複習';
   if (diffDays === 1) return '明天複習';
   return `${diffDays} 天後複習`;
 }

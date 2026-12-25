@@ -230,5 +230,16 @@ export function createSourceViewer({ storage, aiClient, notify }) {
     render();
   }
 
-  return { open, close };
+  function destroy() {
+    window.removeEventListener('popstate', handlePopState);
+    if (overlayEl && !overlayEl.hidden) {
+      if (pushedHistory) window.history.back();
+      closeInternal();
+    }
+    pushedHistory = false;
+    overlayEl?.remove();
+    overlayEl = null;
+  }
+
+  return { open, close, destroy };
 }

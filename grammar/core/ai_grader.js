@@ -166,6 +166,37 @@ export class AiGraderError extends Error {
   }
 }
 
+const VERDICTS = GRADE_RESPONSE_SCHEMA.properties.verdict.enum;
+const text = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
+const badFormat = () => new AiGraderError('PARSE', 'AI 回傳格式異常，請再試一次。');
+
+/** Force the types the lesson page relies on. Without a valid verdict there is nothing to grade: ask again. */
+export function normalizeGradeResult(result) {
+  if (!result || typeof result !== 'object' || !VERDICTS.includes(result.verdict)) throw badFormat();
+  const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, text(o?.[k])]));
+  return {
+    verdict: result.verdict,
+    used_target_grammar:
+      typeof result.used_target_grammar === 'boolean' ? result.used_target_grammar : result.verdict !== 'incorrect',
+    missing_common_kanji: [].concat(result.missing_common_kanji ?? []).map(text).filter(Boolean),
+    socratic_hint: text(result.socratic_hint),
+    corrected_sentence: text(result.corrected_sentence),
+    corrected_kana: text(result.corrected_kana),
+    natural_alternative: pick(result.natural_alternative, ['jp', 'kana', 'zh', 'note']),
+    roleplay_reply: pick(result.roleplay_reply, ['jp', 'kana', 'zh']),
+    issues: []
+      .concat(result.issues ?? [])
+      .map((i) => (typeof i === 'string' ? pick({ explanation: i }, ['segment', 'category', 'explanation']) : pick(i, ['segment', 'category', 'explanation'])))
+      .filter((i) => i.segment || i.explanation),
+    praise: text(result.praise),
+  };
+}
+
+export function normalizeRoleplay(result) {
+  if (!text(result?.opening_jp)) throw badFormat();
+  return Object.fromEntries(ROLEPLAY_PROMPT_SCHEMA.required.map((k) => [k, text(result[k])]));
+}
+
 export function createAiClient({ getApiKey, getModel = () => DEFAULT_MODEL, fetchImpl = globalThis.fetch }) {
   async function callGemini({
     systemPrompt,
@@ -307,14 +338,14 @@ export function createAiClient({ getApiKey, getModel = () => DEFAULT_MODEL, fetc
 
     contextLines.push(`【使用者第 ${attempt} 次作答】\n${userSentence}`);
 
-    return callGemini({
+    return normalizeGradeResult(await callGemini({
       systemPrompt,
       contents: [{ role: 'user', parts: [{ text: contextLines.join('\n') }] }],
       schema: GRADE_RESPONSE_SCHEMA,
       temperature: 0.2,
       maxOutputTokens: 2500,
       thinkingLevel: 'low',
-    });
+    }));
   }
 
   async function generateRoleplayPrompt({ lesson }) {
@@ -341,14 +372,14 @@ export function createAiClient({ getApiKey, getModel = () => DEFAULT_MODEL, fetc
       '請設計一個生活化、接球方向明確的微對話開場。',
     ].join('\n');
 
-    return callGemini({
+    return normalizeRoleplay(await callGemini({
       systemPrompt,
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
       schema: ROLEPLAY_PROMPT_SCHEMA,
       temperature: 0.55,
       maxOutputTokens: 1400,
       thinkingLevel: 'minimal',
-    });
+    }));
   }
 
   async function generateQuickSummary({ lesson }) {
@@ -473,6 +504,9 @@ export function createEdgeAiClient({ callEdge, getModel = () => DEFAULT_MODEL })
       return await callEdge(action, { model: getModel() || DEFAULT_MODEL, ...payload });
     } catch (err) {
       if (err instanceof AiGraderError) throw err;
+      if (/failed to fetch|load failed|networkerror/i.test(err?.message || '')) {
+        throw new AiGraderError('NETWORK', '無法連線，請確認網路後再試一次。');
+      }
       throw new AiGraderError('EDGE', err?.message || 'AI 服務暫時無法使用，請稍後再試。');
     }
   }
@@ -496,7 +530,7 @@ export function createEdgeAiClient({ callEdge, getModel = () => DEFAULT_MODEL })
       roleplayData,
     });
     if (!data?.result) throw new AiGraderError('EMPTY', 'AI 沒有回傳批改結果，請再試一次。');
-    return data.result;
+    return normalizeGradeResult(data.result);
   }
 
   async function generateRoleplayPrompt({ lesson }) {
@@ -509,7 +543,7 @@ export function createEdgeAiClient({ callEdge, getModel = () => DEFAULT_MODEL })
       },
     });
     if (!data?.result) throw new AiGraderError('EMPTY', 'AI 沒有回傳對話開場，請再試一次。');
-    return data.result;
+    return normalizeRoleplay(data.result);
   }
 
   async function generateQuickSummary({ lesson, forceRefresh = false }) {

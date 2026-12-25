@@ -10,6 +10,7 @@ import {
   isExactReferenceMatch,
   verdictToRating,
 } from '../core/grammar_engine.js';
+import { normalizeGradeResult } from '../core/ai_grader.js';
 import { esc, speakJp, stopSpeak, playChime, renderStars } from './utils.js';
 
 const VERDICT_META = {
@@ -72,6 +73,7 @@ export function createLessonController(ctx) {
     followUpOpen: false,
     followUpHistory: [],
     followUpBusy: false,
+    followUpInput: '',
     // AI summary
     summaryLoading: false,
     // Roleplay loading
@@ -79,6 +81,14 @@ export function createLessonController(ctx) {
     roleplayError: '',
   };
 
+  // A draft may hold a malformed result saved by an older version: ask again instead of failing to open.
+  try {
+    if (stepUi.gradeResult) stepUi.gradeResult = { ...stepUi.gradeResult, ...normalizeGradeResult(stepUi.gradeResult) };
+  } catch {
+    stepUi.gradeResult = null;
+  }
+
+  let disposed = false;
   let isComposing = false;
   const roleplayPromises = new Map();
 
@@ -92,6 +102,7 @@ export function createLessonController(ctx) {
   }
 
   function persistDraft() {
+    if (disposed) return;
     if (session.completed) {
       storage.clearDraft();
       return;
@@ -134,6 +145,7 @@ export function createLessonController(ctx) {
       followUpOpen: false,
       followUpHistory: [],
       followUpBusy: false,
+      followUpInput: '',
       summaryLoading: false,
       roleplayLoading: false,
       roleplayError: '',
@@ -144,33 +156,35 @@ export function createLessonController(ctx) {
     return Boolean(aiClient?.isManaged || storage.getApiKey());
   }
 
+  function requestRoleplay(idx) {
+    const st = session.steps[idx];
+    const lesson = stepLesson(st);
+    if (!lesson) return;
+    const settle = (error) => {
+      if (disposed || session.stepIndex !== idx) return;
+      stepUi.roleplayLoading = false;
+      stepUi.roleplayError = error;
+      render();
+    };
+    const p = aiClient
+      .generateRoleplayPrompt({ lesson })
+      .then((data) => {
+        st.roleplayData = data;
+        persistDraft();
+        settle('');
+      })
+      .catch((err) => {
+        roleplayPromises.delete(idx); // so that reaching the step (or pressing retry) asks again
+        settle(err.message);
+      });
+    roleplayPromises.set(idx, p);
+  }
+
   // Prefetch roleplay opening line in the background during overview/warmup so it feels instant
   function prefetchRoleplaySteps() {
     if (!hasAiAccess()) return;
     session.steps.forEach((st, idx) => {
-      if (st.type === 'production' && st.mode === 'roleplay' && !st.roleplayData && !roleplayPromises.has(idx)) {
-        const lesson = stepLesson(st);
-        if (!lesson) return;
-        const p = aiClient
-          .generateRoleplayPrompt({ lesson })
-          .then((data) => {
-            st.roleplayData = data;
-            persistDraft();
-            if (session.stepIndex === idx) {
-              stepUi.roleplayLoading = false;
-              stepUi.roleplayError = '';
-              render();
-            }
-          })
-          .catch((err) => {
-            if (session.stepIndex === idx) {
-              stepUi.roleplayLoading = false;
-              stepUi.roleplayError = err.message;
-              render();
-            }
-          });
-        roleplayPromises.set(idx, p);
-      }
+      if (st.type === 'production' && st.mode === 'roleplay' && !st.roleplayData && !roleplayPromises.has(idx)) requestRoleplay(idx);
     });
   }
 
@@ -193,7 +207,7 @@ export function createLessonController(ctx) {
       session.stepIndex += 1;
       resetStepUi();
       persistDraft();
-      render();
+      render({ toTop: true });
       ensureCurrentRoleplayLoaded();
     } else {
       finishSession();
@@ -209,30 +223,10 @@ export function createLessonController(ctx) {
       return;
     }
     const idx = session.stepIndex;
-    if (roleplayPromises.has(idx)) {
-      stepUi.roleplayLoading = true;
-      render();
-      return;
-    }
     stepUi.roleplayLoading = true;
     stepUi.roleplayError = '';
     render();
-    const lesson = stepLesson(st);
-    const p = aiClient
-      .generateRoleplayPrompt({ lesson })
-      .then((data) => {
-        st.roleplayData = data;
-        stepUi.roleplayLoading = false;
-        persistDraft();
-        if (session.stepIndex === idx) render();
-      })
-      .catch((err) => {
-        roleplayPromises.delete(idx);
-        stepUi.roleplayLoading = false;
-        stepUi.roleplayError = err.message;
-        if (session.stepIndex === idx) render();
-      });
-    roleplayPromises.set(idx, p);
+    if (!roleplayPromises.has(idx)) requestRoleplay(idx);
   }
 
   function recordProductionOutcome(step, verdict, usedRetry, userSentence, correctedJp, kana, zh, usedGrammarHint = false) {
@@ -253,11 +247,13 @@ export function createLessonController(ctx) {
   }
 
   function finishSession() {
+    if (session.completed) return;
     session.completed = true;
     playChime('complete');
     const summary = onCompleteSession(session);
     storage.clearDraft();
     renderSummary(summary);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   function renderSessionTopBar(step) {
@@ -394,16 +390,17 @@ export function createLessonController(ctx) {
         notify('請先到「設定」填入 Gemini API Key');
         return;
       }
-      stepUi.summaryLoading = true;
+      const ui = stepUi;
+      ui.summaryLoading = true;
       render();
       try {
         const sum = await aiClient.generateQuickSummary({ lesson, forceRefresh: Boolean(cachedSummary) });
         storage.setCachedSummary(lesson.id, sum);
       } catch (err) {
-        notify(err.message);
+        if (!disposed) notify(err.message);
       } finally {
-        stepUi.summaryLoading = false;
-        render();
+        ui.summaryLoading = false;
+        if (!disposed && stepUi === ui) render();
       }
     });
     container.querySelector('#gm-ov-next').addEventListener('click', () => advanceStep());
@@ -643,7 +640,8 @@ export function createLessonController(ctx) {
 
   function bindHelper(el, step, lesson) {
     const refresh = () => {
-      if (el.isConnected) el.innerHTML = helperInner();
+      const current = container.querySelector('#gm-helper'); // the panel may have been redrawn while waiting
+      if (current) current.innerHTML = helperInner();
     };
     const ask = async (mode, query = '') => {
       if (stepUi.helperBusy) return;
@@ -664,7 +662,7 @@ export function createLessonController(ctx) {
           mode,
           query,
         });
-        if (session.stepIndex !== stepIndex) return;
+        if (disposed || session.stepIndex !== stepIndex) return;
         stepUi.helperResult = res;
         if (mode === 'custom') stepUi.helperQuery = '';
         if (res.used_grammar_hint) {
@@ -672,10 +670,10 @@ export function createLessonController(ctx) {
           persistDraft();
         }
       } catch (err) {
-        if (session.stepIndex !== stepIndex) return;
+        if (disposed || session.stepIndex !== stepIndex) return;
         stepUi.helperError = err.message || '小幫手暫時無法回應，請稍後再試。';
       } finally {
-        if (session.stepIndex === stepIndex) {
+        if (!disposed && session.stepIndex === stepIndex) {
           stepUi.helperBusy = false;
           refresh();
         }
@@ -914,7 +912,7 @@ export function createLessonController(ctx) {
 
           ${
             result._exactShortcut && hasKey
-              ? `<button type="button" id="gm-ask-ai-nuance" class="gm-btn gm-btn-ghost gm-btn-sm gm-btn-block" style="margin-bottom:6px">✨ 也想請 AI 看看更自然的母語說法</button>`
+              ? `<button type="button" id="gm-ask-ai-nuance" class="gm-btn gm-btn-ghost gm-btn-sm gm-btn-block" style="margin-bottom:6px" ${stepUi.grading ? 'disabled' : ''}>${stepUi.grading ? '<span class="gm-spinner"></span> AI 老師批改中…' : '✨ 也想請 AI 看看更自然的母語說法'}</button>`
               : ''
           }
 
@@ -946,7 +944,7 @@ export function createLessonController(ctx) {
                 }
               </div>
               <form class="gm-chat-form" id="gm-followup-form">
-                <input type="text" id="gm-followup-input" class="gm-input" placeholder="輸入想問的問題…" ${stepUi.followUpBusy ? 'disabled' : ''}>
+                <input type="text" id="gm-followup-input" class="gm-input" placeholder="輸入想問的問題…" value="${esc(stepUi.followUpInput)}" ${stepUi.followUpBusy ? 'disabled' : ''}>
                 <button type="submit" class="gm-btn gm-btn-primary gm-btn-sm" ${stepUi.followUpBusy ? 'disabled' : ''}>${stepUi.followUpBusy ? '…' : '問'}</button>
               </form>
             </div>
@@ -1179,6 +1177,11 @@ export function createLessonController(ctx) {
     container.querySelector('#gm-toggle-followup')?.addEventListener('click', () => {
       stepUi.followUpOpen = !stepUi.followUpOpen;
       render();
+      showFollowUp();
+    });
+
+    container.querySelector('#gm-followup-input')?.addEventListener('input', (e) => {
+      stepUi.followUpInput = e.target.value;
     });
 
     container.querySelector('#gm-followup-form')?.addEventListener('submit', async (e) => {
@@ -1186,24 +1189,30 @@ export function createLessonController(ctx) {
       const input = container.querySelector('#gm-followup-input');
       const q = (input?.value || '').trim();
       if (!q || stepUi.followUpBusy) return;
-      stepUi.followUpHistory.push({ role: 'user', text: q });
-      stepUi.followUpBusy = true;
+      const ui = stepUi; // the answer belongs to this step, even if the learner has moved on
+      ui.followUpHistory.push({ role: 'user', text: q });
+      ui.followUpInput = '';
+      ui.followUpBusy = true;
       render();
+      showFollowUp();
       try {
         const reply = await aiClient.askFollowUp({
           lesson,
           exercise: step,
-          userSentence: stepUi.inputText,
-          gradingResult: stepUi.gradeResult,
-          history: stepUi.followUpHistory.slice(0, -1),
+          userSentence: ui.inputText,
+          gradingResult: ui.gradeResult,
+          history: ui.followUpHistory.slice(0, -1),
           question: q,
         });
-        stepUi.followUpHistory.push({ role: 'model', text: reply });
+        ui.followUpHistory.push({ role: 'model', text: reply });
       } catch (err) {
-        stepUi.followUpHistory.push({ role: 'model', text: `（無法連線：${err.message}）` });
+        ui.followUpHistory.push({ role: 'model', text: `（無法連線：${err.message}）` });
       } finally {
-        stepUi.followUpBusy = false;
-        render();
+        ui.followUpBusy = false;
+        if (!disposed && stepUi === ui) {
+          render();
+          showFollowUp();
+        }
       }
     });
 
@@ -1234,11 +1243,17 @@ export function createLessonController(ctx) {
     });
   }
 
+  function showFollowUp() {
+    container.querySelector('#gm-followup-form')?.scrollIntoView?.({ block: 'nearest' });
+  }
+
   async function runAiGrading(step, lesson, text, forceFull = false) {
-    stepUi.grading = true;
+    const ui = stepUi; // a late result must not land on the next step
+    if (ui.grading) return;
+    ui.grading = true;
     render();
     try {
-      const attemptNum = stepUi.socraticPending ? stepUi.attempt + 1 : stepUi.attempt;
+      const attemptNum = ui.socraticPending ? ui.attempt + 1 : ui.attempt;
       const res = await aiClient.gradeSentence({
         lesson,
         exercise: step,
@@ -1246,26 +1261,30 @@ export function createLessonController(ctx) {
         attempt: attemptNum,
         roleplayData: step.roleplayData || null,
       });
+      if (disposed || stepUi !== ui) return;
 
-      stepUi.attempt = attemptNum;
-      stepUi.gradeResult = res;
+      ui.attempt = attemptNum;
+      ui.gradeResult = res;
 
       // Light Socratic retry ONLY on first attempt when verdict is minor_issue
       if (!forceFull && res.verdict === 'minor_issue' && attemptNum === 1 && res.socratic_hint) {
-        stepUi.socraticPending = true;
-        stepUi.revealedAnswer = false;
+        ui.socraticPending = true;
+        ui.revealedAnswer = false;
         playChime('error');
       } else {
-        stepUi.socraticPending = false;
-        stepUi.revealedAnswer = true;
+        ui.socraticPending = false;
+        ui.revealedAnswer = true;
         playChime(res.verdict === 'natural' || res.verdict === 'correct_improvable' ? 'ok' : 'error');
       }
       persistDraft();
     } catch (err) {
-      notify(err.message);
+      if (!disposed && stepUi === ui) notify(err.message);
     } finally {
-      stepUi.grading = false;
-      render();
+      ui.grading = false;
+      if (!disposed && stepUi === ui) {
+        render();
+        container.querySelector('.gm-verdict-banner')?.scrollIntoView?.({ block: 'nearest' });
+      }
     }
   }
 
@@ -1337,21 +1356,29 @@ export function createLessonController(ctx) {
     container.querySelector('#gm-sum-next')?.addEventListener('click', () => onStartNextNew());
   }
 
-  function render() {
+  function render({ toTop = false } = {}) {
+    if (disposed || session.completed) return; // the summary is drawn separately
     const step = currentStep();
     if (!step) return;
+    const y = window.scrollY;
     if (step.type === 'overview') renderOverview(step);
     else if (step.type === 'tile') renderTile(step);
     else if (step.type === 'trap') renderTrap(step);
     else if (step.type === 'production') renderProduction(step);
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (toTop) window.scrollTo({ top: 0, behavior: 'instant' });
+    else if (window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' });
   }
 
-  // Kick off background roleplay generation and initial render
-  prefetchRoleplaySteps();
+  // Initial render first: a broken draft fails here, before anything is saved or requested
+  render({ toTop: true });
   persistDraft();
-  render();
+  prefetchRoleplaySteps();
   ensureCurrentRoleplayLoaded();
 
-  return { render };
+  return {
+    render,
+    dispose() {
+      disposed = true;
+    },
+  };
 }

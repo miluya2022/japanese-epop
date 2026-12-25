@@ -10,6 +10,7 @@
   }
   async function check(){
     if(!registration)return;
+    dismissed=false;
     try{await registration.update();offer();if(!registration.waiting&&!registration.installing)notify('目前已是最新版本。');}catch(e){notify('無法檢查更新，請確認網路後重試。');}
   }
   window.epopUpdates={offer,check,async install(){if(installPrompt){await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;}else notify('請使用瀏覽器選單「加入主畫面」安裝。');}};

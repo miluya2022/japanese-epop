@@ -440,8 +440,7 @@ function render(opts = {}) {
       storage,
       notify,
       onSaveSettings: (patch) => {
-        state.settings = { ...state.settings, ...patch };
-        storage.saveState(state);
+        storage.saveSettings(state, patch);
         if (patch.startLevel) catalogUi.level = patch.startLevel;
       },
       onSaveApiKey: (val) => storage.setApiKey(val),

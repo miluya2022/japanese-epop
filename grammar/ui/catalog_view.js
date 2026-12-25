@@ -7,10 +7,11 @@ export function renderCatalogView(container, ctx) {
   const { indexData, state, catalogUi, onStartLesson, onToggleSkip, onUpdateCatalogUi } = ctx;
   const activeLevel = catalogUi.level || state.settings.startLevel || 'N5';
   const activeFilter = catalogUi.filter || 'all';
-  const query = (catalogUi.query || '').trim().toLowerCase();
+  const maxShow = () => catalogUi.limit || 40;
 
   const levelLessons = indexData.lessons.filter((l) => l.level === activeLevel);
-  const filtered = levelLessons.filter((l) => {
+  const findLessons = () => levelLessons.filter((l) => {
+    const query = (catalogUi.query || '').trim().toLowerCase();
     const rec = state.records[l.id];
     if (query) {
       const hay = `${l.title} ${l.chapter}-${l.subOrder} ${l.id}`.toLowerCase();
@@ -26,9 +27,6 @@ export function renderCatalogView(container, ctx) {
     if (activeFilter === 'skipped') return rec && rec.skipped;
     return true;
   });
-
-  const maxShow = catalogUi.limit || 40;
-  const visible = filtered.slice(0, maxShow);
 
   const filterDefs = [
     ['all', '全部'],
@@ -68,6 +66,15 @@ export function renderCatalogView(container, ctx) {
         .join('')}
     </div>
 
+    <div id="gm-catalog-results" style="display:contents"></div>
+  `;
+
+  // Only the results are redrawn while typing: replacing the search box breaks Japanese/Chinese input methods.
+  const resultsEl = container.querySelector('#gm-catalog-results');
+  function refreshList() {
+    const filtered = findLessons();
+    const visible = filtered.slice(0, maxShow());
+    resultsEl.innerHTML = `
     <div class="gm-subtitle">共 ${filtered.length} 課符合條件</div>
 
     <div class="gm-lesson-list">
@@ -111,7 +118,19 @@ export function renderCatalogView(container, ctx) {
         ? `<button type="button" id="gm-catalog-more" class="gm-btn gm-btn-secondary gm-btn-block">載入更多（還有 ${filtered.length - visible.length} 課）</button>`
         : ''
     }
-  `;
+    `;
+    resultsEl.querySelectorAll('[data-start-lesson]').forEach((btn) => {
+      btn.addEventListener('click', () => onStartLesson(btn.dataset.startLesson));
+    });
+    resultsEl.querySelectorAll('[data-toggle-skip]').forEach((btn) => {
+      btn.addEventListener('click', () => onToggleSkip(btn.dataset.toggleSkip));
+    });
+    resultsEl.querySelector('#gm-catalog-more')?.addEventListener('click', () => {
+      catalogUi.limit = maxShow() + 40;
+      refreshList();
+    });
+  }
+  refreshList();
 
   container.querySelectorAll('[data-level]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -128,20 +147,10 @@ export function renderCatalogView(container, ctx) {
   const searchEl = container.querySelector('#gm-catalog-search');
   if (searchEl) {
     searchEl.addEventListener('input', (e) => {
-      onUpdateCatalogUi({ query: e.target.value, limit: 40 }, { keepFocusId: 'gm-catalog-search' });
+      Object.assign(catalogUi, { query: e.target.value, limit: 40 });
+      refreshList();
     });
   }
 
-  container.querySelectorAll('[data-start-lesson]').forEach((btn) => {
-    btn.addEventListener('click', () => onStartLesson(btn.dataset.startLesson));
-  });
-
-  container.querySelectorAll('[data-toggle-skip]').forEach((btn) => {
-    btn.addEventListener('click', () => onToggleSkip(btn.dataset.toggleSkip));
-  });
-
-  const moreBtn = container.querySelector('#gm-catalog-more');
-  if (moreBtn) {
-    moreBtn.addEventListener('click', () => onUpdateCatalogUi({ limit: maxShow + 40 }));
-  }
+  return { refreshList };
 }

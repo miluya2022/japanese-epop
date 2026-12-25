@@ -9,7 +9,7 @@ import {
   computeDailyPlan,
   scheduleGrammarFsrs,
 } from '../core/grammar_engine.js';
-import { createStorage, mergeGrammarStates } from '../core/storage.js';
+import { createStorage, currentStreak, mergeGrammarStates, recordTime, stableStringify } from '../core/storage.js';
 import { createEdgeAiClient } from '../core/ai_grader.js';
 import { renderCatalogView } from './catalog_view.js';
 import { renderNotebookView } from './notebook_view.js';
@@ -47,7 +47,7 @@ export function readLocalGrammarSummary(userId = '') {
     weak,
     notebookCount: (state.notebook || []).length,
     trapCount: (state.traps || []).filter((t) => !t.mastered).length,
-    streak: state.daily?.streak || 0,
+    streak: currentStreak(state.daily),
     sentencesToday: state.daily?.sentencesCreated || 0,
     newDoneToday: (state.daily?.newCompletedIds || []).length,
   };
@@ -62,14 +62,19 @@ export function mountGrammarModule(hostEl, bridge = {}) {
   const namespace = userId ? `gm_v1_u_${userId}_` : 'gm_v1_';
   const loader = createDataLoader(dataBasePath);
   const storage = createStorage(window.localStorage, { namespace });
-  let state = storage.loadState();
+  const state = storage.loadState(); // always updated in place: a running lesson holds the same object
   let indexData = null;
   let subPage = 'home'; // 'home' | 'catalog' | 'notebook' | 'settings'
   let activeSession = null;
+  let controller = null;
+  let loadingSession = false;
+  let catalogView = null;
   let destroyed = false;
   let syncStatusText = '準備同步…';
   let syncTimer = null;
   let syncInFlight = false;
+  let syncAgain = false;
+  let changeCount = 0;
 
   const catalogUi = {
     level: state.settings.startLevel || 'N5',
@@ -90,8 +95,21 @@ export function mountGrammarModule(hostEl, bridge = {}) {
   const sourceViewer = createSourceViewer({ storage, aiClient, notify });
 
   // ==================== Offline-first Cloud Sync ====================
-  async function syncWithCloud(forcePush = false) {
-    if (destroyed || !bridge.grammarLoad || !bridge.grammarSave) {
+  const cloudFields = (s) => ({
+    settings: s.settings,
+    records: s.records,
+    daily: s.daily,
+    notebook: s.notebook,
+    traps: s.traps,
+  });
+  // A sync may outlive this page: never write one account's progress into another account's row.
+  const sameAccount = () => {
+    const current = window.epopCloud?.userId?.();
+    return current === undefined || current === userId;
+  };
+
+  async function syncWithCloud() {
+    if (!bridge.grammarLoad || !bridge.grammarSave) {
       syncStatusText = '本機模式（未連接雲端）';
       return;
     }
@@ -99,114 +117,78 @@ export function mountGrammarModule(hostEl, bridge = {}) {
       syncStatusText = '離線中 · 進度已存在此裝置';
       return;
     }
-    if (syncInFlight) return;
+    if (syncInFlight) {
+      syncAgain = true;
+      return;
+    }
     syncInFlight = true;
     try {
-      const meta = storage.getSyncMeta();
-      const remote = await bridge.grammarLoad();
+      let done = false;
+      for (let attempt = 0; attempt < 4 && !done; attempt++) {
+        if (!sameAccount()) return;
+        const remote = await bridge.grammarLoad();
+        if (!sameAccount()) return;
+        // After leaving the page another instance may have saved newer progress, so start from storage.
+        const current = destroyed ? storage.loadState() : state;
+        const before = stableStringify(current);
+        const merged = mergeGrammarStates(current, remote);
+        Object.assign(current, merged);
+        storage.saveState(current);
+        const payload = JSON.parse(JSON.stringify(cloudFields(merged)));
+        if (stableStringify(merged) !== before) refreshAfterSync();
 
-      if (remote) {
-        const merged = mergeGrammarStates(state, {
-          settings: remote.settings,
-          records: remote.records,
-          daily: remote.daily,
-          notebook: remote.notebook,
-          traps: remote.traps,
-        });
-        const localStr = JSON.stringify(state);
-        const remotePayloadStr = JSON.stringify({
-          version: 1,
-          settings: remote.settings,
-          records: remote.records,
-          daily: remote.daily,
-          notebook: remote.notebook,
-          traps: remote.traps,
-        });
-        const mergedStr = JSON.stringify(merged);
-
-        state = merged;
-        storage.saveState(state);
-
-        if (forcePush || meta.dirty || mergedStr !== remotePayloadStr) {
-          const saved = await bridge.grammarSave(
-            {
-              settings: state.settings,
-              records: state.records,
-              daily: state.daily,
-              notebook: state.notebook,
-              traps: state.traps,
-            },
-            remote.revision
-          );
-          if (saved?.conflict) {
-            // Retry once after conflict
-            syncInFlight = false;
-            return syncWithCloud(true);
-          }
-          storage.setSyncMeta({
-            revision: saved?.revision || remote.revision + 1,
-            dirty: false,
-            lastSyncedAt: Date.now(),
-          });
-        } else {
-          storage.setSyncMeta({
-            revision: remote.revision,
-            dirty: false,
-            lastSyncedAt: Date.now(),
-          });
+        const seen = changeCount;
+        let revision = remote?.revision || 0;
+        const nothingYet =
+          !remote &&
+          !storage.getSyncMeta().dirty &&
+          !Object.keys(merged.records).length &&
+          !merged.notebook.length &&
+          !merged.traps.length;
+        const unchanged = remote && stableStringify(payload) === stableStringify(cloudFields(remote));
+        if (!nothingYet && !unchanged) {
+          const saved = await bridge.grammarSave(payload, revision);
+          if (saved?.conflict) continue;
+          revision = saved?.revision || revision + 1;
         }
-
-        if (mergedStr !== localStr && !activeSession && !destroyed) {
-          render();
-        }
-      } else {
-        // First time syncing this user's grammar state to Supabase
-        const hasAnyData =
-          Object.keys(state.records || {}).length > 0 ||
-          (state.notebook || []).length > 0 ||
-          (state.traps || []).length > 0 ||
-          forcePush ||
-          meta.dirty;
-        if (hasAnyData) {
-          const saved = await bridge.grammarSave(
-            {
-              settings: state.settings,
-              records: state.records,
-              daily: state.daily,
-              notebook: state.notebook,
-              traps: state.traps,
-            },
-            0
-          );
-          storage.setSyncMeta({
-            revision: saved?.revision || 1,
-            dirty: false,
-            lastSyncedAt: Date.now(),
-          });
-        }
+        storage.setSyncMeta({ revision, dirty: changeCount !== seen, lastSyncedAt: Date.now() });
+        done = true;
       }
+      if (!done) throw new Error('其他裝置正在同步');
       syncStatusText = '已同步雲端 · 跨裝置即時接續';
       const statusEl = hostEl.querySelector('#gm-cloud-sync-status');
-      if (statusEl) statusEl.textContent = syncStatusText;
+      if (statusEl && !destroyed) statusEl.textContent = syncStatusText;
     } catch (err) {
       syncStatusText = `待同步（${err?.message || '網路暫時不穩'}）`;
     } finally {
       syncInFlight = false;
+      if (syncAgain) {
+        syncAgain = false;
+        syncWithCloud();
+      }
     }
   }
 
   function markDirtyAndSync() {
+    changeCount += 1;
     storage.saveState(state);
     storage.setSyncMeta({ dirty: true });
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => {
-      syncWithCloud(true);
-    }, 800);
+    syncTimer = setTimeout(syncWithCloud, 800);
   }
 
-  const handleOnline = () => syncWithCloud(false);
+  // Redraw after background changes, but never replace a search box that is being typed in.
+  function refreshAfterSync() {
+    if (destroyed || !indexData || activeSession || loadingSession) return;
+    if (subPage === 'catalog' && catalogView && document.activeElement?.id === 'gm-catalog-search') catalogView.refreshList();
+    else render();
+  }
+
+  const handleOnline = () => syncWithCloud();
   const handleVisible = () => {
-    if (document.visibilityState === 'visible') syncWithCloud(false);
+    if (document.visibilityState !== 'visible') return;
+    if (storage.rollDaily(state)) refreshAfterSync();
+    syncWithCloud();
   };
   window.addEventListener('online', handleOnline);
   document.addEventListener('visibilitychange', handleVisible);
@@ -231,7 +213,7 @@ export function mountGrammarModule(hostEl, bridge = {}) {
         </div>
       </div>
       <div class="gm-embedded-meta">
-        <span>文法連勝 🔥 <b>${state.daily.streak || 0}</b> 天 · 今日造句 ✍️ <b>${state.daily.sentencesCreated || 0}</b> 句</span>
+        <span>文法連勝 🔥 <b>${currentStreak(state.daily)}</b> 天 · 今日造句 ✍️ <b>${Number(state.daily.sentencesCreated) || 0}</b> 句</span>
         <span>${esc(syncStatusText.split('·')[0].trim())}</span>
       </div>
     `;
@@ -367,40 +349,59 @@ export function mountGrammarModule(hostEl, bridge = {}) {
     });
     bodyEl.querySelector('#gm-skip-new')?.addEventListener('click', () => {
       if (!nextNew) return;
-      state.records[nextNew.id] = {
-        ...(state.records[nextNew.id] || { status: 'new', stars: 0, usedExerciseSeqs: [] }),
-        skipped: true,
-        lastReviewedAt: Date.now(),
-      };
+      storage.setSkipped(state, nextNew.id, true);
       markDirtyAndSync();
       notify(`已跳過「${nextNew.title}」，為你換下一課`);
       render();
     });
     bodyEl.querySelector('#gm-home-preview-source')?.addEventListener('click', async () => {
       if (!nextNew) return;
-      const full = (await loader.getLesson(nextNew.id)) || nextNew;
+      const full = (await loader.getLesson(nextNew.id).catch(() => null)) || nextNew;
+      if (destroyed || activeSession || loadingSession) return;
       sourceViewer.open(full);
     });
     bodyEl.querySelector('#gm-start-review')?.addEventListener('click', () => startReview(plan));
   }
 
   // ==================== Session Starters ====================
-  async function startNewLesson(lessonId) {
-    hostEl.innerHTML = '<div class="gm-loading"><span class="gm-spinner"></span> 正在準備課程內容…</div>';
+  function endSession() {
+    controller?.dispose();
+    controller = null;
+    activeSession = null;
+    onSessionModeChange(false);
+  }
+
+  // Load the lessons, then launch. The page may be left while loading; a failure always returns to a usable page.
+  async function openSession(loadingText, prepare, onFail = (err) => err.message) {
+    controller?.dispose();
+    controller = null;
+    activeSession = null;
+    loadingSession = true;
+    hostEl.innerHTML = `<div class="gm-loading"><span class="gm-spinner"></span> ${loadingText}</div>`;
     try {
-      const lesson = await loader.getLesson(lessonId);
-      if (!lesson) throw new Error('找不到該課程資料');
-      const session = buildNewLessonSession(lesson, state.records[lesson.id]);
-      launchSession(session, { [lesson.id]: lesson });
+      const { session, lessonsById } = await prepare();
+      loadingSession = false;
+      if (destroyed) return;
+      launchSession(session, lessonsById);
     } catch (err) {
-      notify(err.message);
+      loadingSession = false;
+      if (destroyed) return;
+      endSession();
+      notify(onFail(err));
       render();
     }
   }
 
-  async function startReview(plan) {
-    hostEl.innerHTML = '<div class="gm-loading"><span class="gm-spinner"></span> 正在挑選複習新題…</div>';
-    try {
+  function startNewLesson(lessonId) {
+    return openSession('正在準備課程內容…', async () => {
+      const lesson = await loader.getLesson(lessonId);
+      if (!lesson) throw new Error('找不到該課程資料');
+      return { session: buildNewLessonSession(lesson, state.records[lesson.id]), lessonsById: { [lesson.id]: lesson } };
+    });
+  }
+
+  function startReview(plan) {
+    return openSession('正在挑選複習新題…', async () => {
       let targetMetas = plan.dueLessons.slice(0, 3);
       if (!targetMetas.length) {
         targetMetas = indexData.lessons
@@ -408,11 +409,7 @@ export function mountGrammarModule(hostEl, bridge = {}) {
           .sort((a, b) => (state.records[a.id].lastReviewedAt || 0) - (state.records[b.id].lastReviewedAt || 0))
           .slice(0, 3);
       }
-      if (!targetMetas.length) {
-        notify('目前還沒有可複習的文法');
-        render();
-        return;
-      }
+      if (!targetMetas.length) throw new Error('目前還沒有可複習的文法');
       const lessonsById = {};
       const fullLessons = [];
       for (const meta of targetMetas) {
@@ -422,33 +419,34 @@ export function mountGrammarModule(hostEl, bridge = {}) {
           fullLessons.push(full);
         }
       }
-      const session = buildReviewSession(fullLessons, state.records, { maxItems: 3 });
-      launchSession(session, lessonsById);
-    } catch (err) {
-      notify(err.message);
-      render();
-    }
+      return { session: buildReviewSession(fullLessons, state.records, { maxItems: 3 }), lessonsById };
+    });
   }
 
-  async function resumeFromDraft(draftSession) {
-    hostEl.innerHTML = '<div class="gm-loading"><span class="gm-spinner"></span> 正在還原上次進度…</div>';
-    try {
-      const neededIds = new Set();
-      if (draftSession.lessonId) neededIds.add(draftSession.lessonId);
-      (draftSession.steps || []).forEach((st) => {
-        if (st.lessonId) neededIds.add(st.lessonId);
-      });
-      const lessonsById = {};
-      for (const lid of neededIds) {
-        const full = await loader.getLesson(lid);
-        if (full) lessonsById[lid] = full;
+  function resumeFromDraft(draftSession) {
+    return openSession(
+      '正在還原上次進度…',
+      async () => {
+        const neededIds = new Set();
+        if (draftSession.lessonId) neededIds.add(draftSession.lessonId);
+        (draftSession.steps || []).forEach((st) => {
+          if (st.lessonId) neededIds.add(st.lessonId);
+        });
+        const lessonsById = {};
+        for (const lid of neededIds) {
+          const full = await loader.getLesson(lid);
+          if (!full) throw new Error('草稿的課程已不存在');
+          lessonsById[lid] = full;
+        }
+        return { session: draftSession, lessonsById };
+      },
+      (err) => {
+        // Only a broken draft is thrown away; when the lesson cannot be downloaded the draft stays.
+        if (err.code === 'LOAD') return '目前讀不到課程內容，連線後再繼續';
+        storage.clearDraft();
+        return '無法還原草稿，已回到文法首頁';
       }
-      launchSession(draftSession, lessonsById);
-    } catch {
-      storage.clearDraft();
-      notify('無法還原草稿，已回到文法首頁');
-      render();
-    }
+    );
   }
 
   function launchSession(session, lessonsById) {
@@ -471,7 +469,7 @@ export function mountGrammarModule(hostEl, bridge = {}) {
       },
     };
 
-    createLessonController({
+    controller = createLessonController({
       container: mountTarget,
       session,
       lessonsById,
@@ -482,14 +480,12 @@ export function mountGrammarModule(hostEl, bridge = {}) {
       notify,
       onAddSpottedWord: bridge.onAddSpottedWord || null,
       onExitToHome: () => {
-        activeSession = null;
-        onSessionModeChange(false);
+        endSession();
         subPage = 'home';
         render();
       },
       onOpenSettings: () => {
-        activeSession = null;
-        onSessionModeChange(false);
+        endSession();
         subPage = 'settings';
         render();
       },
@@ -498,8 +494,7 @@ export function mountGrammarModule(hostEl, bridge = {}) {
         const plan = computeDailyPlan(indexData.lessons, state.records, state.settings, state.daily);
         if (plan.nextNewLesson) startNewLesson(plan.nextNewLesson.id);
         else {
-          activeSession = null;
-          onSessionModeChange(false);
+          endSession();
           subPage = 'home';
           render();
         }
@@ -530,19 +525,18 @@ export function mountGrammarModule(hostEl, bridge = {}) {
         if (it.seq > 0) seqs.add(it.seq);
       }
       const updated = scheduleGrammarFsrs(prev, worst, now);
+      updated.lastReviewedAt = storage.stamp(state, recordTime(prev));
       updated.usedExerciseSeqs = Array.from(seqs);
       state.records[lid] = updated;
     }
 
+    const isNew = doneSession.kind === 'new_lesson';
+    storage.recordStudy(state, {
+      sentences: doneSession.results.length,
+      reviews: isNew ? 0 : doneSession.results.length,
+      lessonId: isNew ? doneSession.lessonId : '',
+    });
     storage.touchStreak(state);
-    state.daily.sentencesCreated = (state.daily.sentencesCreated || 0) + doneSession.results.length;
-    if (doneSession.kind === 'new_lesson') {
-      if (!state.daily.newCompletedIds.includes(doneSession.lessonId)) {
-        state.daily.newCompletedIds.push(doneSession.lessonId);
-      }
-    } else {
-      state.daily.reviewCount = (state.daily.reviewCount || 0) + doneSession.results.length;
-    }
 
     markDirtyAndSync();
 
@@ -551,8 +545,9 @@ export function mountGrammarModule(hostEl, bridge = {}) {
   }
 
   // ==================== Render ====================
-  function render(opts = {}) {
-    if (destroyed || !indexData || activeSession) return;
+  function render() {
+    if (destroyed || !indexData || activeSession || loadingSession) return;
+    storage.rollDaily(state);
     hostEl.innerHTML = `
       <div class="gm-embedded-root">
         ${renderSubNav()}
@@ -565,21 +560,20 @@ export function mountGrammarModule(hostEl, bridge = {}) {
     if (subPage === 'home') {
       renderHomeBody(bodyEl);
     } else if (subPage === 'catalog') {
-      renderCatalogView(bodyEl, {
+      catalogView = renderCatalogView(bodyEl, {
         indexData,
         state,
         catalogUi,
         onStartLesson: (id) => startNewLesson(id),
         onToggleSkip: (id) => {
-          const prev = state.records[id] || { status: 'new', stars: 0, usedExerciseSeqs: [] };
-          state.records[id] = { ...prev, skipped: !prev.skipped, lastReviewedAt: Date.now() };
+          storage.setSkipped(state, id, !state.records[id]?.skipped);
           markDirtyAndSync();
           notify(state.records[id].skipped ? '已標記跳過此課' : '已恢復此課排程');
           render();
         },
-        onUpdateCatalogUi: (patch, extra) => {
+        onUpdateCatalogUi: (patch) => {
           Object.assign(catalogUi, patch);
-          render(extra);
+          render();
         },
       });
     } else if (subPage === 'notebook') {
@@ -613,55 +607,31 @@ export function mountGrammarModule(hostEl, bridge = {}) {
         syncStatusText,
         notify,
         onSyncNow: async () => {
-          await syncWithCloud(true);
+          await syncWithCloud();
           notify(syncStatusText);
           render();
         },
         onSaveSettings: (patch) => {
-          state.settings = { ...state.settings, ...patch };
+          storage.saveSettings(state, patch);
           if (patch.startLevel) catalogUi.level = patch.startLevel;
           markDirtyAndSync();
         },
         onSaveApiKey: () => {},
         onImported: (restored) => {
-          state = restored;
+          Object.assign(state, restored);
           catalogUi.level = state.settings.startLevel || 'N5';
           markDirtyAndSync();
           render();
         },
         onResetAll: () => {
           storage.clearDraft();
-          const keepSettings = { ...state.settings };
-          state = {
-            version: 1,
-            settings: keepSettings,
-            records: {},
-            daily: {
-              date: state.daily.date,
-              newCompletedIds: [],
-              reviewCount: 0,
-              sentencesCreated: 0,
-              streak: 0,
-              lastActiveDate: '',
-            },
-            notebook: [],
-            traps: [],
-          };
+          storage.resetState(state);
           markDirtyAndSync();
           notify('已清除所有文法學習進度');
           subPage = 'home';
           render();
         },
       });
-    }
-
-    if (opts?.keepFocusId) {
-      const el = document.getElementById(opts.keepFocusId);
-      if (el) {
-        el.focus();
-        const len = el.value?.length || 0;
-        el.setSelectionRange?.(len, len);
-      }
     }
   }
 
@@ -673,7 +643,7 @@ export function mountGrammarModule(hostEl, bridge = {}) {
       if (destroyed) return;
       indexData = idx;
       render();
-      syncWithCloud(false);
+      syncWithCloud();
     })
     .catch((err) => {
       if (destroyed) return;
@@ -689,14 +659,12 @@ export function mountGrammarModule(hostEl, bridge = {}) {
     unmount() {
       destroyed = true;
       stopSpeak();
-      sourceViewer.close();
+      sourceViewer.destroy();
       clearTimeout(syncTimer);
+      if (storage.getSyncMeta().dirty) syncWithCloud(); // do not wait for the next visit
       window.removeEventListener('online', handleOnline);
       document.removeEventListener('visibilitychange', handleVisible);
-      if (activeSession) {
-        onSessionModeChange(false);
-        activeSession = null;
-      }
+      if (activeSession) endSession();
     },
   };
 }

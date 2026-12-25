@@ -830,7 +830,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none !importan
   border: 1.5px solid var(--gm-line-strong);
   background: #FFFFFF;
   color: var(--gm-ink);
-  font-size: 14.5px;
+  font-size: 16px;
 }
 
 .gm-input:focus {
@@ -1301,3 +1301,5 @@ button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none !importan
   .gm-helper-word { flex-direction: column; align-items: stretch; }
   .gm-helper-word-actions { justify-content: flex-end; }
 }
+
+.gm-draft-banner small, .gm-level-tab.active small { color: inherit; }
