@@ -4297,6 +4297,7 @@ function playClip(url,fallbackText,slow=false){
   }catch(e){fallback();return false;}
 }
 function speakQuestion(q,slow=false){if(!q)return false;return playClip(sentenceAudioUrl(q),speechText(q.sentence),slow);}
+function playGrammarClip(file,text){return playClip(voicevoxOn()?AUDIO_BASE+file:'',text);}
 function speakWord(w){if(!w)return false;return playClip(wordAudioUrl(w),w.kana);}
 async function textFallback(){if(state.draft.pending)return;await task(async()=>{const q=state.session.queue[state.session.index];try{state.session=await api('switchToTextQuestion',state.session.id,q.id);}catch(e){if(!ROUND_MOVED.test(e.message))throw e;await resumeLatestRound();return;}state.data.active=state.session;state.draft.assistedAudio=true;saveDraft();render();notify('已切換為文字練習；這題不計入獨立回想或聽力成績。');});}
 function audio(){const q=state.feedback?state.answeredQuestion:state.session?.queue[state.session.index];if(!q)return;if(!state.feedback&&q.mode!=='listening'){state.draft.assistedAudio=true;saveDraft();notify('已使用語音提示，這題會另外記錄。');}speakQuestion(q);}

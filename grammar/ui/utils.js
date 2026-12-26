@@ -1,6 +1,7 @@
 // Shared UI utilities: HTML escaping, Japanese TTS, subtle chime, star formatting.
 
 import { daysUntilDue } from '../core/grammar_engine.js';
+import { clipFor } from '../core/data_loader.js';
 
 export function esc(str) {
   return String(str ?? '')
@@ -26,6 +27,10 @@ export function statusLabel(rec) {
 }
 
 export function speakJp(text) {
+  // The host app plays the VOICEVOX clip and falls back to the device voice by itself.
+  const clip = clipFor(text);
+  if (clip && typeof window.playGrammarClip === 'function') return window.playGrammarClip(clip, String(text));
+  window.stopSpeech?.();
   if (!text || !('speechSynthesis' in window)) return false;
   try {
     window.speechSynthesis.cancel();
@@ -45,6 +50,7 @@ export function speakJp(text) {
 
 export function stopSpeak() {
   try {
+    window.stopSpeech?.();
     window.speechSynthesis?.cancel();
   } catch {
     // ignore

@@ -1094,7 +1094,7 @@ export function createLessonController(ctx) {
 
       // Offline/no-key fallback
       if (!hasKey) {
-        if (step.answerJp && isExactReferenceMatch(text, step.answerJp)) {
+        if (step.answerJp && isExactReferenceMatch(text, step.answerJp, step.alt)) {
           stepUi.gradeResult = {
             verdict: 'natural',
             used_target_grammar: true,
@@ -1122,7 +1122,7 @@ export function createLessonController(ctx) {
       if (
         step.mode === 'guided' &&
         step.answerJp &&
-        isExactReferenceMatch(text, step.answerJp) &&
+        isExactReferenceMatch(text, step.answerJp, step.alt) &&
         !stepUi.socraticPending
       ) {
         stepUi.gradeResult = {

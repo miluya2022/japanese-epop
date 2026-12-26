@@ -2,6 +2,12 @@
 
 const levelCache = new Map();
 let indexCache = null;
+const clips = new Map();
+
+/** Storage path of the VOICEVOX clip for this exact sentence, or '' when it has none. */
+export function clipFor(text) {
+  return clips.get(String(text || '').trim()) || '';
+}
 
 export function createDataLoader(basePath = './data') {
   const cleanBase = basePath.replace(/\/+$/, '');
@@ -29,6 +35,7 @@ export function createDataLoader(basePath = './data') {
     if (levelCache.has(key)) return levelCache.get(key);
     const data = await readJson(`${key.toLowerCase()}.json`, ` ${key} 題庫`);
     levelCache.set(key, data);
+    for (const lesson of data.lessons || []) for (const ex of lesson.examples || []) if (ex.clip) clips.set(ex.jp, ex.clip);
     return data;
   }
 

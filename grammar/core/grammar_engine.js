@@ -35,11 +35,12 @@ export function normalizeSentence(text) {
 
 /**
  * Exact reference match check (strict kanji mode: requires exact characters,
- * ignoring only whitespace and trailing period).
+ * ignoring only whitespace and trailing period). `alt` lists other answers that count as correct.
  */
-export function isExactReferenceMatch(userText, referenceJp) {
+export function isExactReferenceMatch(userText, referenceJp, alt = []) {
   if (!userText || !referenceJp) return false;
-  return normalizeSentence(userText) === normalizeSentence(referenceJp);
+  const typed = normalizeSentence(userText);
+  return [referenceJp, ...(alt || [])].some((ref) => typed === normalizeSentence(ref));
 }
 
 const JA_WORD_SEGMENTER =
@@ -288,7 +289,8 @@ export function buildTileQuiz(lesson, options = {}) {
     return segmentJapaneseTiles(ex.jp, ex.kana).length >= 2;
   });
   const fallbackPool = (lesson.examples || []).filter(
-    (ex) => ex.jp && ex.zh && !excludeSeqs.has(ex.seq) && segmentJapaneseTiles(ex.jp, ex.kana).length >= 2
+    // 「書きます → 書こう」 is a conjugation table row, not a sentence to put in order
+    (ex) => ex.jp && ex.zh && !ex.jp.includes('→') && !excludeSeqs.has(ex.seq) && segmentJapaneseTiles(ex.jp, ex.kana).length >= 2
   );
   const candidates = idealPool.length ? idealPool : usablePool.length ? usablePool : fallbackPool;
   if (!candidates.length) return null;
@@ -450,6 +452,7 @@ export function buildNewLessonSession(lesson, record = null, options = {}) {
       readingHint: guidedEx.readingHint || '',
       zh: guidedEx.zh || '',
       answerJp: guidedEx.answerJp || '',
+      alt: guidedEx.alt || [],
       answerKana: guidedEx.answerKana || '',
       aiOnly: Boolean(guidedEx.aiOnly),
     });
@@ -480,6 +483,7 @@ export function buildNewLessonSession(lesson, record = null, options = {}) {
     readingHint: freeEx?.readingHint || '',
     zh: freeEx?.zh || `請用「${lesson.title}」造一句貼近你自己日常生活的真實句子。`,
     answerJp: freeEx?.answerJp || '',
+    alt: freeEx?.alt || [],
     answerKana: freeEx?.answerKana || '',
     isCustomFree: !freeEx,
   });
@@ -546,6 +550,7 @@ export function buildReviewSession(dueLessons, records = {}, options = {}) {
         readingHint: ex.readingHint || '',
         zh: ex.zh || '',
         answerJp: ex.answerJp || '',
+        alt: ex.alt || [],
         answerKana: ex.answerKana || '',
         aiOnly: Boolean(ex.aiOnly),
       });
