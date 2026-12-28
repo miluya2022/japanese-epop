@@ -1550,6 +1550,7 @@ mark.target {
 .head-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .pill-action.spot-action { color: var(--green); border-color: #9DD1C8; background: var(--green-soft); }
 .custom-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; font-size: 13px; }
+.custom-bar-actions { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: wrap; }
 .custom-bar .button { flex: none; }
 .spot-overlay {
   position: fixed; inset: 0; z-index: 60;
@@ -1596,6 +1597,36 @@ mark.target {
 @keyframes spin { to { transform: rotate(360deg); } }
 .spot-done { text-align: center; padding: 8px 0; }
 .spot-done .summary-icon { margin: 0 auto 6px; }
+.spot-done .small-note { font-size: 12.5px; margin-top: 6px; }
+.spot-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); background: var(--panel); }
+.spot-tabs button { appearance: none; border: 0; background: transparent; padding: 10px 8px; font: inherit; font-size: 13.5px; font-weight: 650; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+.spot-tabs button.active { color: var(--green); border-bottom-color: var(--green); }
+.batch-intro { font-size: 13.5px; margin: 0 0 10px; line-height: 1.5; }
+.batch-prompt-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.batch-prompt-view { margin: 0 0 10px; font-size: 12.5px; }
+.batch-prompt-view summary { cursor: pointer; color: var(--green); font-weight: 600; padding: 4px 0; }
+.batch-prompt-pre { margin: 6px 0 0; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow-y: auto; }
+.batch-summary { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13.5px; margin-bottom: 10px; }
+.batch-bad-num { color: var(--error); font-weight: 650; }
+.batch-error-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: var(--error-soft); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 12.5px; margin-bottom: 10px; }
+.batch-group { margin: 12px 0 0; }
+.batch-group-title { margin: 0 0 6px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.batch-row { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; margin: 0 0 8px; }
+.batch-row.invalid { border-color: #E8B4B4; background: var(--error-soft); }
+.batch-row.muted-row { opacity: 0.85; }
+.batch-row-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.batch-row-head b { font-family: var(--font-jp); font-size: 18px; }
+.batch-row-head .kana { font-family: var(--font-jp); font-size: 13px; color: var(--muted); }
+.batch-meaning { margin: 4px 0 0; font-size: 13.5px; }
+.batch-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
+.batch-check input { width: auto; margin: 0; }
+.batch-ctrl { margin-top: 6px; }
+.batch-ctrl select { font-size: 13px; padding: 6px 8px; width: 100%; max-width: 280px; }
+.batch-ex-more { margin-top: 6px; font-size: 12.5px; }
+.batch-ex-more summary { cursor: pointer; color: var(--green); }
+.batch-problems { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--error); }
+.tag.red { background: var(--error-soft); color: var(--error); border-color: #E8B4B4; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 body.spot-open { overflow: hidden; }
 
 /* Kanji reading challenge */
@@ -1984,18 +2015,10 @@ var Learning = (function () {
     return {total: total, fresh: fresh, review: total - fresh};
   }
   // Reviews come first: overdue words fill 20% of review slots, words due today the rest,
-  // either pool covers the other's shortfall, and any remaining slots take new words.
+  // either pool covers the other's shortfall, and remaining slots go to priority words first, then new words.
   function plan(words, records, s, now) {
     var n = slots(s), today = day(now);
-    // Priority words come first (oldest request first); the rest of the round follows the usual rules.
-    var priority = words.filter(function (w) { return isPriority(w, records[w.id]); }).sort(function (a, b) {
-      var pa = records[a.id] || {}, pb = records[b.id] || {};
-      return (pa.priorityAt || a.createdAt || 0) - (pb.priorityAt || b.createdAt || 0) || a.id.localeCompare(b.id);
-    }).slice(0, n.total);
-    var taken = {};
-    priority.forEach(function (w) { taken[w.id] = true; });
-    n = {total: n.total - priority.length, review: Math.min(n.review, n.total - priority.length)};
-    var due = candidates(words, records, s, 'review', now).filter(function (w) { return !taken[w.id]; });
+    var due = candidates(words, records, s, 'review', now);
     var overdue = due.filter(function (w) { return day(records[w.id].due) < today; });
     var dueToday = due.filter(function (w) { return day(records[w.id].due) >= today; });
     // With one or two review slots the 20% share rounds to nothing, so overdue words get a slot in 20% (40%) of rounds instead.
@@ -2005,19 +2028,31 @@ var Learning = (function () {
     takeOverdue = Math.min(overdue.length, n.review - takeToday);
     var reviews = overdue.slice(0, takeOverdue).map(function (w) { return {word: w, overdue: true}; })
       .concat(dueToday.slice(0, takeToday).map(function (w) { return {word: w, overdue: false}; }));
-    var pool = candidates(words, records, s, 'daily', now).filter(function (w) { return !taken[w.id] && !(records[w.id] || {}).seen; });
-    var fresh = diverse(pool, n.total - reviews.length).map(function (w) { return {word: w, overdue: false}; });
-    // Not enough new words left: the empty slots go to the remaining due reviews, earliest due first.
     var used = {};
     reviews.forEach(function (x) { used[x.word.id] = true; });
-    reviews = reviews.concat(due.filter(function (w) { return !used[w.id]; }).slice(0, n.total - reviews.length - fresh.length)
+    // Priority words (unlearned spotted words and "practice today" requests) fill the new-word slots first
+    // (plus any unused review slots), so a large batch import never crowds out due reviews.
+    var priorityPool = words.filter(function (w) { return !used[w.id] && isPriority(w, records[w.id]); }).sort(function (a, b) {
+      var pa = records[a.id] || {}, pb = records[b.id] || {};
+      return (pa.priorityAt || a.createdAt || 0) - (pb.priorityAt || b.createdAt || 0) || a.id.localeCompare(b.id);
+    });
+    var priority = priorityPool.slice(0, Math.max(0, n.total - reviews.length));
+    priority.forEach(function (w) { used[w.id] = true; });
+    var pool = candidates(words, records, s, 'daily', now).filter(function (w) { return !used[w.id] && !(records[w.id] || {}).seen && !isPriority(w, records[w.id]); });
+    var fresh = diverse(pool, Math.max(0, n.total - reviews.length - priority.length)).map(function (w) { return {word: w, overdue: false}; });
+    // Not enough new words left: the empty slots go to the remaining due reviews, earliest due first.
+    reviews = reviews.concat(due.filter(function (w) { return !used[w.id]; }).slice(0, Math.max(0, n.total - reviews.length - priority.length - fresh.length))
       .map(function (w) { return {word: w, overdue: day(records[w.id].due) < today}; }));
-    // Spread new words evenly between reviews.
+    // Spread regular new words evenly between reviews; priority words open the round.
     var picked = reviews.map(function (x, i) { return {x: x, key: (i + 0.5) / reviews.length}; })
       .concat(fresh.map(function (x, i) { return {x: x, key: (i + 0.5) / fresh.length + 1e-9}; }))
       .sort(function (a, b) { return a.key - b.key; }).map(function (e) { return e.x; });
     picked = priority.map(function (w) { return {word: w, overdue: false}; }).concat(picked);
-    return {picked: picked, available: priority.length + due.length + pool.length};
+    var availMap = {};
+    due.forEach(function (w) { availMap[w.id] = true; });
+    priorityPool.forEach(function (w) { availMap[w.id] = true; });
+    pool.forEach(function (w) { availMap[w.id] = true; });
+    return {picked: picked, available: Object.keys(availMap).length};
   }
   function start(words, records, profile, kind, now, id) {
     var s = settings(profile.settings), picked, available;
@@ -2335,6 +2370,96 @@ var Learning = (function () {
     if (hasKanji(rest)) out.push('其他漢字後面要加 [讀音]');
     if ((zh.match(/\*\*[^*]+\*\*/g) || []).length !== 1) out.push('中文要恰好一處用 **…** 標出單字意思');
     return out;
+  }
+
+  // Parse pasted JSON from an external AI agent (tolerates markdown fences and {words/items/vocabulary: [...]})
+  function parseImportJson(raw) {
+    var text = String(raw || '').trim();
+    if (!text) return {error: '請先貼上 JSON 內容或選擇檔案。', items: []};
+    var fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    if (fenced) text = fenced[1].trim();
+    var parsed;
+    try { parsed = JSON.parse(text); }
+    catch (e) { return {error: 'JSON 格式錯誤，請確認括號與引號完整後再試一次。', items: []}; }
+    var list = Array.isArray(parsed) ? parsed
+      : (parsed && Array.isArray(parsed.words) ? parsed.words
+      : (parsed && Array.isArray(parsed.items) ? parsed.items
+      : (parsed && Array.isArray(parsed.vocabulary) ? parsed.vocabulary
+      : (parsed && typeof parsed === 'object' && parsed.word ? [parsed] : null))));
+    if (!list) return {error: 'JSON 必須是單字陣列（[...]），或包含 words 陣列的物件。', items: []};
+    if (!list.length) return {error: '清單是空的，沒有可匯入的單字。', items: []};
+    if (list.length > 200) return {error: '單次最多匯入 200 個單字，請分批匯入。', items: []};
+    return {error: '', items: list};
+  }
+
+  // Validate and tidy one imported custom word card against the user_vocabulary schema rules.
+  function validateCustomCard(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return {card: null, problems: ['這一筆不是物件格式']};
+    }
+    var trim = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
+    var word = String(raw.word == null ? '' : raw.word).trim();
+    var kana = String(raw.kana == null ? '' : raw.kana).trim();
+    var meaning = String(raw.meaning == null ? '' : raw.meaning).trim();
+    var out = [];
+    if (!word) out.push('缺少 word（單字）');
+    else if (word.length > 80) out.push('word 超過 80 字');
+    if (!kana) out.push('缺少 kana（假名讀音）');
+    else if (kana.length > 120) out.push('kana 超過 120 字');
+    else if (!/^[\u3040-\u30ffー・]+$/.test(kana)) out.push('kana 必須是純假名');
+    if (!meaning) out.push('缺少 meaning（中文意思）');
+    else if (meaning.length > 200) out.push('meaning 超過 200 字');
+    var rawExamples = Array.isArray(raw.examples) ? raw.examples : [];
+    var examplesList = rawExamples.slice(0, 4).map(function (e) {
+      var ex = {jp: trim(e && e.jp, 300), zh: trim(e && e.zh, 300)};
+      var form = trim(e && e.form, 32);
+      if (form) ex.form = form;
+      var alt = (Array.isArray(e && e.alt) ? e.alt : []).map(function (a) { return trim(a, 40); }).filter(Boolean);
+      if (alt.length) ex.alt = alt;
+      return ex;
+    });
+    if (!examplesList.length) out.push('至少需要 1 句例句（examples）');
+    examplesList.forEach(function (e, i) {
+      exampleProblems(e).forEach(function (p) { out.push('例句 ' + (i + 1) + '：' + p); });
+    });
+    var card = {
+      word: word.slice(0, 80),
+      kana: kana.slice(0, 120),
+      meaning: meaning.slice(0, 200),
+      pitch: trim(raw.pitch, 32),
+      pos: trim(raw.pos, 32),
+      hint: trim(raw.hint, 120),
+      explanation: trim(raw.explanation, 1000),
+      source_note: trim(raw.source_note, 300),
+      examples: examplesList
+    };
+    return {card: card, problems: out};
+  }
+
+  // Classify a batch of parsed items against existing vocabulary (shared JLPT + custom) and intra-batch duplicates.
+  function classifyImportBatch(existingWords, rawItems) {
+    var seen = {};
+    return (rawItems || []).map(function (raw, idx) {
+      var check = validateCustomCard(raw);
+      if (check.problems.length) {
+        return {index: idx, card: check.card, raw: raw, status: 'invalid', action: 'skip', problems: check.problems, dup: {custom: [], shared: []}, targetId: ''};
+      }
+      var card = check.card;
+      var batchKey = normalize(card.word) + '|' + normalize(card.kana);
+      if (seen[batchKey]) {
+        return {index: idx, card: card, status: 'dup-batch', action: 'skip', problems: [], dup: {custom: [], shared: []}, targetId: ''};
+      }
+      seen[batchKey] = true;
+      var dup = findDuplicates(existingWords || [], card.word);
+      if (dup.custom.length) {
+        return {index: idx, card: card, status: 'dup-custom', action: 'skip', problems: [], dup: dup, targetId: dup.custom[0].id};
+      }
+      if (dup.shared.length) {
+        var exact = dup.shared.find(function (w) { return normalize(w.kana) === normalize(card.kana); }) || dup.shared[0];
+        return {index: idx, card: card, status: 'dup-shared', action: 'prioritize', problems: [], dup: dup, targetId: exact.id};
+      }
+      return {index: idx, card: card, status: 'new', action: 'add', problems: [], dup: dup, targetId: ''};
+    });
   }
 
   // --- Kanji reading challenge: four-choice questions built on the device, independent of FSRS.
@@ -2746,6 +2871,7 @@ var Learning = (function () {
     candidates: candidates, openNew: openNew, start: start, answer: answer, dashboard: dashboard, forecast: forecast, examples: examples,
     isDue: isDue, summarize: summarize, completedWords: completedWords, mastered: mastered, migrate: migrate, compact: compact, apply: apply, replay: replay, emptyState: emptyState, RATING: RATING, GOAL_STREAK_FROM: GOAL_STREAK_FROM,
     findDuplicates: findDuplicates, isPriority: isPriority, exampleProblems: exampleProblems,
+    parseImportJson: parseImportJson, validateCustomCard: validateCustomCard, classifyImportBatch: classifyImportBatch,
     kanji: {mask: kanjiMask, pool: kanjiPool, index: kanjiIndex, traps: readingTraps, distractors: kanjiDistractors, question: kanjiQuestion, round: kanjiRound, scopes: KANJI_SCOPES},
     fsrs: {schedule: schedule, intervalDays: intervalDays, retrievability: retrievability}};
 })();
@@ -3165,6 +3291,37 @@ var Learning = (function () {
       await saveCustom(custom.filter(r=>r.id!==args[0]));
       rebuild();
       return fresh();
+    }
+    if(method==='importCustomWords'){
+      const req=args[0]||{};
+      const addList=Array.isArray(req.add)?req.add:[];
+      const prioIds=[...new Set((Array.isArray(req.prioritize)?req.prioritize:[]).map(x=>String(x||'').trim()).filter(Boolean))];
+      if(addList.length>200)throw new Error('單次最多匯入 200 個單字，請分批匯入。');
+      if(addList.length&&navigator.onLine===false)throw new Error('目前離線，連線後才能匯入新單字。');
+      let savedRows=[];
+      if(addList.length){
+        const rows=addList.map(input=>{
+          const row={word:String(input.word||'').trim().slice(0,80),kana:String(input.kana||'').trim().slice(0,120),meaning:String(input.meaning||'').trim().slice(0,200),
+            hint:String(input.hint||'').trim().slice(0,120),explanation:String(input.explanation||'').trim().slice(0,1000),pitch:String(input.pitch||'').trim().slice(0,32),
+            pos:String(input.pos||'').trim().slice(0,32),source_note:String(input.source_note||'').trim().slice(0,300),examples:cleanExamples(input.examples)};
+          if(!row.word||!row.kana||!row.meaning)throw new Error('單字、讀音和中文意思都要填寫。');
+          if(!row.examples.length)throw new Error('至少需要一句例句。');
+          return {id:'u_'+uid(),user_id:user.id,...row};
+        });
+        sameAccount((await timeout(client.auth.getSession(),REQUEST_MS)).data?.session);
+        const inserted=check(await timeout(client.from('user_vocabulary').insert(rows).select(),20000));
+        savedRows=Array.isArray(inserted)?inserted:(inserted?[inserted]:[]);
+        await saveCustom(custom.concat(savedRows));
+        rebuild();
+      }
+      const existing=new Set(all().map(w=>w.id));
+      const prioritized=[];
+      for(const id of prioIds){
+        if(!existing.has(id))continue;
+        await record('favorite',{wordId:id,value:true,priority:true});
+        prioritized.push(id);
+      }
+      return {added:savedRows.map(customWord),prioritized,dashboard:fresh()};
     }
     if(method==='reportProblem'){
       const row={id:uid(),...args[0]};await db.put('outbox',{id:row.id,table:'vocabulary_reports',row});sync();return true;
@@ -3808,7 +3965,7 @@ function wordsView(){
 }
 function customBar(d){
   const n=d.words.filter(w=>w.isCustom).length;
-  return `<div class="custom-bar"><span class="muted">生活中看到的字，存進來會優先排入每日練習。</span>${button(`練習隨見單字 (${n})`,'start','secondary small','data-kind="custom" '+(n?'':'disabled'))}</div>`;
+  return `<div class="custom-bar"><span class="muted">生活中看到的字或上課筆記，存進來會優先排入每日新字。</span><div class="custom-bar-actions">${button('批次匯入','spot-import','secondary small')}${button(`練習隨見單字 (${n})`,'start','secondary small','data-kind="custom" '+(n?'':'disabled'))}</div></div>`;
 }
 function wordRows(){
   const list=filteredWords();
@@ -3877,19 +4034,172 @@ function statsView(){
   <section class="panel">${d.recent.length?d.recent.map(s=>`<div class="history-row"><div><strong>${when(s.completedAt||s.closedAt)}</strong><br><small>${s.closedAt?(s.closedReason==='expired'?'跨日未完 · 已答 ':'提前結束 · 已答 ')+Object.keys(s.results).length+'/':''}${s.total} 題 · 新字 ${s.fresh}</small></div><div style="text-align:right"><span>無提示 ${s.firstCorrect}／${s.closedAt?Object.keys(s.results).length:s.total}</span><br><button class="text-link" data-session="${esc(s.id)}">查看成果 →</button></div></div>`).join(''):'<div class="empty">完成第一輪練習後，這裡會顯示你的歷史紀錄。</div>'}</section>`;
 }
 
-// ===== 隨見單字：新增／查重／AI 預覽編修（畫面最上層的對話框，文法頁也能開，不影響底下的畫面） =====
+// ===== 隨見單字：新增／查重／AI 預覽編修／批次匯入（畫面最上層的對話框，文法頁也能開，不影響底下的畫面） =====
 const POS_HINT='例：名・自動3、他動1、イ形、ナ形、副';
-const spot={open:false,step:'input',word:'',context:'',dup:null,card:null,editId:'',error:'',fromGrammar:false,saved:null,seq:0};
+const BATCH_IMPORT_PROMPT=`請幫我從下面的日文筆記／文章中整理值得學習的單字，輸出成「純 JSON 陣列」（不要加前言或結語），讓我直接匯入背單字 App。
+
+【每個物件的欄位規則】
+- word：辭書形標準寫法（常用漢字用漢字，慣用假名用假名）。
+- kana：word 的純平假名讀音（外來語用片假名，不可含漢字或空白）。
+- meaning：精簡繁體中文（台灣用語），30 字內。
+- pitch：東京重音核圈數字（如 ⓪、①、②），不確定留空字串 ""。
+- pos：詞性（如 名、副、イ形、ナ形、自動1、他動2、名・自動3；1=五段、2=一段、3=サ變），不確定留空字串 ""。
+- hint：只有同音／同義易混淆時才寫簡短提示（不可洩漏答案或讀音），否則 ""。
+- explanation：1～2 句說明用法、語感或常見搭配（繁體中文，80 字內）。
+- examples：剛好 2 句，每句含 { "jp", "zh", "form", "alt" }：
+  1. jp：恰好 1 個挖空 {答案|讀音}；句中其他每一段漢字後面都必須緊接 [讀音]，假名不要加讀音。若筆記有原句，第 1 句請優先融入原句情境。
+  2. zh：繁體中文翻譯，恰好 1 處用 **…** 標出挖空字的意思。
+  3. form：挖空不是辭書形時必填（如 "て形"、"ます形・過去"），辭書形或名詞填 ""。
+  4. alt：其他也算對的漢字或送假名寫法陣列，沒有填 []（全假名不用列）。
+
+【格式範例】
+[
+  {
+    "word": "遅延",
+    "kana": "ちえん",
+    "meaning": "延誤、誤點",
+    "pitch": "⓪",
+    "pos": "名・自動3",
+    "hint": "",
+    "explanation": "常用於電車、班機誤點或工程、付款延遲等正式場合。",
+    "examples": [
+      {
+        "jp": "事故[じこ]の影響[えいきょう]で電車[でんしゃ]が{遅延|ちえん}している。",
+        "zh": "受到事故影響，電車正在**誤點**。",
+        "form": "",
+        "alt": []
+      },
+      {
+        "jp": "台風[たいふう]で飛行機[ひこうき]に大幅[おおはば]な{遅延|ちえん}が出[で]た。",
+        "zh": "因為颱風，班機出現大幅**延誤**。",
+        "form": "",
+        "alt": []
+      }
+    ]
+  }
+]
+
+以下是我的日文筆記／文章：
+`;
+const spot={open:false,tab:'single',step:'input',word:'',context:'',dup:null,card:null,editId:'',error:'',fromGrammar:false,saved:null,batchText:'',batchItems:[],batchResult:null,copiedPrompt:false,copiedErrors:false,seq:0};
 function allWordsList(){return state.data?.words||[];}
 function openSpot(opts={}){
   spot.seq++; // replies meant for the previous dialog are dropped
-  Object.assign(spot,{open:true,step:'input',word:opts.word||'',context:opts.context||'',dup:null,card:null,editId:'',error:'',fromGrammar:!!opts.fromGrammar,saved:null});
+  const tab=opts.editId?'single':(opts.tab==='batch'?'batch':'single');
+  Object.assign(spot,{open:true,tab,step:tab==='batch'?'batch-input':'input',word:opts.word||'',context:opts.context||'',dup:null,card:null,editId:'',error:'',fromGrammar:!!opts.fromGrammar,saved:null,batchText:'',batchItems:[],batchResult:null,copiedPrompt:false,copiedErrors:false});
   if(opts.editId){const w=allWordsList().find(x=>x.id===opts.editId);if(w){spot.editId=w.id;spot.word=w.word;spot.context=w.source_note||'';spot.card=cardFromWord(w);spot.step='preview';}}
   renderSpot();
   if(opts.auto&&spot.word)spotNext();
-  else setTimeout(()=>$('spot-word')?.focus?.({preventScroll:true}),0);
+  else setTimeout(()=>$(tab==='batch'?'spot-batch-text':'spot-word')?.focus?.({preventScroll:true}),0);
 }
 function closeSpot(){spot.seq++;spot.open=false;renderSpot();}
+function batchCounts(){
+  const items=spot.batchItems||[];
+  return {
+    total:items.length,
+    add:items.filter(x=>x.action==='add').length,
+    prioritize:items.filter(x=>x.action==='prioritize').length,
+    newCount:items.filter(x=>x.status==='new').length,
+    sharedCount:items.filter(x=>x.status==='dup-shared').length,
+    customCount:items.filter(x=>x.status==='dup-custom'||x.status==='dup-batch').length,
+    invalidCount:items.filter(x=>x.status==='invalid').length,
+  };
+}
+function batchRowHtml(item){
+  const c=item.card||{};
+  if(item.status==='invalid'){
+    const label=c.word||item.raw?.word||`第 ${item.index+1} 筆`;
+    return `<article class="batch-row invalid"><div class="batch-row-main">
+      <div class="batch-row-head"><b lang="ja">${esc(label)}</b>${c.kana?`<span class="kana" lang="ja">${esc(c.kana)}</span>`:''}<span class="tag red">格式有誤</span></div>
+      <ul class="batch-problems">${item.problems.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
+    </div></article>`;
+  }
+  const exPreview=c.examples?.length?`<details class="batch-ex-more"><summary>預覽 ${c.examples.length} 句例句</summary>${c.examples.map((e,i)=>`<div class="spot-ex-block"><small>例句 ${i+1}${e.form?` · ${esc(e.form)}`:''}</small><p class="spot-ex" lang="ja">${sentenceHtml(e.jp,false)}</p><p class="spot-ex-zh">${zhHtml(e.zh)}</p></div>`).join('')}</details>`:'';
+  if(item.status==='dup-shared'){
+    const matched=item.dup.shared.find(w=>w.id===item.targetId)||item.dup.shared[0];
+    return `<article class="batch-row"><div class="batch-row-main">
+      <div class="batch-row-head"><b lang="ja">${esc(c.word)}</b><span class="kana" lang="ja">${esc(c.kana)}</span><span class="tag green">${esc(matched?.level||'JLPT')} 已有</span></div>
+      <p class="batch-meaning">${esc(c.meaning)}</p>
+      <div class="batch-ctrl"><label class="sr-only" for="batch-act-${item.index}">處理方式</label>
+        <select id="batch-act-${item.index}" data-batch-action="${item.index}">
+          <option value="prioritize"${item.action==='prioritize'?' selected':''}>排入今日練習＋收藏（使用題庫）</option>
+          <option value="add"${item.action==='add'?' selected':''}>仍以筆記例句自建</option>
+          <option value="skip"${item.action==='skip'?' selected':''}>略過</option>
+        </select>
+      </div>${exPreview}
+    </div></article>`;
+  }
+  if(item.status==='dup-custom'||item.status==='dup-batch'){
+    const tag=item.status==='dup-batch'?'本批重複':'已收錄';
+    return `<article class="batch-row muted-row"><div class="batch-row-main">
+      <div class="batch-row-head"><b lang="ja">${esc(c.word)}</b><span class="kana" lang="ja">${esc(c.kana)}</span><span class="tag">${tag}</span></div>
+      <p class="batch-meaning">${esc(c.meaning)}</p>
+      <label class="batch-check"><input type="checkbox" data-batch-action="${item.index}"${item.action==='add'?' checked':''}> 仍要新增一筆</label>
+    </div></article>`;
+  }
+  return `<article class="batch-row"><div class="batch-row-main">
+    <div class="batch-row-head">
+      <label class="batch-check"><input type="checkbox" data-batch-action="${item.index}"${item.action==='add'?' checked':''}><b lang="ja">${esc(c.word)}</b></label>
+      <span class="kana" lang="ja">${esc(c.kana)}</span>
+    </div>
+    <p class="batch-meaning">${esc(c.meaning)}</p>${exPreview}
+  </div></article>`;
+}
+function batchGroupHtml(title,items){
+  if(!items.length)return '';
+  return `<section class="batch-group"><h4 class="batch-group-title">${title}（${items.length}）</h4>${items.map(batchRowHtml).join('')}</section>`;
+}
+function spotBatchBody(error){
+  const s=spot;
+  if(s.step==='batch-input'){
+    return `<form id="spot-batch-form" class="spot-form">
+      <p class="muted batch-intro">把老師的筆記或文章貼給任意 AI（Claude／ChatGPT／Gemini）轉成 JSON，再貼上或選檔就能一次匯入。</p>
+      <div class="batch-prompt-bar">
+        <button type="button" class="button secondary small" data-spot="copy-prompt">${s.copiedPrompt?'✓ 已複製 AI 整理指令':'📋 複製 AI 整理指令'}</button>
+        <button type="button" class="button ghost small" data-spot="pick-file">📂 選擇 .json 檔</button>
+        <input id="spot-batch-file" type="file" accept=".json,application/json,text/plain" hidden>
+      </div>
+      <details class="batch-prompt-view"><summary>檢視整理指令內容</summary><pre class="batch-prompt-pre">${esc(BATCH_IMPORT_PROMPT)}</pre></details>
+      <div class="field"><label for="spot-batch-text">貼上 AI 產出的 JSON</label><textarea id="spot-batch-text" rows="6" spellcheck="false" placeholder='[{"word":"遅延","kana":"ちえん","meaning":"延誤",...}]'>${esc(s.batchText)}</textarea></div>
+      ${error}
+      <div class="actions"><button class="button cta" type="submit">解析並預覽 →</button></div>
+    </form>`;
+  }
+  if(s.step==='batch-preview'){
+    const cnt=batchCounts(),items=s.batchItems;
+    const newItems=items.filter(x=>x.status==='new');
+    const sharedItems=items.filter(x=>x.status==='dup-shared');
+    const dupItems=items.filter(x=>x.status==='dup-custom'||x.status==='dup-batch');
+    const badItems=items.filter(x=>x.status==='invalid');
+    const actParts=[cnt.add?`新增 ${cnt.add}`:'',cnt.prioritize?`排入 ${cnt.prioritize}`:''].filter(Boolean);
+    const btnText=actParts.length?`確認匯入（${actParts.join(' · ')}）`:'請至少勾選 1 個單字';
+    return `<div class="batch-summary">
+        共 <b>${cnt.total}</b> 筆：新字 ${cnt.newCount}${cnt.sharedCount?` · 題庫已有 ${cnt.sharedCount}`:''}${cnt.customCount?` · 已收錄／重複 ${cnt.customCount}`:''}${cnt.invalidCount?` · <span class="batch-bad-num">格式有誤 ${cnt.invalidCount}</span>`:''}
+      </div>
+      ${badItems.length?`<div class="batch-error-bar"><span class="muted">有 ${badItems.length} 筆格式有誤已自動略過，其餘可直接匯入。</span><button type="button" class="button ghost small" data-spot="copy-batch-errors">${s.copiedErrors?'✓ 已複製錯誤清單':'複製錯誤清單請 AI 修正'}</button></div>`:''}
+      ${batchGroupHtml('✨ 新字（預設匯入）',newItems)}
+      ${batchGroupHtml('📚 JLPT 題庫已有',sharedItems)}
+      ${batchGroupHtml('✓ 個人已收錄／本批重複',dupItems)}
+      ${batchGroupHtml('⚠ 格式有誤（自動略過）',badItems)}
+      ${error}
+      <div class="actions">
+        <button type="button" class="button ghost" data-spot="batch-back">← 返回修改</button>
+        <button type="button" class="button cta" data-spot="batch-commit"${actParts.length?'':' disabled'}>${btnText}</button>
+      </div>`;
+  }
+  if(s.step==='batch-done'){
+    const r=s.batchResult||{added:[],prioritized:[]};
+    const parts=[r.added.length?`匯入 ${r.added.length} 個新單字`:'',r.prioritized.length?`將 ${r.prioritized.length} 個題庫單字優先排入練習並收藏`:''].filter(Boolean);
+    return `<div class="spot-done"><div class="summary-icon">✦</div><h3>匯入完成！</h3>
+      <p class="muted">已${parts.join('，並')}。</p>
+      <p class="muted small-note">新字會優先排進每日新字配額，不會擠掉到期複習；想現在一次練完可點下方按鈕。</p>
+      <div class="actions stack">
+        ${r.added.length?'<button type="button" class="button cta full" data-spot="practice-custom">立刻練習隨見單字</button>':'<button type="button" class="button cta full" data-spot="practice">開始今日練習</button>'}
+        <button type="button" class="button ghost full" data-spot="close">完成</button>
+      </div></div>`;
+  }
+  return '';
+}
 function cardFromWord(w){return {word:w.word||'',kana:w.kana||'',meaning:w.meaning||'',pitch:w.pitch||'',pos:w.pos||'',hint:w.hint||'',explanation:w.explanation||'',examples:Learning.examples(w).map(e=>({jp:e.jp,zh:e.zh,form:e.form||'',alt:e.alt||[]}))};}
 function spotWordCard(w,actions=''){
   const ex=Learning.examples(w)[0];
@@ -3908,6 +4218,7 @@ function spotField(label,key,value,{area=false,hint=''}={}){
 }
 function spotBody(){
   const s=spot,error=s.error?`<p class="spot-error" role="alert">${esc(s.error)}</p>`:'';
+  if(s.tab==='batch')return spotBatchBody(error);
   if(s.step==='input')return `<form id="spot-form" class="spot-form">
       <div class="field"><label for="spot-word">日文單字或短語</label><input id="spot-word" type="text" lang="ja" autocomplete="off" spellcheck="false" maxlength="80" placeholder="例：遅延、割り勘、見落とす" value="${esc(s.word)}" required></div>
       <div class="field"><label for="spot-context">看到的原句或情境（選填）</label><textarea id="spot-context" rows="2" maxlength="300" placeholder="例：電車が遅延している／居酒屋帳單上看到的">${esc(s.context)}</textarea></div>${error}
@@ -3936,7 +4247,9 @@ function renderSpot(){
   const layer=$('spot-layer');if(!layer)return;
   if(!spot.open){layer.hidden=true;layer.innerHTML='';document.body?.classList?.toggle?.('spot-open',false);return;}
   const title=spot.editId?'編輯隨見單字':'＋ 隨見單字';
-  layer.innerHTML=`<div class="spot-overlay" data-spot="backdrop"><section class="spot-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="spot-head"><strong>${esc(title)}</strong><button type="button" class="ai-close" data-spot="close" aria-label="關閉">✕</button></div><div class="spot-body">${spotBody()}</div></section></div>`;
+  const showTabs=!spot.editId&&!spot.fromGrammar&&spot.step!=='done'&&spot.step!=='batch-done';
+  const tabs=showTabs?`<div class="spot-tabs" role="tablist"><button type="button" role="tab" aria-selected="${spot.tab==='single'}" class="${spot.tab==='single'?'active':''}" data-spot="tab-single">單筆新增</button><button type="button" role="tab" aria-selected="${spot.tab==='batch'}" class="${spot.tab==='batch'?'active':''}" data-spot="tab-batch">批次匯入</button></div>`:'';
+  layer.innerHTML=`<div class="spot-overlay" data-spot="backdrop"><section class="spot-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="spot-head"><strong>${esc(title)}</strong><button type="button" class="ai-close" data-spot="close" aria-label="關閉">✕</button></div>${tabs}<div class="spot-body">${spotBody()}</div></section></div>`;
   layer.hidden=false;document.body?.classList?.toggle?.('spot-open',true);
   if(spot.error)layer.querySelector?.('.spot-error')?.scrollIntoView?.({block:'center'});
 }
@@ -4007,8 +4320,58 @@ async function deleteCustom(id){
   if(!confirm(`確定要刪除隨見單字「${w.word}」嗎？學習紀錄會保留，但這個字不會再出題。`))return;
   await task(async()=>{state.data=await api('deleteCustomWord',id);render();notify('已刪除。');});
 }
+function spotBatchParse(){
+  const box=$('spot-batch-text');
+  if(box)spot.batchText=box.value;
+  spot.error='';spot.copiedErrors=false;
+  const parsed=Learning.parseImportJson(spot.batchText);
+  if(parsed.error){spot.error=parsed.error;renderSpot();return;}
+  spot.batchItems=Learning.classifyImportBatch(allWordsList(),parsed.items);
+  spot.step='batch-preview';
+  renderSpot();
+}
+async function copyText(text){
+  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);return true;}
+  return false;
+}
+async function spotBatchCommit(){
+  const items=spot.batchItems||[];
+  const add=items.filter(x=>x.action==='add'&&x.card).map(x=>x.card);
+  const prioritize=items.filter(x=>x.action==='prioritize'&&x.targetId).map(x=>x.targetId);
+  if(!add.length&&!prioritize.length){spot.error='請至少勾選 1 個要匯入或排入的單字。';renderSpot();return;}
+  const seq=spot.seq;
+  await task(async()=>{
+    let res;
+    try{res=await api('importCustomWords',{add,prioritize});}
+    catch(e){const text=spotErrorText(e,'批次匯入失敗，請稍後再試。');if(seq===spot.seq){spot.error=text;renderSpot();}else notify(text);return;}
+    state.data=res.dashboard;
+    if(seq===spot.seq){spot.batchResult=res;spot.error='';spot.step='batch-done';renderSpot();}
+    else notify(`已匯入 ${res.added.length} 個新單字。`);
+    refreshUnderlying();
+  });
+}
+function spotBatchFile(file){
+  if(!file)return;
+  if(file.size>1024*1024){spot.error='檔案太大（上限 1 MB），請分批匯入。';renderSpot();return;}
+  const done=text=>{spot.batchText=String(text||'');spotBatchParse();};
+  if(file.text)file.text().then(done,()=>{spot.error='無法讀取檔案，請改用貼上文字。';renderSpot();});
+  else{const r=new FileReader();r.onload=()=>done(r.result);r.onerror=()=>{spot.error='無法讀取檔案，請改用貼上文字。';renderSpot();};r.readAsText(file);}
+}
 function spotAction(action,b){
   if(action==='backdrop'||action==='close'){closeSpot();return;}
+  if(action==='tab-single'){const box=$('spot-batch-text');if(box)spot.batchText=box.value;spot.tab='single';spot.step='input';spot.error='';renderSpot();return;}
+  if(action==='tab-batch'){spot.tab='batch';spot.step=spot.batchItems.length?'batch-preview':'batch-input';spot.error='';renderSpot();return;}
+  if(action==='copy-prompt'){copyText(BATCH_IMPORT_PROMPT).then(ok=>{spot.copiedPrompt=ok;if(!ok)notify('請展開下方「檢視整理指令內容」手動複製。');renderSpot();},()=>{notify('請展開下方「檢視整理指令內容」手動複製。');});return;}
+  if(action==='pick-file'){$('spot-batch-file')?.click?.();return;}
+  if(action==='batch-back'){spot.step='batch-input';spot.error='';renderSpot();return;}
+  if(action==='batch-commit'){spotBatchCommit();return;}
+  if(action==='copy-batch-errors'){
+    const bad=(spot.batchItems||[]).filter(x=>x.status==='invalid');
+    const msg='以下這幾筆單字 JSON 格式有誤，請依照相同規則修正後只回傳這幾筆的 JSON 陣列：\n'+bad.map(x=>`- 第 ${x.index+1} 筆（${x.card?.word||x.raw?.word||'未命名'}）：${x.problems.join('；')}`).join('\n');
+    copyText(msg).then(ok=>{spot.copiedErrors=ok;if(!ok)notify('無法存取剪貼簿，請依上方紅字項目請 AI 修正。');renderSpot();},()=>{notify('無法存取剪貼簿，請依上方紅字項目請 AI 修正。');});
+    return;
+  }
+  if(action==='practice-custom'){closeSpot();start('custom',true);return;}
   if(action==='back'){spot.step='input';spot.error='';renderSpot();return;}
   if(action==='edit'){openSpot({editId:b.dataset.id,fromGrammar:spot.fromGrammar});return;}
   if(action==='add-anyway'){if(spot.dup.shared.length){spot.step='dup-shared';renderSpot();}else spotGenerate(false);return;}
@@ -4305,7 +4668,7 @@ function downloadJson(name,value){const url=URL.createObjectURL(new Blob([JSON.s
 async function exportBackup(){await task(async()=>{const backup=await api('exportLearningBackup');backup.draft=state.draft;downloadJson('日日勉強日-進度-'+day()+'.json',backup);notify('備份已匯出，請保留在安全的位置。');});}
 function forecastHtml(f){if(!f)return '';return f.overloaded?`<div class="warning-panel" role="status"><strong>新字可能太多，複習會來不及</strong><p>預估未來 30 天平均每天約 ${f.average} 題到期複習，超過每日複習名額 ${f.reviewSlots} 題。建議降低新字比例，或提高每日題數。</p></div>`:`<p class="note">預估未來 30 天平均每天約 ${f.average} 題到期複習（每日複習名額 ${f.reviewSlots} 題，目前的步調來得及）。</p>`;}
 function settingsForecast(){const box=$('forecast-warning');if(!box||!window.epopCloud)return;box.innerHTML=forecastHtml(window.epopCloud.forecast({...state.data.profile.settings,goal:Number($('setting-goal').value),newRatio:Number($('setting-new-ratio').value),level:$('setting-level').value}));}
-document.addEventListener('change',e=>{if(e.target.id==='kanji-auto'&&state.kanji){state.kanji.auto=e.target.checked;saveKanjiSettings({scope:state.kanji.scope,count:state.kanji.count,auto:state.kanji.auto});return;}if(['setting-goal','setting-new-ratio','setting-level'].includes(e.target.id))settingsForecast();if(e.target.id==='setting-voicevox'){writeLocal('voicevox',e.target.checked?'on':'off');notify(e.target.checked?'已開啟 N5～N3 VOICEVOX 自然語音。':'已改用裝置內建語音。');}if(e.target.id==='setting-voice'){writeLocal('voice',e.target.value);speak(VOICE_SAMPLE);}if(e.target.id==='setting-sound'){writeLocal('sound',e.target.checked?'on':'off');if(e.target.checked)chime();}});
+document.addEventListener('change',e=>{if(e.target.id==='spot-batch-file'){spotBatchFile(e.target.files?.[0]);e.target.value='';return;}if(e.target.dataset?.batchAction!==undefined){const idx=Number(e.target.dataset.batchAction),item=spot.batchItems.find(x=>x.index===idx);if(item){item.action=e.target.type==='checkbox'?(e.target.checked?'add':'skip'):e.target.value;renderSpot();}return;}if(e.target.id==='kanji-auto'&&state.kanji){state.kanji.auto=e.target.checked;saveKanjiSettings({scope:state.kanji.scope,count:state.kanji.count,auto:state.kanji.auto});return;}if(['setting-goal','setting-new-ratio','setting-level'].includes(e.target.id))settingsForecast();if(e.target.id==='setting-voicevox'){writeLocal('voicevox',e.target.checked?'on':'off');notify(e.target.checked?'已開啟 N5～N3 VOICEVOX 自然語音。':'已改用裝置內建語音。');}if(e.target.id==='setting-voice'){writeLocal('voice',e.target.value);speak(VOICE_SAMPLE);}if(e.target.id==='setting-sound'){writeLocal('sound',e.target.checked?'on':'off');if(e.target.checked)chime();}});
 const VOICE_SAMPLE='毎日少しずつ日本語を勉強しています。';
 document.addEventListener('click',e=>{
   if(e.target?.dataset?.action==='ai-backdrop'){closeAi();return;}
@@ -4334,6 +4697,7 @@ document.addEventListener('click',e=>{
   if(action==='ai-close'){closeAi();return;}
   if(action==='toggle-hints'){state.showPostHints=!state.showPostHints;render();return;}
   if(action==='spot-open'){openSpot();return;}
+  if(action==='spot-import'){openSpot({tab:'batch'});return;}
   if(action==='kanji-open'){openKanji();return;}
   if(action==='kanji-start'||action==='kanji-again'){state.kanji.phase='setup';startKanji();return;}
   if(action==='kanji-retry'){const k=state.kanji;startKanji(k.questions.filter((q,i)=>!k.answers[i]?.correct).map(q=>q.wordId));return;}
@@ -4396,7 +4760,7 @@ document.addEventListener('mousedown',e=>{
   const action=e.target.closest?.('[data-action]')?.dataset.action;
   if(state.page==='quiz'&&QUIZ_TOUCH_ACTIONS.includes(action)&&document.activeElement===$('answer-input')){state.keepKeyboard=true;e.preventDefault();}
 });
-document.addEventListener('submit',e=>{if(e.target.id==='spot-form'){e.preventDefault();spotNext();return;}if(e.target.id==='answer-form'){e.preventDefault();if(!state.composing){if(state.feedback)next();else submitAnswer();}}if(e.target.id==='settings-form'){e.preventDefault();saveSettings();}if(e.target.id==='ai-form'){e.preventDefault();const inp=$('ai-input');if(inp&&inp.value.trim()){const t=inp.value.trim();inp.value='';sendAiQuestion(t);}}});
+document.addEventListener('submit',e=>{if(e.target.id==='spot-form'){e.preventDefault();spotNext();return;}if(e.target.id==='spot-batch-form'){e.preventDefault();spotBatchParse();return;}if(e.target.id==='answer-form'){e.preventDefault();if(!state.composing){if(state.feedback)next();else submitAnswer();}}if(e.target.id==='settings-form'){e.preventDefault();saveSettings();}if(e.target.id==='ai-form'){e.preventDefault();const inp=$('ai-input');if(inp&&inp.value.trim()){const t=inp.value.trim();inp.value='';sendAiQuestion(t);}}});
 document.addEventListener('compositionstart',e=>{if(e.target.id==='answer-input'){state.composing=true;clearTimeout(state.liveHintTimer);}});
 document.addEventListener('compositionend',e=>{if(e.target.id!=='answer-input')return;setTimeout(()=>{state.composing=false;if(state.page==='quiz'&&$('answer-input')===e.target)checkLiveAnswer();},0);});
 document.addEventListener('keydown',e=>{
@@ -4405,7 +4769,7 @@ document.addEventListener('keydown',e=>{
     const k=state.kanji;if(!k.answers[k.index]&&/^[1-4]$/.test(e.key)&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();kanjiPick(Number(e.key)-1);return;}
     if(k.answers[k.index]&&(e.key==='Enter'||e.key===' ')){e.preventDefault();kanjiNext();return;}
   }if(e.target.id==='next-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!state.busy)next();return;}if(e.target.id==='answer-input'&&e.key==='Enter'&&(e.isComposing||state.composing||e.keyCode===229)){e.preventDefault();}});
-document.addEventListener('input',e=>{if(['report-note','report-category'].includes(e.target.id))state.reportDraft={category:$('report-category').value,note:$('report-note').value};if(e.target.id==='word-search'){state.search=e.target.value;state.wordLimit=WORD_PAGE_SIZE;$('word-results').innerHTML=wordRows();}if(e.target.id==='answer-input'&&!state.feedback&&!state.draft.pending){state.draft.answer=e.target.value;saveDraft();if(!e.isComposing&&!state.composing)return checkLiveAnswer();}});
+document.addEventListener('input',e=>{if(e.target.id==='spot-batch-text'){spot.batchText=e.target.value;return;}if(['report-note','report-category'].includes(e.target.id))state.reportDraft={category:$('report-category').value,note:$('report-note').value};if(e.target.id==='word-search'){state.search=e.target.value;state.wordLimit=WORD_PAGE_SIZE;$('word-results').innerHTML=wordRows();}if(e.target.id==='answer-input'&&!state.feedback&&!state.draft.pending){state.draft.answer=e.target.value;saveDraft();if(!e.isComposing&&!state.composing)return checkLiveAnswer();}});
 document.addEventListener('DOMContentLoaded',()=>{$('retry-button').onclick=()=>state.retry?.();document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};if(window.epopCloud)window.epopCloud.onChange=refreshData;if(!state.storage)notify('瀏覽器阻擋儲存，關閉頁面後可能無法取回此學習檔案。');task(async()=>{if(window.epopCloud&&!await window.epopCloud.init())return;state.data=await api('getDashboard');state.shownDay=day();render();});});
 </script>
 
