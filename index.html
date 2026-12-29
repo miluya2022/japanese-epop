@@ -1549,6 +1549,37 @@ mark.target {
 /* Spotted words (隨見單字) */
 .head-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .pill-action.spot-action { color: var(--green); border-color: #9DD1C8; background: var(--green-soft); }
+.notes-entry { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 12px 16px; margin: 0 0 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); font-size: 14px; font-weight: 650; }
+.notes-entry .muted { font-weight: 500; font-size: 13px; }
+.ai-keep { align-self: flex-start; margin-top: -4px; min-height: 32px; padding: 4px 11px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.ai-keep.kept { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.ai-saved { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 13px; }
+.ai-saved > strong { font-size: 13px; color: var(--green); }
+.ai-saved details { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 6px; }
+.ai-saved summary { cursor: pointer; font-size: 13.5px; font-weight: 650; padding: 4px 0; overflow-wrap: anywhere; }
+.ai-saved summary small { margin-left: 8px; font-weight: 500; color: var(--muted); }
+.note-text { display: block; font-size: 13.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.note-item:first-child { padding-top: 2px; }
+.note-item:last-child { border-bottom: 0; padding-bottom: 2px; }
+.note-toggle { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; }
+.note-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+.note-head b { font-family: var(--font-jp); font-size: 18px; }
+.note-head .kana, .link-row .kana { font-family: var(--font-jp); color: var(--muted); font-size: 13px; }
+.note-head small { margin-left: auto; color: var(--muted); font-size: 12px; }
+.note-question { display: block; margin: 4px 0; color: var(--green); font-size: 13.5px; font-weight: 650; overflow-wrap: anywhere; }
+.note-item:not(.open) .note-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); }
+.note-linked, .note-sentence { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; }
+.note-item .actions { margin-top: 10px; }
+.link-intro { margin: 0 0 10px; font-size: 13px; }
+.spot-body .search-box { margin: 12px 0; }
+.link-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+.link-row input { flex: none; width: 20px; height: 20px; }
+.link-row b { font-family: var(--font-jp); white-space: nowrap; }
+.link-row small { margin-left: auto; color: var(--muted); text-align: right; }
+.link-foot .button { flex: none; width: auto; white-space: nowrap; }
+.link-foot .button.cta { flex: 1; }
+.link-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
 .custom-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; font-size: 13px; }
 .custom-bar-actions { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: wrap; }
 .custom-bar .button { flex: none; }
@@ -2881,7 +2912,7 @@ var Learning = (function () {
 (function(){
   const client=window.supabase.createClient('https://lsoadcuagkqahwobfrbq.supabase.co','sb_publishable_f9vd8PlQaBdZXpgC1UCMlA_GRuqj6XR');
   const PAGE=1000,BATCH=200,OVERLAP=200,REQUEST_MS=20000,NETWORK=/fetch|network|load failed|逾時/i;
-  let lastAt=0,user,words,custom=[],merged=null,db,cache,state=Learning.emptyState(),events=new Map(),results=new Map(),syncing=null,lastError='',online=true,expired=false,listening=false;
+  let lastAt=0,user,words,custom=[],notes=[],notesEdit=0,merged=null,db,cache,state=Learning.emptyState(),events=new Map(),results=new Map(),syncing=null,lastError='',online=true,expired=false,listening=false;
   // The signed-in account is remembered so the app still opens offline after the access token expires.
   const LAST_USER='epop-last-user';
   const remember=u=>{try{localStorage.setItem(LAST_USER,JSON.stringify({id:u.id,email:u.email||''}));}catch(e){}};
@@ -2965,6 +2996,45 @@ var Learning = (function () {
       await saveCustom(rows);return true;
     }catch(e){return false;}
   }
+  // AI replies the learner kept (ai_notes), newest first. Stored with the learner's own data, so signing out removes them here.
+  async function saveNotes(rows){
+    notes=rows.slice().sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)||(a.id<b.id?-1:1));
+    try{await db.put('kv',{id:'ai_notes',rows:notes});}catch(e){}
+  }
+  async function refreshNotes(){
+    const edit=notesEdit;
+    try{
+      const rows=[];
+      for(let from=0;;from+=PAGE){const page=check(await timeout(client.from('ai_notes').select('id,word_id,word,reading,sentence,question,reply,linked_ids,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).order('id').range(from,from+PAGE-1),10000));rows.push(...page);if(page.length<PAGE)break;}
+      // A note kept or deleted while this list was on its way is not in it yet.
+      if(edit!==notesEdit)return false;
+      const before=JSON.stringify(notes);await saveNotes(rows);
+      return JSON.stringify(notes)!==before;
+    }catch(e){return false;}
+  }
+  async function noteAction(method,args){
+    if(navigator.onLine===false)throw new Error('目前離線，連線後才能儲存或修改 AI 筆記。');
+    sameAccount((await timeout(client.auth.getSession(),REQUEST_MS)).data?.session);
+    if(method==='addNote'){
+      const input=args[0],text=(value,max)=>String(value||'').trim().slice(0,max);
+      const row={id:input.id,word_id:text(input.word_id,100),word:text(input.word,200),reading:text(input.reading,200),sentence:text(input.sentence,1000),
+        question:text(input.question,2000),reply:text(input.reply,20000),linked_ids:[],created_at:new Date().toISOString()};
+      // The app picks the ID, so trying again after a lost response does not make a second copy.
+      check(await timeout(client.from('ai_notes').upsert({...row,user_id:user.id},{onConflict:'id',ignoreDuplicates:true}),12000));
+      notesEdit++;await saveNotes(notes.filter(n=>n.id!==row.id).concat([row]));
+    }else if(method==='linkNote'){
+      const linked_ids=[...new Set(args[1])];
+      if(linked_ids.length>100)throw new Error('一則筆記最多關聯 100 個單字。');
+      const saved=check(await timeout(client.from('ai_notes').update({linked_ids,updated_at:new Date().toISOString()}).eq('id',args[0]).select('id'),12000));
+      notesEdit++;
+      if(!saved?.length){await saveNotes(notes.filter(n=>n.id!==args[0]));throw new Error('這則筆記已在其他裝置刪除。');}
+      await saveNotes(notes.map(n=>n.id===args[0]?{...n,linked_ids}:n));
+    }else{
+      check(await timeout(client.from('ai_notes').delete().eq('id',args[0]),12000));
+      notesEdit++;await saveNotes(notes.filter(n=>n.id!==args[0]));
+    }
+    return true;
+  }
   function rebuild(){state=Learning.replay(all(),[...events.values()]);}
   function unsynced(){return [...events.values()].filter(e=>!e.synced);}
   function status(){
@@ -3045,6 +3115,7 @@ var Learning = (function () {
         sameAccount(auth.data.session);
         changed+=await pullEvents();
         if(await refreshCustom())changed++;
+        if(await refreshNotes())changed++;
         changed+=await baseline();
         await pushEvents();
         online=true;lastError='';
@@ -3233,7 +3304,7 @@ var Learning = (function () {
     state.profile.settings=released(state.profile.settings);
     const active=()=>{const today=Learning.day(Date.now());return state.sessions.find(s=>!s.completedAt&&!s.closedAt&&s.total&&Learning.day(s.startedAt)===today);};
     if(method==='getDashboard')return fresh();
-    if(method==='exportLearningBackup')return {format:'jepop-backup',version:2,exportedAt:Date.now(),data:clone({profile:state.profile,records:state.records,sessions:state.sessions}),events:[...events.values()].map(({synced,...e})=>e)};
+    if(method==='exportLearningBackup')return {format:'jepop-backup',version:2,exportedAt:Date.now(),data:clone({profile:state.profile,records:state.records,sessions:state.sessions}),events:[...events.values()].map(({synced,...e})=>e),aiNotes:clone(notes)};
     if(method==='updateSettings'){await record('settings',{settings:released(args[0])});if(pushState()==='enabled')syncPushSubscription(true);return fresh();}
     if(method==='startSession'){
       const current=active();if(current)return clone(current);
@@ -3323,6 +3394,7 @@ var Learning = (function () {
       }
       return {added:savedRows.map(customWord),prioritized,dashboard:fresh()};
     }
+    if(['addNote','linkNote','deleteNote'].includes(method))return noteAction(method,args);
     if(method==='reportProblem'){
       const row={id:uid(),...args[0]};await db.put('outbox',{id:row.id,table:'vocabulary_reports',row});sync();return true;
     }
@@ -3366,6 +3438,7 @@ var Learning = (function () {
       // The reading table takes a moment to build; do it while the learner looks at the home page.
       Learning.setVocabulary(words);setTimeout(()=>Learning.prepareReadings(),2000);
       try{custom=(await cache.get('kv',customKey()))?.rows||[];}catch(e){custom=[];}merged=null;
+      try{notes=(await db.get('kv','ai_notes'))?.rows||[];}catch(e){notes=[];}
       for(const event of await db.all('events')){events.set(event.id,event);if(event.at>lastAt)lastAt=event.at;}
       rebuild();
       // Wait briefly for other devices' answers; after that, sync continues in the background.
@@ -3386,6 +3459,7 @@ var Learning = (function () {
     forecast:settings=>Learning.forecast(all(),state.records,released(settings),Date.now()),
     words:()=>all(),
     records:()=>state.records,
+    notes:()=>notes,
     vocabAi,
     pushSupported,
     pushState,
@@ -3426,7 +3500,8 @@ const topics = {all:'全部主題',daily:'日常生活',travel:'日本旅行',fo
 const WORD_PAGE_SIZE = 60, TYPO_DELAY_MS = 1500;
 const AUDIO_BASE = 'https://lsoadcuagkqahwobfrbq.supabase.co/storage/v1/object/public/audio/';
 const AUDIO_LEVELS = new Set(['N5', 'N4', 'N3']);
-const state = {page:'home',data:null,session:null,feedback:null,answeredQuestion:null,busy:false,filter:'all',levelFilter:'all',wordLimit:WORD_PAGE_SIZE,search:'',retry:null,draft:{},storage:true,showPostHints:false,ai:{open:false,loading:false,messages:[],questionId:''}};
+const state = {page:'home',data:null,session:null,feedback:null,answeredQuestion:null,busy:false,filter:'all',levelFilter:'all',wordLimit:WORD_PAGE_SIZE,search:'',retry:null,draft:{},storage:true,showPostHints:false,ai:{open:false,loading:false,messages:[],questionId:''},notes:freshNotes()};
+function freshNotes(){return {search:'',open:new Set(),link:null};}
 function uid() {return window.crypto?.randomUUID ? crypto.randomUUID() : 'learner_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);}
 function readLocal(key) {try{return localStorage.getItem(key);}catch(e){state.storage=false;return null;}}
 function writeLocal(key,value) {try{localStorage.setItem(key,value);}catch(e){state.storage=false;}}
@@ -3533,6 +3608,7 @@ function go(page){
   if(state.page==='grammar'&&page!=='grammar')unmountGrammar();
   if(state.page==='kanji'&&page!=='kanji'){clearTimeout(state.kanjiTimer);if(state.kanji?.phase==='play')state.kanji.phase='setup';}
   if(page==='words')state.wordLimit=WORD_PAGE_SIZE;
+  state.notes=freshNotes();
   if(state.data)$('error-panel').hidden=true;
   state.page=page;render();window.scrollTo({top:0,behavior:'instant'});
   if(state.data&&(state.stale||state.shownDay!==day()))refreshData();
@@ -3551,7 +3627,7 @@ async function refreshData(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.data&&state.shownDay!==day())refreshData();});
 function render(){
   if(!state.data)return;header();
-  document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===state.page||(['quiz','kanji'].includes(state.page)&&b.dataset.page==='home'));b.setAttribute('aria-current',b.classList.contains('active')?'page':'false');});
+  document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===state.page||(['quiz','kanji'].includes(state.page)&&b.dataset.page==='home')||(state.page==='notes'&&b.dataset.page==='words'));b.setAttribute('aria-current',b.classList.contains('active')?'page':'false');});
   if(state.page==='grammar'){
     $('main').innerHTML=grammarView();
     document.body.classList.toggle('quiz-mode',false);
@@ -3559,7 +3635,7 @@ function render(){
     mountGrammarHost();
     return;
   }
-  const view={home:homeView,words:wordsView,stats:statsView,settings:settingsView,quiz:quizView,summary:summaryView,kanji:kanjiView}[state.page]||homeView;
+  const view={home:homeView,words:wordsView,notes:notesView,stats:statsView,settings:settingsView,quiz:quizView,summary:summaryView,kanji:kanjiView}[state.page]||homeView;
   const markup=view(),existing=$('main').querySelector?.('.quiz-layout');
   if(state.page==='quiz'&&existing&&document.createRange){
     // Keep the actual form and input mounted: replacing a focused input dismisses mobile keyboards.
@@ -3685,10 +3761,37 @@ function aiDrawerHtml(q){
 }
 function aiMessagesHtml(){
   const chips=['這個字跟近義詞差在哪？','拆解這句例句的文法','再給我 2 個生活實用短句'];
-  return `${!state.ai.messages.length?`<p class="note" style="margin:0">預設已帶入本題單字、例句與解析，直接提問或點選下方問題：</p><div class="ai-chips">${chips.map(c=>`<button type="button" class="ai-chip" data-ai-chip="${esc(c)}" ${state.ai.loading?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
-        ${state.ai.messages.map(m=>`<div class="ai-msg ${m.role==='user'?'user':'model'}">${aiFormatText(m.text)}</div>`).join('')}
+  return `${savedNotesHtml()}${!state.ai.messages.length?`<p class="note" style="margin:0">預設已帶入本題單字、例句與解析，直接提問或點選下方問題：</p><div class="ai-chips">${chips.map(c=>`<button type="button" class="ai-chip" data-ai-chip="${esc(c)}" ${state.ai.loading?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
+        ${state.ai.messages.map((m,i)=>`<div class="ai-msg ${m.role==='user'?'user':'model'}">${aiFormatText(m.text)}</div>${m.role==='user'||m.failed?'':keepButton(m,i)}`).join('')}
         ${state.ai.loading?'<div class="ai-msg model loading">AI 思考中…</div>':''}`;
 }
+// ── AI 筆記：replies the learner kept. They appear only after answering, because they usually contain the answer. ──
+function allNotes(){return window.epopCloud?.notes?.()||[];}
+function notesFor(wordId){return allNotes().filter(n=>n.word_id===wordId||n.linked_ids.includes(wordId));}
+function noteDay(n){return new Intl.DateTimeFormat('zh-TW',{year:'numeric',month:'numeric',day:'numeric',timeZone:'Asia/Taipei'}).format(new Date(n.created_at));}
+function noteKept(m){return !!m.noteId&&allNotes().some(n=>n.id===m.noteId);}
+function keepButton(m,i){
+  const kept=noteKept(m);
+  return `<button type="button" class="ai-keep ${kept?'kept':''}" data-note-keep="${i}" aria-pressed="${kept}" ${m.saving?'disabled':''}>${m.saving?(kept?'取消中…':'儲存中…'):kept?'✓ 已存':'📝 存成筆記'}</button>`;
+}
+// Replies kept in this conversation already show 「✓ 已存」 below, so only earlier notes are listed on top.
+function savedNotesHtml(){
+  const here=new Set(state.ai.messages.map(m=>m.noteId)),wordId=state.answeredQuestion?.wordId;
+  const list=notesFor(wordId).filter(n=>!here.has(n.id));if(!list.length)return '';
+  return `<section class="ai-saved" aria-label="AI 筆記"><strong>📝 你的 AI 筆記</strong>${list.map((n,i)=>`<details ${!i&&!state.ai.messages.length?'open':''}><summary>${esc(n.question)}<small>${n.word_id===wordId?'':esc(n.word)+' · '}${noteDay(n)}</small></summary><div class="note-text">${aiFormatText(n.reply)}</div></details>`).join('')}</section>`;
+}
+async function toggleKeep(i){
+  const ai=state.ai,m=ai.messages[i],q=state.answeredQuestion;if(!m||!q||m.saving)return;
+  const redraw=()=>{if(state.ai===ai&&ai.open&&state.page==='quiz')renderAi();};
+  const remove=noteKept(m);m.saving=true;m.noteId=m.noteId||uid();redraw();
+  try{
+    if(remove){await api('deleteNote',m.noteId);m.noteId='';}
+    else await api('addNote',{id:m.noteId,word_id:q.wordId,word:q.word,reading:allWordsList().find(w=>w.id===q.wordId)?.kana||q.reading,sentence:speechText(q.sentence),question:ai.messages[i-1]?.text,reply:m.text});
+  }catch(e){notify(noteError(e));}
+  finally{m.saving=false;redraw();}
+}
+function noteError(e){const m=e?.message||'';return /failed to fetch|networkerror|load failed|逾時/i.test(m)?'連線失敗，AI 筆記沒有更新，請確認網路後再試一次。':/[\u3400-\u9fff]/.test(m)?m:'AI 筆記暫時無法更新，請稍後再試。';}
+
 // Only the drawer changes when a message is sent or answered; the page behind it is left alone.
 function renderAi(){
   if(!$('main').querySelector?.('.ai-overlay')){render();return;}
@@ -3715,7 +3818,7 @@ function quizView(){
       <div id="answer-status" class="answer-status" role="status" ${state.draft.pending?'':'hidden'}>${state.draft.pending?'正在儲存…':''}</div>
       <div class="answer-row">
         <div class="input-box">${firstKana?`<span class="hint-prefix" aria-label="提示首字">${esc(firstKana)}</span>`:''}<input id="answer-input" class="answer-input ${feedback?.correct?'correct':''}" type="text" lang="ja" autocomplete="off" spellcheck="false" enterkeyhint="${feedback?'next':'done'}" placeholder="${firstKana?'接續輸入其餘字元…':'輸入答案…'}" value="${esc(feedback?'':state.draft.answer||'')}" aria-busy="${!!state.draft.pending}"></div>
-        <span class="answer-action">${feedback?`${button('✨ 問 AI','ai-open','secondary','type="button"')}${button(feedback.completed?'查看成果 →':'下一題 →','next','','type="button"')}`:button(hints===0?'提示':hints===1?'<svg class="hint-speaker-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>':'看解答',hints>=2?'reveal':'hint','secondary',`type="button" title="${hints===0?'提示 1 · 首個假名':hints===1?'提示 2 · 朗讀整句':'看解答'}"${hints===1?' aria-label="再提示 · 朗讀整句"':''} ${state.draft.pending?'disabled':''}`)}</span>
+        <span class="answer-action">${feedback?`${button('✨ 問 AI'+(notesFor(q.wordId).length?` · 📝${notesFor(q.wordId).length}`:''),'ai-open','secondary','type="button"')}${button(feedback.completed?'查看成果 →':'下一題 →','next','','type="button"')}`:button(hints===0?'提示':hints===1?'<svg class="hint-speaker-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>':'看解答',hints>=2?'reveal':'hint','secondary',`type="button" title="${hints===0?'提示 1 · 首個假名':hints===1?'提示 2 · 朗讀整句':'看解答'}"${hints===1?' aria-label="再提示 · 朗讀整句"':''} ${state.draft.pending?'disabled':''}`)}</span>
       </div>
     </form>
   </div>${aiDrawerHtml(q)}`;
@@ -3888,7 +3991,7 @@ async function sendAiQuestion(questionText){
     const reply=await window.epopCloud.askAi(ctx,ai.messages);
     ai.messages.push({role:'model',text:reply});
   }catch(e){
-    ai.messages.push({role:'model',text:'⚠️ '+(e.message||'AI 暫時無法回應，請稍後再試。')});
+    ai.messages.push({role:'model',failed:true,text:'⚠️ '+(e.message||'AI 暫時無法回應，請稍後再試。')});
   }finally{
     ai.loading=false;
     // A late reply belongs to its own conversation: the learner may be on another question or page by now.
@@ -3949,6 +4052,7 @@ function wordsView(){
     <div><div class="page-date">共 ${d.words.length.toLocaleString()} 個詞彙 · 收藏 ${d.favorites} 個</div><h1>我的單字</h1></div>
     <button class="pill-action spot-action" data-action="spot-open">＋ 新增單字</button>
   </div>
+  <button type="button" class="notes-entry" data-action="notes"><span>📝 AI 筆記</span><span class="muted">${allNotes().length} 則 →</span></button>
   <div class="search-box">
     <input id="word-search" type="search" aria-label="搜尋日文、假名或中文" placeholder="搜尋單字、假名讀音或中文意思…" value="${esc(state.search)}">
   </div>
@@ -3962,6 +4066,89 @@ function wordsView(){
   </div>
   ${state.filter==='custom'?customBar(d):''}
   <div id="word-results">${wordRows()}</div>`;
+}
+function notesView(){
+  return `<div class="page-head">
+    <div><button class="text-link" data-action="words">← 字庫</button><h1>AI 筆記</h1></div>
+  </div>
+  <div class="search-box"><input id="note-search" type="search" aria-label="搜尋 AI 筆記" placeholder="搜尋單字、問題或回覆內容…" value="${esc(state.notes.search)}"></div>
+  <div id="note-results">${noteRows()}</div>
+  ${linkSheetHtml()}`;
+}
+function linkedWords(n){const ids=new Set(n.linked_ids);return ids.size?allWordsList().filter(w=>ids.has(w.id)):[];}
+function noteRows(){
+  const all=allNotes(),raw=state.notes.search.trim().toLowerCase(),needle=Learning.normalize(raw)||raw;
+  if(!all.length)return '<div class="panel"><div class="empty">還沒有 AI 筆記。練習作答後按「✨ 問 AI」，看到想留下的回覆就按「📝 存成筆記」。</div></div>';
+  const list=all.map(n=>({n,linked:linkedWords(n)})).filter(({n,linked})=>{
+    if(!needle)return true;
+    const text=[n.word,n.reading,n.question,n.reply,...linked.flatMap(w=>[w.word,w.kana])].join('\n');
+    return text.toLowerCase().includes(raw)||text.split('\n').some(line=>Learning.normalize(line).includes(needle));
+  });
+  if(!list.length)return '<div class="panel"><div class="empty">沒有符合的筆記。</div></div>';
+  return `<div class="word-list-meta"><span>共 ${list.length} 則</span></div><div class="panel note-list">${list.map(({n,linked})=>{
+    const open=state.notes.open.has(n.id);
+    return `<article class="note-item ${open?'open':''}">
+      <button type="button" class="note-toggle" data-note-toggle="${esc(n.id)}" aria-expanded="${open}">
+        <span class="note-head"><b>${esc(n.word)}</b><span class="kana">${esc(n.reading)}</span><small>${noteDay(n)}</small></span>
+        <span class="note-question">${esc(n.question)}</span>
+        <span class="note-text">${aiFormatText(n.reply)}</span>
+      </button>
+      ${linked.length?`<p class="note-linked">關聯：${open?linked.map(w=>esc(w.word)).join('、'):linked.length+' 個單字'}</p>`:''}
+      ${open?`${n.sentence?`<p class="note-sentence">當時例句：${esc(n.sentence)}</p>`:''}<div class="actions"><button type="button" class="button secondary small" data-note-link="${esc(n.id)}">＋ 關聯單字</button><button type="button" class="button ghost small" data-note-delete="${esc(n.id)}">刪除</button></div>`:''}
+    </article>`;}).join('')}</div>`;
+}
+async function deleteNote(id){
+  const n=allNotes().find(x=>x.id===id);if(!n)return;
+  if(!confirm(`確定要刪除「${n.word}」的這則 AI 筆記嗎？刪除後無法復原。`))return;
+  await task(async()=>{try{await api('deleteNote',id);}catch(e){throw new Error(noteError(e));}state.notes.open.delete(id);render();notify('已刪除筆記。');});
+}
+// Linking: the note is also offered after answering any of the picked words.
+const LINK_RESULTS=60;
+function openLink(id){const n=allNotes().find(x=>x.id===id);if(!n)return;state.notes.link={id,search:'',picked:new Set(n.linked_ids)};render();$('link-search')?.focus?.();}
+function closeLink(){state.notes.link=null;render();}
+function linkMatches(){
+  const {link}=state.notes,raw=link.search.trim().toLowerCase(),needle=Learning.normalize(raw)||raw;if(!needle)return [];
+  const own=allNotes().find(n=>n.id===link.id)?.word_id,levels=['自建','N5','N4','N3','N2','N1'];
+  // 「月」 should list 一月 to 十二月 before words that merely mention it.
+  const rank=w=>{const names=[Learning.normalize(w.word),Learning.normalize(w.kana)];return names.includes(needle)?0:names[0].endsWith(needle)?1:names.some(t=>t.includes(needle))?2:3;};
+  return allWordsList().filter(w=>w.id!==own&&(searchKey(w).includes(needle)||searchKey(w).includes(raw)))
+    .map((w,i)=>({w,i,r:rank(w),l:levels.indexOf(w.level)})).sort((a,b)=>a.r-b.r||a.l-b.l||a.i-b.i).map(x=>x.w);
+}
+function linkPickedHtml(){
+  const {picked}=state.notes.link,words=picked.size?allWordsList().filter(w=>picked.has(w.id)):[];
+  return words.length?words.map(w=>`<button type="button" class="ai-chip" data-link-remove="${esc(w.id)}" aria-label="移除${esc(w.word)}">${esc(w.word)} ✕</button>`).join(''):'<span class="muted">還沒有關聯其他單字。</span>';
+}
+function linkResultsHtml(){
+  const link=state.notes.link,list=linkMatches();
+  if(!link.search.trim())return '<p class="muted">搜尋後可以一次勾選多個，例如「月」。</p>';
+  if(!list.length)return '<p class="muted">找不到符合的單字。</p>';
+  return list.slice(0,LINK_RESULTS).map(w=>`<label class="link-row"><input type="checkbox" data-link-pick="${esc(w.id)}" ${link.picked.has(w.id)?'checked':''}><b>${esc(w.word)}</b><span class="kana">${esc(w.kana)}</span><small>${esc(w.meaning)}</small></label>`).join('')
+    +(list.length>LINK_RESULTS?`<p class="muted">還有 ${list.length-LINK_RESULTS} 個，請輸入更完整的字。</p>`:'');
+}
+function linkSheetHtml(){
+  const link=state.notes.link,n=link&&allNotes().find(x=>x.id===link.id);if(!n)return '';
+  return `<div class="spot-overlay" data-action="link-backdrop"><section class="spot-sheet" role="dialog" aria-modal="true" aria-label="關聯單字">
+    <div class="spot-head"><strong>「${esc(n.word)}」筆記的關聯單字</strong><button class="ai-close" type="button" data-action="link-close" aria-label="關閉">✕</button></div>
+    <div class="spot-body">
+      <p class="muted link-intro">練到這些字時，作答後也會看到這則筆記。</p>
+      <div id="link-picked" class="ai-chips">${linkPickedHtml()}</div>
+      <div class="search-box"><input id="link-search" type="search" aria-label="搜尋要關聯的單字" placeholder="搜尋單字、假名或中文…" value="${esc(link.search)}"></div>
+      <div id="link-results">${linkResultsHtml()}</div>
+    </div>
+    <div class="link-foot">${button('取消','link-close','ghost')}${button('儲存','link-save','cta')}</div>
+  </section></div>`;
+}
+function pickLink(id,on){
+  const {picked}=state.notes.link;if(on)picked.add(id);else picked.delete(id);
+  $('link-picked').innerHTML=linkPickedHtml();$('link-results').innerHTML=linkResultsHtml();
+}
+async function saveLink(){
+  const link=state.notes.link;if(!link)return;
+  await task(async()=>{
+    // The sheet covers the error panel, so a failure is shown as a notice and the picks are kept.
+    try{await api('linkNote',link.id,[...link.picked]);}catch(e){notify(noteError(e));if(!allNotes().some(n=>n.id===link.id))closeLink();return;}
+    state.notes.link=null;render();notify('已更新關聯單字。');
+  });
 }
 function customBar(d){
   const n=d.words.filter(w=>w.isCustom).length;
@@ -4668,10 +4855,11 @@ function downloadJson(name,value){const url=URL.createObjectURL(new Blob([JSON.s
 async function exportBackup(){await task(async()=>{const backup=await api('exportLearningBackup');backup.draft=state.draft;downloadJson('日日勉強日-進度-'+day()+'.json',backup);notify('備份已匯出，請保留在安全的位置。');});}
 function forecastHtml(f){if(!f)return '';return f.overloaded?`<div class="warning-panel" role="status"><strong>新字可能太多，複習會來不及</strong><p>預估未來 30 天平均每天約 ${f.average} 題到期複習，超過每日複習名額 ${f.reviewSlots} 題。建議降低新字比例，或提高每日題數。</p></div>`:`<p class="note">預估未來 30 天平均每天約 ${f.average} 題到期複習（每日複習名額 ${f.reviewSlots} 題，目前的步調來得及）。</p>`;}
 function settingsForecast(){const box=$('forecast-warning');if(!box||!window.epopCloud)return;box.innerHTML=forecastHtml(window.epopCloud.forecast({...state.data.profile.settings,goal:Number($('setting-goal').value),newRatio:Number($('setting-new-ratio').value),level:$('setting-level').value}));}
-document.addEventListener('change',e=>{if(e.target.id==='spot-batch-file'){spotBatchFile(e.target.files?.[0]);e.target.value='';return;}if(e.target.dataset?.batchAction!==undefined){const idx=Number(e.target.dataset.batchAction),item=spot.batchItems.find(x=>x.index===idx);if(item){item.action=e.target.type==='checkbox'?(e.target.checked?'add':'skip'):e.target.value;renderSpot();}return;}if(e.target.id==='kanji-auto'&&state.kanji){state.kanji.auto=e.target.checked;saveKanjiSettings({scope:state.kanji.scope,count:state.kanji.count,auto:state.kanji.auto});return;}if(['setting-goal','setting-new-ratio','setting-level'].includes(e.target.id))settingsForecast();if(e.target.id==='setting-voicevox'){writeLocal('voicevox',e.target.checked?'on':'off');notify(e.target.checked?'已開啟 N5～N3 VOICEVOX 自然語音。':'已改用裝置內建語音。');}if(e.target.id==='setting-voice'){writeLocal('voice',e.target.value);speak(VOICE_SAMPLE);}if(e.target.id==='setting-sound'){writeLocal('sound',e.target.checked?'on':'off');if(e.target.checked)chime();}});
+document.addEventListener('change',e=>{if(e.target.dataset?.linkPick){pickLink(e.target.dataset.linkPick,e.target.checked);return;}if(e.target.id==='spot-batch-file'){spotBatchFile(e.target.files?.[0]);e.target.value='';return;}if(e.target.dataset?.batchAction!==undefined){const idx=Number(e.target.dataset.batchAction),item=spot.batchItems.find(x=>x.index===idx);if(item){item.action=e.target.type==='checkbox'?(e.target.checked?'add':'skip'):e.target.value;renderSpot();}return;}if(e.target.id==='kanji-auto'&&state.kanji){state.kanji.auto=e.target.checked;saveKanjiSettings({scope:state.kanji.scope,count:state.kanji.count,auto:state.kanji.auto});return;}if(['setting-goal','setting-new-ratio','setting-level'].includes(e.target.id))settingsForecast();if(e.target.id==='setting-voicevox'){writeLocal('voicevox',e.target.checked?'on':'off');notify(e.target.checked?'已開啟 N5～N3 VOICEVOX 自然語音。':'已改用裝置內建語音。');}if(e.target.id==='setting-voice'){writeLocal('voice',e.target.value);speak(VOICE_SAMPLE);}if(e.target.id==='setting-sound'){writeLocal('sound',e.target.checked?'on':'off');if(e.target.checked)chime();}});
 const VOICE_SAMPLE='毎日少しずつ日本語を勉強しています。';
 document.addEventListener('click',e=>{
   if(e.target?.dataset?.action==='ai-backdrop'){closeAi();return;}
+  if(e.target?.dataset?.action==='link-backdrop'){if(!state.busy)closeLink();return;}
   const sb=e.target.closest?.('[data-spot]');
   if(sb&&(sb.dataset.spot!=='backdrop'||e.target===sb)){if(!sb.disabled&&!state.busy)spotAction(sb.dataset.spot,sb);return;}
   if(e.target.closest?.('#spot-layer'))return;
@@ -4679,6 +4867,11 @@ document.addEventListener('click',e=>{
   if(state.page==='grammar')return;
   const b=e.target.closest('button');if(!b||b.disabled||state.busy)return;
   if(b.dataset.aiChip){sendAiQuestion(b.dataset.aiChip);return;}
+  if(b.dataset.noteKeep!==undefined){toggleKeep(Number(b.dataset.noteKeep));return;}
+  if(b.dataset.noteToggle){const {open}=state.notes,id=b.dataset.noteToggle;if(!open.delete(id))open.add(id);$('note-results').innerHTML=noteRows();return;}
+  if(b.dataset.noteLink){openLink(b.dataset.noteLink);return;}
+  if(b.dataset.noteDelete){deleteNote(b.dataset.noteDelete);return;}
+  if(b.dataset.linkRemove){pickLink(b.dataset.linkRemove,false);return;}
   if(b.dataset.session){const session=state.data.recent.find(s=>s.id===b.dataset.session);if(session){state.session=session;go('summary');}return;}
   if(b.dataset.filter){state.filter=b.dataset.filter;state.wordLimit=WORD_PAGE_SIZE;render();return;}
   if(b.dataset.level){state.levelFilter=b.dataset.level;state.wordLimit=WORD_PAGE_SIZE;render();return;}
@@ -4695,6 +4888,8 @@ document.addEventListener('click',e=>{
   if(action==='next'&&justRevealed())return;
   if(action==='ai-open'){openAi();return;}
   if(action==='ai-close'){closeAi();return;}
+  if(action==='link-close'){closeLink();return;}
+  if(action==='link-save'){saveLink();return;}
   if(action==='toggle-hints'){state.showPostHints=!state.showPostHints;render();return;}
   if(action==='spot-open'){openSpot();return;}
   if(action==='spot-import'){openSpot({tab:'batch'});return;}
@@ -4717,7 +4912,7 @@ document.addEventListener('click',e=>{
   if(action==='report-open'){state.reporting=true;render();document.querySelector('.report-form')?.scrollIntoView?.({block:'nearest'});return;}
   if(action==='report-cancel'){resetReport();render();return;}
   if(action==='report-send'){sendReport();return;}
-  if(['home','words','stats','settings','summary'].includes(action)){go(action);return;}
+  if(['home','words','notes','stats','settings','summary'].includes(action)){go(action);return;}
   if(action==='start-new')start(b.dataset.kind,true);
   else if(action==='start')start(b.dataset.kind);
   else if(action==='hint')hint();
@@ -4764,12 +4959,13 @@ document.addEventListener('submit',e=>{if(e.target.id==='spot-form'){e.preventDe
 document.addEventListener('compositionstart',e=>{if(e.target.id==='answer-input'){state.composing=true;clearTimeout(state.liveHintTimer);}});
 document.addEventListener('compositionend',e=>{if(e.target.id!=='answer-input')return;setTimeout(()=>{state.composing=false;if(state.page==='quiz'&&$('answer-input')===e.target)checkLiveAnswer();},0);});
 document.addEventListener('keydown',e=>{
+  if(state.notes.link){if(e.key==='Escape'&&!state.busy)closeLink();return;}
   if(spot.open){if(e.key==='Escape')closeSpot();return;}
   if(state.page==='kanji'&&state.kanji?.phase==='play'&&!['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)){
     const k=state.kanji;if(!k.answers[k.index]&&/^[1-4]$/.test(e.key)&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();kanjiPick(Number(e.key)-1);return;}
     if(k.answers[k.index]&&(e.key==='Enter'||e.key===' ')){e.preventDefault();kanjiNext();return;}
   }if(e.target.id==='next-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!state.busy)next();return;}if(e.target.id==='answer-input'&&e.key==='Enter'&&(e.isComposing||state.composing||e.keyCode===229)){e.preventDefault();}});
-document.addEventListener('input',e=>{if(e.target.id==='spot-batch-text'){spot.batchText=e.target.value;return;}if(['report-note','report-category'].includes(e.target.id))state.reportDraft={category:$('report-category').value,note:$('report-note').value};if(e.target.id==='word-search'){state.search=e.target.value;state.wordLimit=WORD_PAGE_SIZE;$('word-results').innerHTML=wordRows();}if(e.target.id==='answer-input'&&!state.feedback&&!state.draft.pending){state.draft.answer=e.target.value;saveDraft();if(!e.isComposing&&!state.composing)return checkLiveAnswer();}});
+document.addEventListener('input',e=>{if(e.target.id==='note-search'){state.notes.search=e.target.value;$('note-results').innerHTML=noteRows();return;}if(e.target.id==='link-search'){state.notes.link.search=e.target.value;$('link-results').innerHTML=linkResultsHtml();return;}if(e.target.id==='spot-batch-text'){spot.batchText=e.target.value;return;}if(['report-note','report-category'].includes(e.target.id))state.reportDraft={category:$('report-category').value,note:$('report-note').value};if(e.target.id==='word-search'){state.search=e.target.value;state.wordLimit=WORD_PAGE_SIZE;$('word-results').innerHTML=wordRows();}if(e.target.id==='answer-input'&&!state.feedback&&!state.draft.pending){state.draft.answer=e.target.value;saveDraft();if(!e.isComposing&&!state.composing)return checkLiveAnswer();}});
 document.addEventListener('DOMContentLoaded',()=>{$('retry-button').onclick=()=>state.retry?.();document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};if(window.epopCloud)window.epopCloud.onChange=refreshData;if(!state.storage)notify('瀏覽器阻擋儲存，關閉頁面後可能無法取回此學習檔案。');task(async()=>{if(window.epopCloud&&!await window.epopCloud.init())return;state.data=await api('getDashboard');state.shownDay=day();render();});});
 </script>
 
