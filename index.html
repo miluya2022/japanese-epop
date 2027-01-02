@@ -2142,6 +2142,9 @@ var Learning = (function () {
   // either pool covers the other's shortfall, and remaining slots go to priority words first, then new words.
   function plan(words, records, s, now) {
     var n = slots(s), today = day(now);
+    // "Practice today" requests always get some room, even at 0% new words; a large batch of them still leaves most slots to reviews.
+    var asked = words.filter(function (w) { var p = records[w.id]; return p && p.priority && !p.seen; }).length;
+    n.review = Math.min(n.review, n.total - Math.min(asked, Math.max(n.fresh, Math.round(n.total / 4))));
     var due = candidates(words, records, s, 'review', now);
     var overdue = due.filter(function (w) { return day(records[w.id].due) < today; });
     var dueToday = due.filter(function (w) { return day(records[w.id].due) >= today; });
@@ -2156,11 +2159,15 @@ var Learning = (function () {
     reviews.forEach(function (x) { used[x.word.id] = true; });
     // Priority words (unlearned spotted words and "practice today" requests) fill the new-word slots first
     // (plus any unused review slots), so a large batch import never crowds out due reviews.
-    var priorityPool = words.filter(function (w) { return !used[w.id] && isPriority(w, records[w.id]); }).sort(function (a, b) {
+    var oldestFirst = function (a, b) {
       var pa = records[a.id] || {}, pb = records[b.id] || {};
       return (pa.priorityAt || a.createdAt || 0) - (pb.priorityAt || b.createdAt || 0) || a.id.localeCompare(b.id);
-    });
-    var priority = priorityPool.slice(0, Math.max(0, n.total - reviews.length));
+    };
+    // When not all of them fit, requested words come before imported ones that are merely new.
+    var wanted = function (w) { return (records[w.id] || {}).priority ? 0 : 1; };
+    var priorityPool = words.filter(function (w) { return !used[w.id] && isPriority(w, records[w.id]); })
+      .sort(function (a, b) { return wanted(a) - wanted(b) || oldestFirst(a, b); });
+    var priority = priorityPool.slice(0, Math.max(0, n.total - reviews.length)).sort(oldestFirst);
     priority.forEach(function (w) { used[w.id] = true; });
     var pool = candidates(words, records, s, 'daily', now).filter(function (w) { return !used[w.id] && !(records[w.id] || {}).seen && !isPriority(w, records[w.id]); });
     var fresh = diverse(pool, Math.max(0, n.total - reviews.length - priority.length)).map(function (w) { return {word: w, overdue: false}; });
@@ -2637,19 +2644,39 @@ var Learning = (function () {
     });
   }
   // Index of every reading per written form, plus words per kanji, shared by all questions of a round.
+  // Readings that are also right for the written word but are not in the word bank, so they are never wrong options.
+  // Reviewed list: JLPT/reports/kanji-readings-2027-01-02.html
+  var OTHER_READINGS = {};
+  ('三つ:みつ 四つ:よつ 六つ:むつ 八つ:やつ 頃:ころ 本当:ほんと 大丈夫:だいじょぶ 五:いつ 側:かわ,そば 入り口:いりくち 格好:かっこ 放る:ほる 人数:にんず 指示:しし 現存:げんぞん 古本:ふるぼん ' +
+   '中指:ちゅうし 音楽家:おんがっか 研究所:けんきゅうしょ 洗濯機:せんたっき 奨学金:しょうがっきん 大雪:たいせつ 悪口:わるぐち 換算:かんざん 賢者:けんしゃ 奥深い:おくぶかい 大部:だいぶ 玄人:くろと ' +
+   '審判:しんばん 停留所:ていりゅうしょ 的確:てっかく 前半:ぜんぱん 早口:はやぐち 両国:りょうごく 編者:へんしゃ 逆効果:ぎゃっこうか 少人数:しょうにんず 道程:みちのり 行きずり:いきずり 依存:いぞん ' +
+   '足手まとい:あしてまとい 賃金:ちんきん 落葉:おちば はけ口:はけくち 食いしん坊:くいしんぼ 悪玉:あくたま 愛想笑い:あいそうわらい 大口:おおくち 若木:わかき 既存:きぞん 甲斐性:かいしょ 愛想:あいそう ' +
+   '着替える:きかえる 使い勝手:つかいかって 寄贈:きそう 修復:しゅふく 細胞:さいほう 群衆:ぐんしゅ 共存:きょうぞん 女房:にょうぼ 修業:しゅうぎょう 親方:おやがた 面倒臭い:めんどくさい 過不足:かぶそく ' +
+   '一本調子:いっぽんちょうし 言うまでもない:ゆうまでもない 一:ひとつ 半分:はんぷん 二十:はたち 朝:ちょう 塩:えん 様:ざま 大:たい 戻る:もとる 止める:やめる 大勢:たいせい 上る:あがる 建て:たて 不:ぶ ' +
+   '大家:たいか 破れる:われる 間:けん 訳:やく 吐く:つく 自ら:おのずから 下す:おろす 離れ:はなれ この頃:このころ 祭:まつり 遣い:つかい 旬:じゅん 手書き:てかき 大手:おおで 境界:きょうがい ' +
+   '分別:ふんべつ 我:わが 丈:だけ 殻:がら 映える:ばえる 足取り:あしとり 素地:きじ 栄える:はえる 網:もう 雛:ひよこ').split(' ').forEach(function (item) {
+    var p = item.split(':'); OTHER_READINGS[p[0]] = p[1].split(',');
+  });
   function kanjiIndex(words) {
-    var readings = {}, byChar = {}, stems = [], okurigana = [];
+    var readings = {}, legal = {}, byChar = {}, stems = [], okurigana = [];
     words.forEach(function (w) {
       if (!KANJI.test(w.word || '') || !w.kana) return;
       // Words with okurigana supply choices for each other (預ける／届ける), and the reading of their kanji (とど).
       var fit = okuriganaPattern(w.word), m = fit && normalize(w.kana).match(fit);
       if (m) { okurigana.push({kana: m[0], level: w.level}); if (m.length === 2) stems.push(m[1]); }
       (readings[w.word] = readings[w.word] || {})[normalize(w.kana)] = true;
+      var ok = legal[w.word] = legal[w.word] || {};
+      ok[normalize(w.kana)] = true;
+      (OTHER_READINGS[w.word] || []).forEach(function (k) { ok[k] = true; });
+      // Spellings accepted in an example sentence; skip inflected sentences, whose alternatives are inflected too.
+      (w.examples || []).forEach(function (e) {
+        if (e && !e.form) (e.alt || []).forEach(function (a) { if (!KANJI.test(a)) ok[normalize(a)] = true; });
+      });
       Array.from(w.word).forEach(function (c) {
         if (KANJI.test(c)) (byChar[c] = byChar[c] || []).push(w);
       });
     });
-    return {readings: readings, byChar: byChar, words: words, stems: stems, okurigana: okurigana};
+    return {readings: readings, legal: legal, byChar: byChar, words: words, stems: stems, okurigana: okurigana};
   }
   // The kana visible in the written word, as a pattern its reading must match; null when there are none.
   function okuriganaPattern(written) {
@@ -2705,7 +2732,7 @@ var Learning = (function () {
   // match the okurigana in the question, so a choice cannot be ruled out without knowing the reading.
   function kanjiDistractors(word, index, rng) {
     rng = rng || Math.random;
-    var answer = normalize(word.kana), legal = index.readings[word.word] || {}, picked = [], fit = okuriganaPattern(word.word);
+    var answer = normalize(word.kana), legal = index.legal[word.word] || {}, picked = [], fit = okuriganaPattern(word.word);
     function ok(k) { return k && (!fit || fit.test(k)) && k !== answer && !legal[k] && picked.indexOf(k) < 0 && Math.abs(Array.from(k).length - Array.from(answer).length) <= 3; }
     var chars = Array.from(word.word), first = chars[0], last = chars[chars.length - 1], seen = {};
     var related = [];
@@ -3732,6 +3759,7 @@ function mountGrammarHost(){
       grammarLoad:window.epopCloud?.grammarLoad,
       grammarSave:window.epopCloud?.grammarSave,
       notify,
+      onReportSummary:report=>api('reportProblem',report),
       onAddSpottedWord:({word,context}={})=>openSpot({word,context,auto:true,fromGrammar:true}),
       onSessionModeChange:inSession=>{document.body.classList.toggle('grammar-session-mode',!!inSession);}
     });
@@ -3840,7 +3868,7 @@ function homeView(){
   const d=state.data,s=d.profile.settings,active=d.active,done=d.todayCount>=s.goal,kept=done||d.profile.lastDay===day(),remaining=Math.max(0,s.goal-d.todayCount);
   const pct=Math.min(100,Math.round(d.todayCount/s.goal*100));
   const subText=active?`本輪已完成 ${Learning.completedWords(active)} ／ ${active.total} 題，可隨時接著完成。`
-    :d.due?`待複習 ${d.due} 題${d.overdue?`（含逾期 ${d.overdue} 題）`:''}優先排入，新字 ${s.newRatio}%。`
+    :d.due?`待複習 ${d.due} 題${d.overdue?`（含逾期 ${d.overdue} 題）`:''}${s.newRatio===100?'。新字設為 100%，新字不夠時才會補複習。':`優先排入，新字 ${s.newRatio}%。`}`
     :d.available?'目前無到期複習，這輪將安排新單字。'
     :'目前設定下已無可安排題目，可切換程度或練習錯題與收藏。';
   return `<div class="page-head">

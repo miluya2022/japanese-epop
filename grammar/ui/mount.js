@@ -400,13 +400,12 @@ export function mountGrammarModule(hostEl, bridge = {}) {
     }
   }
 
-  function confirmReplaceDraft(targetLessonId = null, targetKind = 'new_lesson') {
+  function confirmReplaceDraft(targetKind) {
     const draft = storage.loadDraft();
     const ds = draft?.session;
     if (!ds || ds.completed) return true;
     const hasProgress = (ds.stepIndex || 0) > 0 || Boolean((ds.draftInput || '').trim());
     if (!hasProgress) return true;
-    if (targetKind === 'new_lesson' && targetLessonId && ds.lessonId === targetLessonId) return true;
     const title = ds.title || ds.lessonTitle || ds.steps?.[0]?.lessonTitle || '上次練習';
     if (typeof window.confirm === 'function') {
       return window.confirm(`目前還有未完成的「${title}」，要放棄進度並改${targetKind === 'review' ? '做複習' : '練這課'}嗎？`);
@@ -415,7 +414,13 @@ export function mountGrammarModule(hostEl, bridge = {}) {
   }
 
   function startNewLesson(lessonId) {
-    if (!confirmReplaceDraft(lessonId, 'new_lesson')) return;
+    // The same lesson half done: go on from there. "捨棄" on the home page starts it over.
+    const ds = storage.loadDraft()?.session;
+    if (ds && !ds.completed && ds.kind === 'new_lesson' && ds.lessonId === lessonId && ((ds.stepIndex || 0) > 0 || (ds.draftInput || '').trim())) {
+      notify('已接續上次做到一半的進度');
+      return resumeFromDraft(ds);
+    }
+    if (!confirmReplaceDraft('new_lesson')) return;
     return openSession('正在準備課程內容…', async () => {
       const lesson = await loader.getLesson(lessonId);
       if (!lesson) throw new Error('找不到該課程資料');
@@ -424,7 +429,7 @@ export function mountGrammarModule(hostEl, bridge = {}) {
   }
 
   function startReview(plan) {
-    if (!confirmReplaceDraft(null, 'review')) return;
+    if (!confirmReplaceDraft('review')) return;
     return openSession('正在挑選複習新題…', async () => {
       let targetMetas = plan.dueLessons.slice(0, 3);
       if (!targetMetas.length) {
@@ -503,6 +508,7 @@ export function mountGrammarModule(hostEl, bridge = {}) {
       sourceViewer,
       notify,
       onAddSpottedWord: bridge.onAddSpottedWord || null,
+      onReportSummary: bridge.onReportSummary || null,
       onExitToHome: () => {
         endSession();
         subPage = 'home';

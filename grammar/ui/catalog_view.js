@@ -26,7 +26,7 @@ export function renderCatalogView(container, ctx) {
   const findLessons = () => {
     const query = norm(catalogUi.query);
     const wanted = spellings(query);
-    const pool = query ? indexData.lessons : levelLessons;
+    const pool = query && !catalogUi.levelOnly ? indexData.lessons : levelLessons;
     return pool.filter((l) => {
       const rec = state.records[l.id];
       if (query) {
@@ -86,11 +86,15 @@ export function renderCatalogView(container, ctx) {
   // Only the results are redrawn while typing: replacing the search box breaks Japanese/Chinese input methods.
   const resultsEl = container.querySelector('#gm-catalog-results');
   function refreshList() {
-    const isGlobalSearch = Boolean(norm(catalogUi.query));
+    const searching = Boolean(norm(catalogUi.query));
+    if (!searching) catalogUi.levelOnly = false;
+    const isGlobalSearch = searching && !catalogUi.levelOnly;
+    // While every level is searched no level is marked as the current one.
+    container.querySelectorAll('[data-level]').forEach((btn) => btn.classList?.toggle('active', !isGlobalSearch && btn.dataset.level === activeLevel));
     const filtered = findLessons();
     const visible = filtered.slice(0, maxShow());
     resultsEl.innerHTML = `
-    <div class="gm-subtitle">共 ${filtered.length} 課符合條件${isGlobalSearch ? '（跨全部等級搜尋）' : ''}</div>
+    <div class="gm-subtitle">共 ${filtered.length} 課符合條件${isGlobalSearch ? '（跨全部等級搜尋）' : searching ? `（只搜尋 ${activeLevel}，再按一次 ${activeLevel} 搜尋全部等級）` : ''}</div>
 
     <div class="gm-lesson-list">
       ${
@@ -150,7 +154,9 @@ export function renderCatalogView(container, ctx) {
 
   container.querySelectorAll('[data-level]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      onUpdateCatalogUi({ level: btn.dataset.level, limit: 40 });
+      const searching = Boolean(norm(catalogUi.query));
+      const again = catalogUi.levelOnly && btn.dataset.level === activeLevel;
+      onUpdateCatalogUi({ level: btn.dataset.level, levelOnly: searching && !again, limit: 40 });
     });
   });
 

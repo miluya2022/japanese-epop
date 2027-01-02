@@ -603,7 +603,7 @@ export function scheduleGrammarFsrs(prevRecord, rating, nowMs = Date.now()) {
   let intervalDays = 1;
   const prevStability = stability;
   const prevInterval = Math.max(1, prev.intervalDays || prevStability || 1);
-  const hasPrevReview = Boolean(prev.lastReviewedAt && prevStability >= 1);
+  const hasPrevReview = Boolean(prev.lastReviewedAt && reps + lapses > 0);
   const sameDayReview = hasPrevReview && dayNumber(nowMs) === dayNumber(prev.lastReviewedAt);
   // Whole calendar days, like the due date: a lesson due the next morning counts as one full day.
   const elapsedDays = hasPrevReview ? Math.max(0, dayNumber(nowMs) - dayNumber(prev.lastReviewedAt)) : prevInterval;

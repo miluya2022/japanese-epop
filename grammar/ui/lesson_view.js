@@ -41,6 +41,7 @@ export function createLessonController(ctx) {
     onOpenSettings,
     onStartNextNew,
     onAddSpottedWord,
+    onReportSummary,
   } = ctx;
 
   // Ephemeral UI state for current step (also mirrored into session draft for seamless resume)
@@ -373,6 +374,7 @@ export function createLessonController(ctx) {
               <div class="gm-summary-row"><b>接續公式：</b>${esc(cachedSummary.formula)}</div>
               <div class="gm-summary-row"><b>一句語感：</b>${esc(cachedSummary.nuance)}</div>
               <div class="gm-summary-row"><b>避雷提醒：</b>${esc(cachedSummary.watch_out)}</div>
+              ${onReportSummary ? `<button type="button" id="gm-ov-report" class="gm-btn gm-btn-ghost gm-btn-sm" ${stepUi.summaryReported ? 'disabled' : ''}>${stepUi.summaryReported ? '✓ 已回報' : '回報速講有誤'}</button>` : ''}
             </div>
           `
               : ''
@@ -408,6 +410,29 @@ export function createLessonController(ctx) {
     container.querySelector('#gm-ov-source-btn').addEventListener('click', () => {
       persistDraft();
       if (sourceViewer) sourceViewer.open(lesson);
+    });
+    container.querySelector('#gm-ov-report')?.addEventListener('click', async () => {
+      const ui = stepUi;
+      if (ui.summaryReported) return;
+      ui.summaryReported = true;
+      render();
+      try {
+        await onReportSummary({
+          word_id: lesson.id,
+          word: lesson.title,
+          sentence: cachedSummary.formula,
+          translation: `${cachedSummary.nuance}｜${cachedSummary.watch_out}`,
+          category: 'other',
+          note: '文法速講有誤',
+        });
+        if (!disposed) notify('已回報，謝謝！也可以按「重新整理速講」換一個版本。');
+      } catch (err) {
+        ui.summaryReported = false;
+        if (!disposed) {
+          notify(err.message);
+          if (stepUi === ui) render();
+        }
+      }
     });
     container.querySelector('#gm-ov-ai-summary').addEventListener('click', async () => {
       if (!hasAiAccess()) {
