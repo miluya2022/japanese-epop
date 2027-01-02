@@ -2,10 +2,12 @@
 (function(){
   let installPrompt=null,registration=null,waitingWorker=null,replacing=false,dismissed=false;
   const dialog=document.getElementById('app-update-dialog');
+  // Quiz, grammar lesson, kanji round, or a spotted word that is not saved yet: a reload would lose the learner's place.
+  const inExercise=()=>typeof state!=='undefined'&&(state.busy||state.page==='quiz'||(state.page==='kanji'&&state.kanji?.phase==='play')||!!document.body.classList.contains?.('grammar-session-mode')||(typeof spot!=='undefined'&&spot.open&&spotHoldsWork()));
   function offer(){
     waitingWorker=registration?.waiting||null;
     if(!waitingWorker||!navigator.serviceWorker.controller||dismissed||document.visibilityState==='hidden')return;
-    if(typeof state!=='undefined'&&(state.busy||state.page==='quiz'))return;
+    if(inExercise())return;
     if(!dialog.open)dialog.showModal();
   }
   async function check(){
@@ -19,7 +21,7 @@
   document.getElementById('update-later').onclick=()=>{dismissed=true;dialog.close();};
   dialog.addEventListener('cancel',()=>{dismissed=true;});
   document.getElementById('update-now').onclick=()=>{
-    if(typeof state!=='undefined'&&(state.busy||state.page==='quiz')){dialog.close();notify('請先暫停練習再更新。');return;}
+    if(inExercise()){dialog.close();notify('請先暫停練習再更新。');return;}
     waitingWorker?.postMessage({type:'ACTIVATE_UPDATE'});
   };
   if('serviceWorker' in navigator&&window.isSecureContext){
@@ -29,7 +31,7 @@
       reg.update().catch(()=>{});
     }).catch(()=>{});
     // Another tab may activate the update; this tab waits until it is not in an exercise.
-    const reloadWhenIdle=()=>{if(typeof state!=='undefined'&&(state.busy||state.page==='quiz')){setTimeout(reloadWhenIdle,2000);return;}location.reload();};
+    const reloadWhenIdle=()=>{if(inExercise()){setTimeout(reloadWhenIdle,2000);return;}location.reload();};
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(waitingWorker&&!replacing){replacing=true;reloadWhenIdle();}});
   }
   const reopen=()=>{if(document.visibilityState==='visible'){dismissed=false;registration?.update().catch(()=>{});offer();}};

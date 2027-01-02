@@ -802,6 +802,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none !importan
   font-size: 13.5px;
   line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .gm-chat-user {
@@ -866,12 +867,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none !importan
 
 .gm-filter-pills {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-
-.gm-filter-pills::-webkit-scrollbar { display: none; }
 
 .gm-filter-pill {
   padding: 6px 11px;

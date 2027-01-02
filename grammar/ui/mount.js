@@ -407,9 +407,9 @@ export function mountGrammarModule(hostEl, bridge = {}) {
     const hasProgress = (ds.stepIndex || 0) > 0 || Boolean((ds.draftInput || '').trim());
     if (!hasProgress) return true;
     if (targetKind === 'new_lesson' && targetLessonId && ds.lessonId === targetLessonId) return true;
-    const title = ds.lessonTitle || ds.steps?.[0]?.lessonTitle || '上次練習';
+    const title = ds.title || ds.lessonTitle || ds.steps?.[0]?.lessonTitle || '上次練習';
     if (typeof window.confirm === 'function') {
-      return window.confirm(`目前還有未完成的「${title}」，要放棄進度並改練這課嗎？`);
+      return window.confirm(`目前還有未完成的「${title}」，要放棄進度並改${targetKind === 'review' ? '做複習' : '練這課'}嗎？`);
     }
     return true;
   }

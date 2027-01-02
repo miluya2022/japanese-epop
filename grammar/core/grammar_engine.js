@@ -605,7 +605,8 @@ export function scheduleGrammarFsrs(prevRecord, rating, nowMs = Date.now()) {
   const prevInterval = Math.max(1, prev.intervalDays || prevStability || 1);
   const hasPrevReview = Boolean(prev.lastReviewedAt && prevStability >= 1);
   const sameDayReview = hasPrevReview && dayNumber(nowMs) === dayNumber(prev.lastReviewedAt);
-  const elapsedDays = hasPrevReview ? Math.max(0, (nowMs - prev.lastReviewedAt) / DAY_MS) : prevInterval;
+  // Whole calendar days, like the due date: a lesson due the next morning counts as one full day.
+  const elapsedDays = hasPrevReview ? Math.max(0, dayNumber(nowMs) - dayNumber(prev.lastReviewedAt)) : prevInterval;
   const growthScale = !hasPrevReview ? 1 : sameDayReview ? 0 : Math.min(1, elapsedDays / prevInterval);
 
   if (rating === 'again') {

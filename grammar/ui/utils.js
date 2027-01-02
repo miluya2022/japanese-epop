@@ -31,6 +31,8 @@ export function speakJp(text) {
   const clip = clipFor(text);
   if (clip && typeof window.playGrammarClip === 'function') return window.playGrammarClip(clip, String(text));
   window.stopSpeech?.();
+  // Inside the app, use the voice chosen in its settings.
+  if (text && typeof window.speak === 'function') return window.speak(String(text));
   if (!text || !('speechSynthesis' in window)) return false;
   try {
     window.speechSynthesis.cancel();
@@ -60,6 +62,7 @@ export function stopSpeak() {
 let audioCtx = null;
 export function playChime(kind = 'ok') {
   try {
+    if (localStorage.getItem('sound') === 'off') return; // the app's sound setting
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     audioCtx = audioCtx || new Ctx();

@@ -48,11 +48,11 @@ export function createLessonController(ctx) {
     showKana: state.settings.showFurigana !== false,
     hideHint: Boolean(state.settings.hideGuidedHint),
     // Tile
-    selectedTiles: [],
-    tileChecked: false,
-    tileCorrect: false,
+    selectedTiles: Array.isArray(session.draftTiles) ? session.draftTiles : [],
+    tileChecked: Boolean(session.draftTileChecked),
+    tileCorrect: Boolean(session.draftTileCorrect),
     // Trap
-    trapSelectedIdx: null,
+    trapSelectedIdx: session.steps[session.stepIndex]?.options?.[session.draftTrapIdx] ? session.draftTrapIdx : null,
     // Production
     inputText: session.draftInput || '',
     attempt: session.draftAttempt || 1,
@@ -67,12 +67,12 @@ export function createLessonController(ctx) {
     helperResult: null,
     helperError: '',
     helperQuery: '',
-    localFallbackShown: false,
+    localFallbackShown: Boolean(session.draftLocalFallback),
     aiError: '',
     savedToNotebook: false,
     // Follow-up
     followUpOpen: false,
-    followUpHistory: [],
+    followUpHistory: Array.isArray(session.draftFollowUp) ? session.draftFollowUp : [],
     followUpBusy: false,
     followUpInput: '',
     // AI summary
@@ -117,6 +117,12 @@ export function createLessonController(ctx) {
         draftSocraticPending: stepUi.socraticPending,
         draftRevealed: stepUi.revealedAnswer,
         draftUsedGrammarHint: stepUi.usedGrammarHint,
+        draftTiles: stepUi.selectedTiles,
+        draftTileChecked: stepUi.tileChecked,
+        draftTileCorrect: stepUi.tileCorrect,
+        draftTrapIdx: stepUi.trapSelectedIdx,
+        draftLocalFallback: stepUi.localFallbackShown,
+        draftFollowUp: stepUi.followUpHistory,
       },
     });
   }
@@ -150,6 +156,23 @@ export function createLessonController(ctx) {
       summaryLoading: false,
       roleplayLoading: false,
       roleplayError: '',
+    };
+  }
+
+  // Another accepted answer is shown as the learner typed it, not replaced by the reference sentence.
+  function exactResult(step, text, praise) {
+    const isReference = isExactReferenceMatch(text, step.answerJp);
+    return {
+      verdict: 'natural',
+      used_target_grammar: true,
+      missing_common_kanji: [],
+      socratic_hint: '',
+      corrected_sentence: isReference ? step.answerJp : text,
+      corrected_kana: isReference ? step.answerKana || '' : '',
+      natural_alternative: { jp: '', kana: '', zh: '', note: '' },
+      issues: [],
+      praise: isReference ? praise : '答對了！這也是正確的寫法。',
+      _exactShortcut: true,
     };
   }
 
@@ -479,6 +502,7 @@ export function createLessonController(ctx) {
         const tile = step.shuffledTiles.find((t) => t.id === btn.dataset.pickTile);
         if (tile && !usedIds.has(tile.id)) {
           stepUi.selectedTiles.push(tile);
+          persistDraft();
           render();
         }
       });
@@ -486,11 +510,13 @@ export function createLessonController(ctx) {
     container.querySelectorAll('[data-remove-tile]').forEach((btn) => {
       btn.addEventListener('click', () => {
         stepUi.selectedTiles.splice(Number(btn.dataset.removeTile), 1);
+        persistDraft();
         render();
       });
     });
     container.querySelector('#gm-tile-clear')?.addEventListener('click', () => {
       stepUi.selectedTiles = [];
+      persistDraft();
       render();
     });
     container.querySelector('#gm-tile-check')?.addEventListener('click', () => {
@@ -500,6 +526,7 @@ export function createLessonController(ctx) {
       );
       stepUi.tileChecked = true;
       stepUi.tileCorrect = ok;
+      persistDraft();
       playChime(ok ? 'ok' : 'error');
       render();
     });
@@ -573,6 +600,7 @@ export function createLessonController(ctx) {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.trapOpt);
         stepUi.trapSelectedIdx = idx;
+        persistDraft();
         const opt = step.options[idx];
         playChime(opt.isCorrect ? 'ok' : 'error');
         if (!opt.isCorrect) {
@@ -805,9 +833,24 @@ export function createLessonController(ctx) {
       `;
     }
 
+    const aiErrorCard = () => {
+      return `
+        <section class="gm-card" style="margin-top:12px">
+          <div class="gm-verdict-banner gm-verdict-minor">
+            <div class="gm-verdict-title"><span>⚠️ 暫時無法連線 AI 批改</span></div>
+            <div style="font-size:13px;margin-top:4px">${esc(stepUi.aiError)}</div>
+          </div>
+          <div class="gm-btn-row" style="margin-top:10px">
+            <button type="button" id="gm-ai-retry" class="gm-btn gm-btn-primary gm-btn-sm" ${stepUi.grading ? 'disabled' : ''}>再試一次</button>
+            <button type="button" id="gm-ai-fallback" class="gm-btn gm-btn-secondary gm-btn-sm">先對照參考答案自評 →</button>
+          </div>
+        </section>
+      `;
+    };
+
     // Socratic 1-retry card (when minor_issue on attempt 1)
     let feedbackHtml = '';
-    if (result && stepUi.socraticPending && !stepUi.revealedAnswer) {
+    if (result && stepUi.socraticPending && !stepUi.revealedAnswer && !stepUi.localFallbackShown) {
       feedbackHtml = `
         <div class="gm-verdict-banner gm-verdict-minor" style="margin-top:12px">
           <div class="gm-verdict-title">
@@ -823,6 +866,7 @@ export function createLessonController(ctx) {
             <button type="button" id="gm-reveal-btn" class="gm-btn gm-btn-secondary gm-btn-sm">直接看完整解答</button>
           </div>
         </div>
+        ${stepUi.aiError ? aiErrorCard() : ''}
       `;
     } else if (showFullResult) {
       const meta = VERDICT_META[result.verdict] || VERDICT_META.incorrect;
@@ -983,18 +1027,7 @@ export function createLessonController(ctx) {
         </section>
       `;
     } else if (stepUi.aiError) {
-      feedbackHtml = `
-        <section class="gm-card" style="margin-top:12px">
-          <div class="gm-verdict-banner gm-verdict-minor">
-            <div class="gm-verdict-title"><span>⚠️ 暫時無法連線 AI 批改</span></div>
-            <div style="font-size:13px;margin-top:4px">${esc(stepUi.aiError)}</div>
-          </div>
-          <div class="gm-btn-row" style="margin-top:10px">
-            <button type="button" id="gm-ai-retry" class="gm-btn gm-btn-primary gm-btn-sm" ${stepUi.grading ? 'disabled' : ''}>再試一次</button>
-            <button type="button" id="gm-ai-fallback" class="gm-btn gm-btn-secondary gm-btn-sm">先對照參考答案自評 →</button>
-          </div>
-        </section>
-      `;
+      feedbackHtml = aiErrorCard();
     }
 
     const canType =
@@ -1109,18 +1142,7 @@ export function createLessonController(ctx) {
       // Offline/no-key fallback
       if (!hasKey) {
         if (step.answerJp && isExactReferenceMatch(text, step.answerJp, step.alt)) {
-          stepUi.gradeResult = {
-            verdict: 'natural',
-            used_target_grammar: true,
-            missing_common_kanji: [],
-            socratic_hint: '',
-            corrected_sentence: step.answerJp,
-            corrected_kana: step.answerKana || '',
-            natural_alternative: { jp: '', kana: '', zh: '', note: '' },
-            issues: [],
-            praise: '與標準參考句完全一致（漢字也全對）！',
-            _exactShortcut: true,
-          };
+          stepUi.gradeResult = exactResult(step, text, '與標準參考句完全一致（漢字也全對）！');
           stepUi.socraticPending = false;
           playChime('ok');
           persistDraft();
@@ -1128,6 +1150,7 @@ export function createLessonController(ctx) {
           return;
         }
         stepUi.localFallbackShown = true;
+        persistDraft();
         render();
         return;
       }
@@ -1139,18 +1162,7 @@ export function createLessonController(ctx) {
         isExactReferenceMatch(text, step.answerJp, step.alt) &&
         !stepUi.socraticPending
       ) {
-        stepUi.gradeResult = {
-          verdict: 'natural',
-          used_target_grammar: true,
-          missing_common_kanji: [],
-          socratic_hint: '',
-          corrected_sentence: step.answerJp,
-          corrected_kana: step.answerKana || '',
-          natural_alternative: { jp: '', kana: '', zh: '', note: '' },
-          issues: [],
-          praise: '完美命中標準句，文法與漢字完全正確！',
-          _exactShortcut: true,
-        };
+        stepUi.gradeResult = exactResult(step, text, '完美命中標準句，文法與漢字完全正確！');
         stepUi.socraticPending = false;
         playChime('ok');
         persistDraft();
@@ -1224,6 +1236,7 @@ export function createLessonController(ctx) {
       } finally {
         ui.followUpBusy = false;
         if (!disposed && stepUi === ui) {
+          persistDraft();
           render();
           showFollowUp();
         }
@@ -1247,12 +1260,12 @@ export function createLessonController(ctx) {
     });
 
     container.querySelector('#gm-local-good')?.addEventListener('click', () => {
-      recordProductionOutcome(step, 'correct_improvable', false, stepUi.inputText.trim(), step.answerJp, step.answerKana, step.zh);
+      recordProductionOutcome(step, 'correct_improvable', stepUi.attempt > 1 || stepUi.socraticPending, stepUi.inputText.trim(), step.answerJp, step.answerKana, step.zh);
       advanceStep();
     });
 
     container.querySelector('#gm-local-again')?.addEventListener('click', () => {
-      recordProductionOutcome(step, 'incorrect', false, stepUi.inputText.trim(), step.answerJp, step.answerKana, step.zh);
+      recordProductionOutcome(step, 'incorrect', stepUi.attempt > 1 || stepUi.socraticPending, stepUi.inputText.trim(), step.answerJp, step.answerKana, step.zh);
       advanceStep();
     });
 
@@ -1265,6 +1278,7 @@ export function createLessonController(ctx) {
     container.querySelector('#gm-ai-fallback')?.addEventListener('click', () => {
       stepUi.aiError = '';
       stepUi.localFallbackShown = true;
+      persistDraft();
       render();
     });
   }

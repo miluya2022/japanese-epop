@@ -9,19 +9,29 @@ export function renderCatalogView(container, ctx) {
   const activeFilter = catalogUi.filter || 'all';
   const maxShow = () => catalogUi.limit || 40;
 
-  const norm = (s) => String(s || '').normalize('NFKC').trim().toLowerCase();
+  const norm = (s) => String(s || '').normalize('NFKC').replace(/[〜～~]/g, '').trim().toLowerCase();
+  // Titles mostly use the ます form, so a dictionary form is also looked up as one (行く → 行きます).
+  const spellings = (query) => {
+    if (query === 'する') return [query, 'します'];
+    const i = 'うくぐすつぬぶむる'.indexOf(query.slice(-1));
+    if (query.length < 2 || i < 0) return [query];
+    const stem = query.slice(0, -1);
+    const out = [query];
+    if (query.endsWith('る')) out.push(stem.length > 1 ? stem : `${stem}ま`);
+    const masu = stem + 'いきぎしちにびみり'[i];
+    out.push(masu.length > 2 ? masu : `${masu}ま`);
+    return out;
+  };
   const levelLessons = indexData.lessons.filter((l) => l.level === activeLevel);
   const findLessons = () => {
     const query = norm(catalogUi.query);
+    const wanted = spellings(query);
     const pool = query ? indexData.lessons : levelLessons;
     return pool.filter((l) => {
       const rec = state.records[l.id];
       if (query) {
         const hay = norm(`${l.level} ${l.title} ${l.chapter}-${l.subOrder} ${l.id}`);
-        const stemQuery = query.endsWith('る') && query.length >= 2 ? query.slice(0, -1) : query;
-        if (!hay.includes(query) && !hay.includes(stemQuery)) {
-          return false;
-        }
+        if (!wanted.some((q) => hay.includes(q))) return false;
       }
       if (activeFilter === 'new') return !rec || (rec.status === 'new' && !rec.skipped);
       if (activeFilter === 'learning') return rec && !rec.skipped && rec.status === 'learning';
