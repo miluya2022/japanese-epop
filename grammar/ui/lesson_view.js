@@ -68,6 +68,7 @@ export function createLessonController(ctx) {
     helperError: '',
     helperQuery: '',
     localFallbackShown: false,
+    aiError: '',
     savedToNotebook: false,
     // Follow-up
     followUpOpen: false,
@@ -962,22 +963,35 @@ export function createLessonController(ctx) {
       feedbackHtml = `
         <section class="gm-card" style="margin-top:12px">
           <div class="gm-verdict-banner gm-verdict-minor">
-            <div class="gm-verdict-title"><span>📋 本機對照模式（未設 API Key）</span></div>
-            <div style="font-size:13px;margin-top:4px">以下為題庫參考解答，請自行對照語序與常用漢字：</div>
+            <div class="gm-verdict-title"><span>${hasKey ? '📋 離線／參考答案自評模式' : '📋 本機對照模式（未設 API Key）'}</span></div>
+            <div style="font-size:13px;margin-top:4px">${step.answerJp ? '以下為題庫參考解答，請自行對照語序與常用漢字：' : '本題為開放自由造句，請對照本課例句自我評估是否正確套用目標文法：'}</div>
           </div>
           <div class="gm-correction-block">
             <div style="display:flex;justify-content:space-between;gap:8px">
               <div>
-                <small class="gm-block-label">參考解答</small>
-                <div class="gm-jp">${esc(step.answerJp || '（本題為開放自由造句，填入 API Key 即可由 AI 批改）')}</div>
-                ${step.answerKana ? `<div class="gm-kana">${esc(step.answerKana)}</div>` : ''}
+                <small class="gm-block-label">${step.answerJp ? '參考解答' : '本課參考例句'}</small>
+                <div class="gm-jp">${esc(step.answerJp || lesson.examples?.[0]?.jp || '（請自行確認是否正確使用本課文法）')}</div>
+                ${step.answerKana ? `<div class="gm-kana">${esc(step.answerKana)}</div>` : !step.answerJp && lesson.examples?.[0]?.zh ? `<div class="gm-zh">${esc(lesson.examples[0].zh)}</div>` : ''}
               </div>
-              ${step.answerJp ? `<button type="button" class="gm-speak-btn" data-speak="${esc(step.answerJp)}">🔊</button>` : ''}
+              ${step.answerJp || lesson.examples?.[0]?.jp ? `<button type="button" class="gm-speak-btn" data-speak="${esc(step.answerJp || lesson.examples[0].jp)}">🔊</button>` : ''}
             </div>
           </div>
           <div class="gm-btn-row">
             <button type="button" id="gm-local-good" class="gm-btn gm-btn-primary gm-btn-sm">我寫對了 →</button>
             <button type="button" id="gm-local-again" class="gm-btn gm-btn-secondary gm-btn-sm">還要加強 →</button>
+          </div>
+        </section>
+      `;
+    } else if (stepUi.aiError) {
+      feedbackHtml = `
+        <section class="gm-card" style="margin-top:12px">
+          <div class="gm-verdict-banner gm-verdict-minor">
+            <div class="gm-verdict-title"><span>⚠️ 暫時無法連線 AI 批改</span></div>
+            <div style="font-size:13px;margin-top:4px">${esc(stepUi.aiError)}</div>
+          </div>
+          <div class="gm-btn-row" style="margin-top:10px">
+            <button type="button" id="gm-ai-retry" class="gm-btn gm-btn-primary gm-btn-sm" ${stepUi.grading ? 'disabled' : ''}>再試一次</button>
+            <button type="button" id="gm-ai-fallback" class="gm-btn gm-btn-secondary gm-btn-sm">先對照參考答案自評 →</button>
           </div>
         </section>
       `;
@@ -1241,6 +1255,18 @@ export function createLessonController(ctx) {
       recordProductionOutcome(step, 'incorrect', false, stepUi.inputText.trim(), step.answerJp, step.answerKana, step.zh);
       advanceStep();
     });
+
+    container.querySelector('#gm-ai-retry')?.addEventListener('click', async () => {
+      const text = (stepUi.inputText || '').trim();
+      if (!text) return;
+      await runAiGrading(step, lesson, text);
+    });
+
+    container.querySelector('#gm-ai-fallback')?.addEventListener('click', () => {
+      stepUi.aiError = '';
+      stepUi.localFallbackShown = true;
+      render();
+    });
   }
 
   function showFollowUp() {
@@ -1251,6 +1277,7 @@ export function createLessonController(ctx) {
     const ui = stepUi; // a late result must not land on the next step
     if (ui.grading) return;
     ui.grading = true;
+    ui.aiError = '';
     render();
     try {
       const attemptNum = ui.socraticPending ? ui.attempt + 1 : ui.attempt;
@@ -1278,7 +1305,13 @@ export function createLessonController(ctx) {
       }
       persistDraft();
     } catch (err) {
-      if (!disposed && stepUi === ui) notify(err.message);
+      if (!disposed && stepUi === ui) {
+        const msg = err?.message || '目前無法連線 AI 批改服務，可重試或改用參考答案自評。';
+        ui.aiError = /failed to fetch|load failed|networkerror/i.test(msg)
+          ? '無法連線到 AI 服務，請檢查網路後再試，或改用參考答案自評。'
+          : msg;
+        notify(ui.aiError);
+      }
     } finally {
       ui.grading = false;
       if (!disposed && stepUi === ui) {

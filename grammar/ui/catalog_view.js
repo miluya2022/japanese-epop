@@ -9,24 +9,28 @@ export function renderCatalogView(container, ctx) {
   const activeFilter = catalogUi.filter || 'all';
   const maxShow = () => catalogUi.limit || 40;
 
+  const norm = (s) => String(s || '').normalize('NFKC').trim().toLowerCase();
   const levelLessons = indexData.lessons.filter((l) => l.level === activeLevel);
-  const findLessons = () => levelLessons.filter((l) => {
-    const query = (catalogUi.query || '').trim().toLowerCase();
-    const rec = state.records[l.id];
-    if (query) {
-      const hay = `${l.title} ${l.chapter}-${l.subOrder} ${l.id}`.toLowerCase();
-      const stemQuery = query.endsWith('る') && query.length >= 2 ? query.slice(0, -1) : query;
-      if (!hay.includes(query) && !hay.includes(stemQuery)) {
-        return false;
+  const findLessons = () => {
+    const query = norm(catalogUi.query);
+    const pool = query ? indexData.lessons : levelLessons;
+    return pool.filter((l) => {
+      const rec = state.records[l.id];
+      if (query) {
+        const hay = norm(`${l.level} ${l.title} ${l.chapter}-${l.subOrder} ${l.id}`);
+        const stemQuery = query.endsWith('る') && query.length >= 2 ? query.slice(0, -1) : query;
+        if (!hay.includes(query) && !hay.includes(stemQuery)) {
+          return false;
+        }
       }
-    }
-    if (activeFilter === 'new') return !rec || (rec.status === 'new' && !rec.skipped);
-    if (activeFilter === 'learning') return rec && !rec.skipped && rec.status === 'learning';
-    if (activeFilter === 'mastered') return rec && !rec.skipped && rec.status === 'mastered';
-    if (activeFilter === 'weak') return rec && !rec.skipped && rec.status === 'weak';
-    if (activeFilter === 'skipped') return rec && rec.skipped;
-    return true;
-  });
+      if (activeFilter === 'new') return !rec || (rec.status === 'new' && !rec.skipped);
+      if (activeFilter === 'learning') return rec && !rec.skipped && rec.status === 'learning';
+      if (activeFilter === 'mastered') return rec && !rec.skipped && rec.status === 'mastered';
+      if (activeFilter === 'weak') return rec && !rec.skipped && rec.status === 'weak';
+      if (activeFilter === 'skipped') return rec && rec.skipped;
+      return true;
+    });
+  };
 
   const filterDefs = [
     ['all', '全部'],
@@ -72,10 +76,11 @@ export function renderCatalogView(container, ctx) {
   // Only the results are redrawn while typing: replacing the search box breaks Japanese/Chinese input methods.
   const resultsEl = container.querySelector('#gm-catalog-results');
   function refreshList() {
+    const isGlobalSearch = Boolean(norm(catalogUi.query));
     const filtered = findLessons();
     const visible = filtered.slice(0, maxShow());
     resultsEl.innerHTML = `
-    <div class="gm-subtitle">共 ${filtered.length} 課符合條件</div>
+    <div class="gm-subtitle">共 ${filtered.length} 課符合條件${isGlobalSearch ? '（跨全部等級搜尋）' : ''}</div>
 
     <div class="gm-lesson-list">
       ${
@@ -90,6 +95,7 @@ export function renderCatalogView(container, ctx) {
                     <button type="button" class="gm-lesson-row-main" data-start-lesson="${esc(l.id)}">
                       <div class="gm-lesson-row-title">${esc(l.title)}</div>
                       <div class="gm-lesson-row-meta">
+                        ${isGlobalSearch ? `<span class="gm-tag">${esc(l.level)}</span>` : ''}
                         <span>Ch.${l.chapter}-${esc(l.subOrder)}</span>
                         <span class="gm-tag ${st.cls}">${st.text}</span>
                         ${rec && rec.stars ? renderStars(rec.stars) : ''}

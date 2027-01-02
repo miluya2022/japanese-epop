@@ -601,33 +601,52 @@ export function scheduleGrammarFsrs(prevRecord, rating, nowMs = Date.now()) {
   let reps = prev.reps || 0;
   let lapses = prev.lapses || 0;
   let intervalDays = 1;
+  const prevStability = stability;
+  const prevInterval = Math.max(1, prev.intervalDays || prevStability || 1);
+  const hasPrevReview = Boolean(prev.lastReviewedAt && prevStability >= 1);
+  const sameDayReview = hasPrevReview && dayNumber(nowMs) === dayNumber(prev.lastReviewedAt);
+  const elapsedDays = hasPrevReview ? Math.max(0, (nowMs - prev.lastReviewedAt) / DAY_MS) : prevInterval;
+  const growthScale = !hasPrevReview ? 1 : sameDayReview ? 0 : Math.min(1, elapsedDays / prevInterval);
 
   if (rating === 'again') {
     lapses += 1;
     difficulty = Math.min(10, Number((difficulty + 0.8).toFixed(2)));
-    stability = Math.max(0.5, Number(((stability || 1) * 0.4).toFixed(2)));
+    // Cap post-lapse stability so a formerly mastered lesson must actually be re-consolidated
+    stability = Math.min(5, Math.max(0.5, Number(((stability || 1) * 0.4).toFixed(2))));
     intervalDays = 0.5;
   } else if (rating === 'hard') {
     reps += 1;
     difficulty = Math.min(10, Number((difficulty + 0.2).toFixed(2)));
-    stability = stability < 1 ? 1.0 : Number((stability * 1.25).toFixed(2));
-    intervalDays = Math.max(1, Math.round(stability));
+    const fullStability = stability < 1 ? 1.0 : Number((stability * 1.25).toFixed(2));
+    stability = hasPrevReview
+      ? Number((prevStability + (fullStability - prevStability) * growthScale).toFixed(2))
+      : fullStability;
+    intervalDays = sameDayReview ? Math.max(1, Math.round(prevInterval)) : Math.max(1, Math.round(stability));
   } else if (rating === 'good') {
     reps += 1;
     difficulty = Math.max(1, Number((difficulty - 0.1).toFixed(2)));
-    stability = stability < 1 ? 2.0 : Number((stability * 2.1).toFixed(2));
-    intervalDays = Math.max(1, Math.round(stability));
+    const fullStability = stability < 1 ? 2.0 : Number((stability * 2.1).toFixed(2));
+    stability = hasPrevReview
+      ? Number((prevStability + (fullStability - prevStability) * growthScale).toFixed(2))
+      : fullStability;
+    intervalDays = sameDayReview ? Math.max(1, Math.round(prevInterval)) : Math.max(1, Math.round(stability));
   } else {
     // easy
     reps += 1;
     difficulty = Math.max(1, Number((difficulty - 0.3).toFixed(2)));
-    stability = stability < 1 ? 4.0 : Number((stability * 2.9).toFixed(2));
-    intervalDays = Math.max(3, Math.round(stability));
+    const fullStability = stability < 1 ? 4.0 : Number((stability * 2.9).toFixed(2));
+    stability = hasPrevReview
+      ? Number((prevStability + (fullStability - prevStability) * growthScale).toFixed(2))
+      : fullStability;
+    intervalDays = sameDayReview ? Math.max(1, Math.round(prevInterval)) : Math.max(3, Math.round(stability));
   }
 
   // Cap at 180 days
   intervalDays = Math.min(180, intervalDays);
-  const dueAt = nowMs + intervalDays * DAY_MS;
+  const dueAt =
+    rating !== 'again' && sameDayReview && prev.dueAt
+      ? Math.max(prev.dueAt, nowMs + intervalDays * DAY_MS)
+      : nowMs + intervalDays * DAY_MS;
 
   // Star mastery:
   // 1 star: introduced/warmed up; 2 stars: completed production at least once;

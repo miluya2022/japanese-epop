@@ -85,9 +85,17 @@ export function mountGrammarModule(hostEl, bridge = {}) {
   let notebookTab = 'sentences';
 
   const aiClient = createEdgeAiClient({
-    callEdge: (action, payload) => {
+    callEdge: async (action, payload) => {
       if (!bridge.grammarAi) throw new Error('目前環境尚未啟用雲端文法 AI。');
-      return bridge.grammarAi(action, payload);
+      try {
+        return await bridge.grammarAi(action, payload);
+      } catch (err) {
+        const msg = err?.message || '';
+        if (/failed to fetch|load failed|networkerror|timeout|逾時/i.test(msg)) {
+          throw new Error('無法連線到 AI 服務，請檢查網路後再試，或改用參考答案自評。');
+        }
+        throw err;
+      }
     },
     getModel: () => state.settings.model || 'gemini-3.5-flash-lite',
   });
@@ -392,7 +400,22 @@ export function mountGrammarModule(hostEl, bridge = {}) {
     }
   }
 
+  function confirmReplaceDraft(targetLessonId = null, targetKind = 'new_lesson') {
+    const draft = storage.loadDraft();
+    const ds = draft?.session;
+    if (!ds || ds.completed) return true;
+    const hasProgress = (ds.stepIndex || 0) > 0 || Boolean((ds.draftInput || '').trim());
+    if (!hasProgress) return true;
+    if (targetKind === 'new_lesson' && targetLessonId && ds.lessonId === targetLessonId) return true;
+    const title = ds.lessonTitle || ds.steps?.[0]?.lessonTitle || '上次練習';
+    if (typeof window.confirm === 'function') {
+      return window.confirm(`目前還有未完成的「${title}」，要放棄進度並改練這課嗎？`);
+    }
+    return true;
+  }
+
   function startNewLesson(lessonId) {
+    if (!confirmReplaceDraft(lessonId, 'new_lesson')) return;
     return openSession('正在準備課程內容…', async () => {
       const lesson = await loader.getLesson(lessonId);
       if (!lesson) throw new Error('找不到該課程資料');
@@ -401,6 +424,7 @@ export function mountGrammarModule(hostEl, bridge = {}) {
   }
 
   function startReview(plan) {
+    if (!confirmReplaceDraft(null, 'review')) return;
     return openSession('正在挑選複習新題…', async () => {
       let targetMetas = plan.dueLessons.slice(0, 3);
       if (!targetMetas.length) {

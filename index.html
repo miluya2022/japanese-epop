@@ -3055,6 +3055,9 @@ var Learning = (function () {
     lastAt=Math.max(Date.now(),lastAt+1);
     const event={id,at:lastAt,kind,payload,synced:0};
     const result=Learning.apply(state,all(),event);
+    if(kind==='answer'){
+      event.payload={...event.payload,correct:!!result?.feedback?.correct,goalMet:state.profile.lastDay===Learning.day(event.at)};
+    }
     // Known before the write, so a sync that rebuilds meanwhile keeps this event.
     events.set(id,event);
     try{await db.put('events',event);}catch(error){events.delete(id);rebuild();throw new Error('無法存到此裝置，作答尚未記錄。請確認瀏覽器儲存空間後重試。');}
@@ -3307,8 +3310,13 @@ var Learning = (function () {
     if(method==='exportLearningBackup')return {format:'jepop-backup',version:2,exportedAt:Date.now(),data:clone({profile:state.profile,records:state.records,sessions:state.sessions}),events:[...events.values()].map(({synced,...e})=>e),aiNotes:clone(notes)};
     if(method==='updateSettings'){await record('settings',{settings:released(args[0])});if(pushState()==='enabled')syncPushSubscription(true);return fresh();}
     if(method==='startSession'){
-      const current=active();if(current)return clone(current);
-      const next=Learning.start(all(),state.records,state.profile,args[0],Date.now(),uid());
+      const targetKind=args[0]||'daily',current=active();
+      if(current&&current.kind===targetKind)return clone(current);
+      if(current){
+        const next=Learning.openNew(all(),state.records,state.profile,state.sessions,targetKind,Date.now(),uid(),args[1]);
+        return clone(await record('start',{session:Learning.compact(next)}));
+      }
+      const next=Learning.start(all(),state.records,state.profile,targetKind,Date.now(),uid());
       if(!next.total)return clone(next);
       return clone(await record('start',{session:Learning.compact(next)}));
     }
@@ -3833,7 +3841,16 @@ function reportHtml(q){
   return `<div class="report-form"><label class="answer-label" for="report-category">哪裡有問題？</label><select id="report-category">${options({sentence:'例句有誤',translation:'翻譯有誤',answer:'答案或讀音有誤',ambiguous:'有其他也說得通的答案',other:'其他'},draft.category||'sentence')}</select><label class="answer-label" for="report-note">補充說明（選填）</label><textarea id="report-note" maxlength="1000" rows="2">${esc(draft.note||'')}</textarea><div class="actions">${button('送出回報','report-send','secondary small')}${button('取消','report-cancel','ghost small')}</div></div>`;
 }
 async function sendReport(){const q=state.answeredQuestion;if(!q)return;const report={word_id:q.wordId,word:q.word,sentence:q.sentence,translation:q.translation,category:$('report-category').value,note:$('report-note').value.trim().slice(0,1000)};await task(async()=>{await api('reportProblem',report);resetReport();state.reportedId=q.id;render();notify('已收到回報，連線時會送到雲端。');});}
-async function start(kind,newRound=false){const requestId=uid();await task(async()=>{const s=await api(newRound?'startNewSession':'startSession',kind||'daily',requestId);if(!s.total){notify('目前沒有符合條件的題目，可調整程度或稍後再回來。');return;}state.session=s;state.data.active=s;state.feedback=null;resetReport();await skipRemoved();showRound();if(state.draft.pending){notify('找到尚未確認的作答，正在恢復。');setTimeout(()=>submitPending(),0);}});}
+const SESSION_KIND_LABELS={daily:'每日練習',weak:'錯題與待加強',favorites:'收藏單字',custom:'隨見單字'};
+async function start(kind,newRound=false){
+  const targetKind=kind||'daily',active=state.data?.active;
+  if(!newRound&&active&&!active.completedAt&&!active.closedAt&&active.kind&&active.kind!==targetKind){
+    const curName=SESSION_KIND_LABELS[active.kind]||'練習',nextName=SESSION_KIND_LABELS[targetKind]||'新練習';
+    if(!confirm(`目前有進行中的「${curName}」（已完成 ${Learning.completedWords(active)}／${active.total} 題），要結束這輪並改練「${nextName}」嗎？`))return;
+    newRound=true;
+  }
+  const requestId=uid();await task(async()=>{const s=await api(newRound?'startNewSession':'startSession',targetKind,requestId);if(!s.total){notify('目前沒有符合條件的題目，可調整程度或稍後再回來。');return;}state.session=s;state.data.active=s;state.feedback=null;resetReport();await skipRemoved();showRound();if(state.draft.pending){notify('找到尚未確認的作答，正在恢復。');setTimeout(()=>submitPending(),0);}});
+}
 // A word deleted during the round leaves a placeholder without a sentence, so it is passed over.
 async function skipRemoved(){
   let q,skipped=false;
@@ -4268,12 +4285,12 @@ const BATCH_IMPORT_PROMPT=`請幫我從下面的日文筆記／文章中整理�
 
 以下是我的日文筆記／文章：
 `;
-const spot={open:false,tab:'single',step:'input',word:'',context:'',dup:null,card:null,editId:'',error:'',fromGrammar:false,saved:null,batchText:'',batchItems:[],batchResult:null,copiedPrompt:false,copiedErrors:false,seq:0};
+const spot={open:false,tab:'single',step:'input',word:'',context:'',dup:null,allowDup:false,card:null,editId:'',error:'',fromGrammar:false,saved:null,batchText:'',batchItems:[],batchResult:null,copiedPrompt:false,copiedErrors:false,seq:0};
 function allWordsList(){return state.data?.words||[];}
 function openSpot(opts={}){
   spot.seq++; // replies meant for the previous dialog are dropped
   const tab=opts.editId?'single':(opts.tab==='batch'?'batch':'single');
-  Object.assign(spot,{open:true,tab,step:tab==='batch'?'batch-input':'input',word:opts.word||'',context:opts.context||'',dup:null,card:null,editId:'',error:'',fromGrammar:!!opts.fromGrammar,saved:null,batchText:'',batchItems:[],batchResult:null,copiedPrompt:false,copiedErrors:false});
+  Object.assign(spot,{open:true,tab,step:tab==='batch'?'batch-input':'input',word:opts.word||'',context:opts.context||'',dup:null,allowDup:false,card:null,editId:'',error:'',fromGrammar:!!opts.fromGrammar,saved:null,batchText:'',batchItems:[],batchResult:null,copiedPrompt:false,copiedErrors:false});
   if(opts.editId){const w=allWordsList().find(x=>x.id===opts.editId);if(w){spot.editId=w.id;spot.word=w.word;spot.context=w.source_note||'';spot.card=cardFromWord(w);spot.step='preview';}}
   renderSpot();
   if(opts.auto&&spot.word)spotNext();
@@ -4458,7 +4475,14 @@ async function spotGenerate(regenerate){
     if(!window.epopCloud?.vocabAi)throw new Error('目前環境尚未啟用 AI 生成。');
     const card=await window.epopCloud.vocabAi({word:spot.word,context:spot.context,regenerate:!!regenerate});
     if(seq!==spot.seq)return;
-    spot.card={...card,examples:(card.examples||[]).map(e=>({jp:e.jp||'',zh:e.zh||'',form:e.form||'',alt:e.alt||[]}))};spot.step='preview';
+    spot.card={...card,examples:(card.examples||[]).map(e=>({jp:e.jp||'',zh:e.zh||'',form:e.form||'',alt:e.alt||[]}))};
+    // Re-check duplicates using the dictionary form returned by AI (catches conjugated inputs like 食べた -> 食べる)
+    if(!spot.editId&&!spot.allowDup&&spot.card.word){
+      const dup=Learning.findDuplicates(allWordsList(),spot.card.word);
+      if(dup.custom.length){spot.dup=dup;spot.step='dup-custom';renderSpot();return;}
+      if(dup.shared.length){spot.dup=dup;spot.step='dup-shared';renderSpot();return;}
+    }
+    spot.step='preview';
   }catch(e){if(seq!==spot.seq)return;spot.error=spotErrorText(e,'AI 暫時無法生成，請稍後再試。');spot.step=spot.card?'preview':'input';}
   renderSpot();
 }
@@ -4545,7 +4569,11 @@ function spotBatchFile(file){
   else{const r=new FileReader();r.onload=()=>done(r.result);r.onerror=()=>{spot.error='無法讀取檔案，請改用貼上文字。';renderSpot();};r.readAsText(file);}
 }
 function spotAction(action,b){
-  if(action==='backdrop'||action==='close'){closeSpot();return;}
+  if(action==='backdrop'){
+    if(['preview','loading','batch-preview'].includes(spot.step))return;
+    closeSpot();return;
+  }
+  if(action==='close'){closeSpot();return;}
   if(action==='tab-single'){const box=$('spot-batch-text');if(box)spot.batchText=box.value;spot.tab='single';spot.step='input';spot.error='';renderSpot();return;}
   if(action==='tab-batch'){spot.tab='batch';spot.step=spot.batchItems.length?'batch-preview':'batch-input';spot.error='';renderSpot();return;}
   if(action==='copy-prompt'){copyText(BATCH_IMPORT_PROMPT).then(ok=>{spot.copiedPrompt=ok;if(!ok)notify('請展開下方「檢視整理指令內容」手動複製。');renderSpot();},()=>{notify('請展開下方「檢視整理指令內容」手動複製。');});return;}
@@ -4559,10 +4587,10 @@ function spotAction(action,b){
     return;
   }
   if(action==='practice-custom'){closeSpot();start('custom',true);return;}
-  if(action==='back'){spot.step='input';spot.error='';renderSpot();return;}
+  if(action==='back'){spot.step='input';spot.allowDup=false;spot.card=null;spot.error='';renderSpot();return;}
   if(action==='edit'){openSpot({editId:b.dataset.id,fromGrammar:spot.fromGrammar});return;}
-  if(action==='add-anyway'){if(spot.dup.shared.length){spot.step='dup-shared';renderSpot();}else spotGenerate(false);return;}
-  if(action==='generate'){spotGenerate(false);return;}
+  if(action==='add-anyway'){spot.allowDup=true;if(spot.dup?.shared?.length){spot.step='dup-shared';renderSpot();}else if(spot.card){spot.step='preview';renderSpot();}else spotGenerate(false);return;}
+  if(action==='generate'){spot.allowDup=true;if(spot.card){spot.step='preview';renderSpot();}else spotGenerate(false);return;}
   if(action==='regenerate'){spotReadFields();spotGenerate(true);return;}
   if(action==='save'){spotSave();return;}
   if(action==='prioritize'){spotPrioritize(b.dataset.id);return;}
