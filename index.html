@@ -1818,6 +1818,29 @@ body.spot-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* 易混淆字組 */
+.compare-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.compare-chip { border: 1px solid var(--line-strong); background: var(--panel); color: var(--green); border-radius: 13px; min-height: 40px; padding: 6px 14px; font-weight: 600; font-family: var(--font-jp); text-align: left; }
+.compare-overlay { z-index: 48; }
+.compare-overlay .ai-drawer { max-height: min(86dvh, 760px); }
+.compare-body { display: block; padding-bottom: max(16px, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+.compare-body p, .kanji-card .compare-jp, .kanji-card .compare-zh { margin: 0; }
+.compare-core { background: var(--amber-soft); color: var(--amber); font-weight: 600; border-radius: var(--radius-sm); padding: 9px 12px; }
+.compare-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.compare-word b { display: block; font-family: var(--font-jp); font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.compare-word small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.compare-body .info-pill, .compare-list .info-pill { display: inline-block; background: var(--green-soft); color: var(--green); border-radius: 8px; padding: 0 7px; font-size: 11px; }
+.compare-use { font-weight: 600; }
+.compare-jp { font-family: var(--font-jp); font-size: 17px; line-height: 2.1; }
+.compare-jp.big { font-size: 20px; }
+.compare-zh { color: var(--muted); font-size: 14px; }
+.compare-quiz { padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.compare-body p.compare-why, .kanji-card .compare-why { margin: 10px 0 0; background: var(--panel-soft); border-radius: 10px; padding: 8px 11px; font-size: 14px; }
+.compare-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 11px 0; color: var(--ink); }
+.compare-list:last-of-type { border-bottom: 0; }
+.compare-list b { font-family: var(--font-jp); font-size: 16px; }
+.compare-list small { grid-column: 1 / -1; color: var(--muted); font-size: 13px; line-height: 1.55; }
 </style>
 
 </head>
@@ -1852,6 +1875,7 @@ body.spot-open { overflow: hidden; }
     </div>
     <main id="main" tabindex="-1"><div class="loading-state">正在準備你的學習內容…</div></main>
     <div id="spot-layer" hidden></div>
+    <div id="compare-layer"></div>
     <nav class="bottom-nav" aria-label="主要導覽">
       <button data-page="home" class="active">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1v-9.5z"/></svg>
@@ -3806,6 +3830,7 @@ function go(page){
   state.keepKeyboard=false;state.composing=false;state.ai={open:false,loading:false,messages:[],questionId:''};resetReport();stopSpeech();
   if(state.page==='grammar'&&page!=='grammar')unmountGrammar();
   if(state.page==='kanji'&&page!=='kanji'){clearTimeout(state.kanjiTimer);if(state.kanji?.phase==='play')state.kanji.phase='setup';}
+  closeCompare();
   if(page==='words')state.wordLimit=WORD_PAGE_SIZE;
   state.notes=freshNotes();
   if(state.data)$('error-panel').hidden=true;
@@ -3826,7 +3851,7 @@ async function refreshData(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.data&&state.shownDay!==day())refreshData();});
 function render(){
   if(!state.data)return;header();
-  document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===state.page||(['quiz','kanji'].includes(state.page)&&b.dataset.page==='home')||(state.page==='notes'&&b.dataset.page==='words'));b.setAttribute('aria-current',b.classList.contains('active')?'page':'false');});
+  document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===state.page||(['quiz','kanji','compare'].includes(state.page)&&b.dataset.page==='home')||(state.page==='notes'&&b.dataset.page==='words'));b.setAttribute('aria-current',b.classList.contains('active')?'page':'false');});
   if(state.page==='grammar'){
     $('main').innerHTML=grammarView();
     document.body.classList.toggle('quiz-mode',false);
@@ -3834,7 +3859,7 @@ function render(){
     mountGrammarHost();
     return;
   }
-  const view={home:homeView,words:wordsView,notes:notesView,stats:statsView,settings:settingsView,quiz:quizView,summary:summaryView,kanji:kanjiView}[state.page]||homeView;
+  const view={home:homeView,words:wordsView,notes:notesView,stats:statsView,settings:settingsView,quiz:quizView,summary:summaryView,kanji:kanjiView,compare:compareView}[state.page]||homeView;
   const markup=view(),existing=$('main').querySelector?.('.quiz-layout');
   if(state.page==='quiz'&&existing&&document.createRange){
     // Keep the actual form and input mounted: replacing a focused input dismisses mobile keyboards.
@@ -3919,6 +3944,10 @@ function homeView(){
   <section class="panel practice-card kanji-entry">
     <div><h3>🈯 漢字讀音挑戰</h3><p class="muted">四選一速練日文漢字讀音，零壓力不影響每日排程。</p></div>
     ${button('開始挑戰 →','kanji-open','secondary')}
+  </section>
+  <section class="panel practice-card kanji-entry">
+    <div><h3>⇄ 易混淆字組</h3><p class="muted">看一句話分辨法，再選出正確的字，不影響每日排程。</p></div>
+    ${button('開始辨析 →','compare-open','secondary')}
   </section>`;
 }
 
@@ -4010,7 +4039,7 @@ function quizView(){
     ${progress(done/session.total*100)}
     <section class="quiz-question ${feedback?'is-feedback':''}" aria-live="polite">
       <p class="quiz-translation">${reading?'請輸入這個單字的假名。':listening?esc('聽完整句子，填入：'+q.meaning):zhHtml(q.translation)}</p>
-      <div class="sentence">${reading?esc(q.answer):listening&&!feedback?'<span class="listening-symbol">♫</span>':sentenceHtml(q.sentence,!feedback)}${metaToggle}</div>${listening&&!feedback?button('無法播放？改用文字練習','text-fallback','ghost small'):''}${q.assistedAudio?'<small>已切換文字練習，記為提示</small>':''}${showMeta&&q.hint?`<p class="word-hint"><span>提示</span>${esc(q.hint)}</p>`:''}${showMeta&&q.form?`<p class="word-hint"><span>變化</span>${esc(q.form)}</p>`:''}${illustrationHtml(q)}${feedback?`<div class="result-block"><div class="answer-head"><p class="answer">${esc(feedback.answer)}<small>${esc(feedback.reading)}</small></p>${wordInfoHtml(q)}</div>${reading||listening?`<p class="result-zh">${zhHtml(q.translation)}</p>`:''}<hr class="result-divider"><p class="explanation">${esc(feedback.explanation)}</p></div>${reportHtml(q)}`:''}
+      <div class="sentence">${reading?esc(q.answer):listening&&!feedback?'<span class="listening-symbol">♫</span>':sentenceHtml(q.sentence,!feedback)}${metaToggle}</div>${listening&&!feedback?button('無法播放？改用文字練習','text-fallback','ghost small'):''}${q.assistedAudio?'<small>已切換文字練習，記為提示</small>':''}${showMeta&&q.hint?`<p class="word-hint"><span>提示</span>${esc(q.hint)}</p>`:''}${showMeta&&q.form?`<p class="word-hint"><span>變化</span>${esc(q.form)}</p>`:''}${illustrationHtml(q)}${feedback?`<div class="result-block"><div class="answer-head"><p class="answer">${esc(feedback.answer)}<small>${esc(feedback.reading)}</small></p>${wordInfoHtml(q)}</div>${reading||listening?`<p class="result-zh">${zhHtml(q.translation)}</p>`:''}<hr class="result-divider"><p class="explanation">${esc(feedback.explanation)}</p>${compareButtons(q.wordId)}</div>${reportHtml(q)}`:''}
     </section>
     <form id="answer-form" class="quiz-answer ${feedback?'is-done':''}">
       <label class="sr-only" for="answer-input">${feedback?'按 Enter 進入下一題':reading?'輸入假名':'輸入日文'}</label>
@@ -4467,7 +4496,7 @@ function statsView(){
   </section>
   ${weaknessHtml()}
   <div class="section-label"><h2>文法活用進度</h2><button class="text-link" data-page="grammar">前往文法 →</button></div>
-  ${(()=>{const g=localGrammarSummary();return `<div class="grid"><div class="tile"><span class="tile-label">已學文法</span><strong class="number-green">${g.learned}</strong><small>⭐ 3 星熟記 ${g.mastered} 課</small></div><div class="tile"><span class="tile-label">造句本佳句</span><strong>${g.notebook}</strong><small>今日造句 ${g.sentencesToday} 句</small></div><div class="tile"><span class="tile-label">文法連勝</span><strong>🔥 ${g.streak}</strong><small>天連續活用</small></div></div>`;})()}
+  ${(()=>{const g=localGrammarSummary();return `<div class="grid"><div class="tile"><span class="tile-label">已學文法</span><strong class="number-green">${g.learned}</strong><small>⭐ 已熟記 ${g.mastered} 課</small></div><div class="tile"><span class="tile-label">造句本佳句</span><strong>${g.notebook}</strong><small>今日造句 ${g.sentencesToday} 句</small></div><div class="tile"><span class="tile-label">文法連勝</span><strong>🔥 ${g.streak}</strong><small>天連續活用</small></div></div>`;})()}
   <div class="section-label"><h2>里程碑</h2></div>
   <div class="badge-grid">${d.badges.map(b=>`<div class="badge ${b.unlocked?'':'locked'}"><div class="badge-icon">${b.icon}</div><strong>${esc(b.name)}</strong><small>${esc(b.detail)}</small></div>`).join('')}</div>
   <div class="section-label"><h2>最近完成的練習</h2></div>
@@ -4945,6 +4974,141 @@ function kanjiResultView(k){
   </div>`;
 }
 
+// ===== 易混淆字組：compare.json 由 tools/compare.py 產生，離線可用，不影響每日排程 =====
+let compareGroups=[],compareByWord=new Map(),compareOpen=null,compareSheetPicks={};
+const COMPARE_LEVELS=['N5','N4','N3','N2','N1'];
+function setCompareGroups(groups){
+  // A group belongs to the level of its hardest word.
+  compareGroups=groups.map((g,i)=>({...g,index:i,level:COMPARE_LEVELS[Math.max(...g.words.map(w=>COMPARE_LEVELS.indexOf(w.level)))]}));
+  compareByWord=new Map();
+  for(const g of compareGroups)for(const w of g.words)compareByWord.set(w.id,[...(compareByWord.get(w.id)||[]),g]);
+}
+let compareLoading=null;
+function loadCompare(){
+  if(compareGroups.length||typeof fetch!=='function')return Promise.resolve();
+  // A failed download is tried again the next time the groups are needed.
+  return compareLoading??=(async()=>{try{const r=await fetch('./compare.json');if(r.ok)setCompareGroups(await r.json());}catch(e){}finally{compareLoading=null;}})();
+}
+const compareTitle=g=>g.words.map(w=>w.word).join(' ／ ');
+function compareButtons(wordId){
+  const groups=compareByWord.get(wordId)||[];if(!groups.length)return '';
+  return `<div class="compare-chips">${groups.slice(0,3).map(g=>`<button type="button" class="compare-chip" data-compare="${g.index}">⇄ 和${g.words.filter(w=>w.id!==wordId).map(w=>`「${esc(w.word)}」`).join('')}比較</button>`).join('')}</div>`;
+}
+function compareSentence(jp,fill){return sentenceHtml(jp).replace('＿＿',fill===undefined?'<span class="blank">？</span>':`<mark class="target" lang="ja">${esc(fill)}</mark>`);}
+function shuffledOptions(q){const o=q.options.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];}return o;}
+function compareOptions(opts,answer,picked,attr){
+  return `<div class="kanji-options">${opts.map((o,i)=>`<button type="button" class="kanji-option ${picked===undefined?'':o===answer?'correct':o===picked?'wrong':'dim'}" ${attr}="${i}" ${picked!==undefined?'disabled':''} lang="ja"><span class="kanji-key">${i+1}</span>${esc(o)}</button>`).join('')}</div>`;
+}
+function openCompare(index){
+  const g=compareGroups[index];if(!g)return;
+  document.activeElement?.blur?.();state.keepKeyboard=false;
+  compareOpen=index;compareSheetPicks={quiz:g.quiz.map(q=>({opts:shuffledOptions(q)}))};renderCompareSheet();
+  document.querySelector('#compare-layer .ai-close')?.focus?.();
+}
+function closeCompare(){if(compareOpen===null)return;compareOpen=null;const el=$('compare-layer');if(el)el.innerHTML='';}
+function renderCompareSheet(){
+  const g=compareGroups[compareOpen],top=document.querySelector('#compare-layer .ai-body')?.scrollTop||0;
+  $('compare-layer').innerHTML=`<div class="ai-overlay compare-overlay" data-compare-close="backdrop"><section class="ai-drawer" role="dialog" aria-modal="true" aria-label="易混淆字組">
+    <div class="ai-head"><strong lang="ja">⇄ ${esc(compareTitle(g))}</strong><button class="ai-close" type="button" data-compare-close="button" aria-label="關閉比較">✕</button></div>
+    <div class="ai-body compare-body"><p class="compare-core">${esc(g.core)}</p>
+      ${g.words.map(w=>`<div class="compare-row"><div class="compare-word"><b lang="ja">${esc(w.word)}</b><small lang="ja">${esc(w.kana)}</small><span class="info-pill">${esc(w.level)}</span></div><div><p class="compare-use">${esc(w.use)}</p><p class="compare-jp" lang="ja">${compareSentence(w.jp)}</p><p class="compare-zh">${esc(w.zh)}</p></div></div>`).join('')}
+      ${g.quiz.map((q,k)=>{const s=compareSheetPicks.quiz[k];return `<div class="compare-quiz" data-k="${k}"><p class="compare-jp" lang="ja">${compareSentence(q.jp,s.picked===undefined?undefined:q.options[0])}</p><p class="compare-zh">${esc(q.zh)}</p>${compareOptions(s.opts,q.options[0],s.picked,`data-sheet-q="${k}" data-sheet-pick`)}${s.picked!==undefined?`<p class="compare-why">${s.picked===q.options[0]?'✓ ':''}${esc(q.why)}</p>`:''}</div>`;}).join('')}
+      <button type="button" class="text-link" data-compare-report ${compareSheetPicks.reported?'disabled':''}>${compareSheetPicks.reported?'✓ 已回報':'回報這組有誤'}</button>
+    </div></section></div>`;
+  const body=document.querySelector('#compare-layer .ai-body');if(body)body.scrollTop=top;
+}
+async function reportCompare(){
+  const g=compareGroups[compareOpen],mine=compareSheetPicks;if(mine.reported)return;mine.reported=true;
+  try{await api('reportProblem',{word_id:g.words[0].id,word:compareTitle(g).slice(0,200),sentence:g.core,translation:'',category:'other',note:'易混淆字組有誤'});notify('已收到回報，連線時會送到雲端。');}
+  catch(e){mine.reported=false;notify('回報沒有成功，請再試一次。');}
+  if(compareOpen!==null&&compareSheetPicks===mine)renderCompareSheet();
+}
+// Returns true when the click belonged to this feature.
+function compareClick(e){
+  const el=e.target;
+  if(el?.dataset?.compareClose==='backdrop'){if(state.pressedOn===el)closeCompare();return true;}
+  const b=el?.closest?.('button');
+  if(el?.closest?.('#compare-layer')){
+    if(!b||b.disabled)return true;
+    if(b.dataset.compareClose)closeCompare();
+    else if(b.dataset.compareReport!==undefined)reportCompare();
+    else if(b.dataset.sheetPick!==undefined){const s=compareSheetPicks.quiz[b.dataset.sheetQ];s.picked=s.opts[b.dataset.sheetPick];renderCompareSheet();}
+    return true;
+  }
+  if(!b||b.disabled||state.busy)return false;
+  const d=b.dataset,c=state.compare;
+  if(d.compare!==undefined)openCompare(Number(d.compare));
+  else if(d.compareScope){c.scope=d.compareScope;c.limit=20;saveCompareSettings();render();}
+  else if(d.compareCount){c.count=Number(d.compareCount);saveCompareSettings();render();}
+  else if(d.comparePick!==undefined)comparePick(Number(d.comparePick));
+  else if(d.action==='compare-open')openComparePage();
+  else if(d.action==='compare-start')startCompare();
+  else if(d.action==='compare-next')compareNext();
+  else if(d.action==='compare-retry')startCompare(c.questions.filter((q,i)=>c.answers[i]!==q.answer));
+  else if(d.action==='compare-setup'){c.phase='setup';render();}
+  else if(d.action==='compare-more'){c.limit+=40;render();}
+  else return false;
+  return true;
+}
+function compareKey(e){
+  const c=state.compare;if(c?.phase!=='play'||e.metaKey||e.ctrlKey||e.altKey)return false;
+  if(c.answers[c.index]===undefined){if(!/^[1-4]$/.test(e.key)||Number(e.key)>c.questions[c.index].opts.length)return false;e.preventDefault();comparePick(Number(e.key)-1);return true;}
+  // Enter on a focused button presses that button.
+  if((e.key==='Enter'||e.key===' ')&&e.target?.tagName!=='BUTTON'){e.preventDefault();compareNext();return true;}
+  return false;
+}
+function saveCompareSettings(){writeLocal('compare-settings',JSON.stringify({scope:state.compare.scope,count:state.compare.count}));}
+const compareInScope=scope=>compareGroups.filter(g=>scope==='all'||g.level===scope);
+async function openComparePage(){
+  let s={};try{s=JSON.parse(readLocal('compare-settings')||'{}');}catch(e){}
+  state.compare={phase:'setup',scope:[...COMPARE_LEVELS,'all'].includes(s.scope)?s.scope:'all',count:s.count===20?20:10,limit:20};
+  go('compare');
+  if(!compareGroups.length){await loadCompare();if(state.page==='compare')render();}
+}
+function startCompare(again){
+  const c=state.compare;let questions=again;
+  if(!questions){
+    questions=compareInScope(c.scope).flatMap(g=>g.quiz.map(q=>({group:g.index,jp:q.jp,zh:q.zh,why:q.why,answer:q.options[0],q})));
+    for(let i=questions.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[questions[i],questions[j]]=[questions[j],questions[i]];}
+    questions=questions.slice(0,c.count);
+  }
+  if(!questions.length)return;
+  Object.assign(c,{phase:'play',questions:questions.map(q=>({...q,opts:shuffledOptions(q.q)})),index:0,answers:[]});render();
+}
+function comparePick(i){
+  const c=state.compare,q=c?.questions?.[c.index];if(!q||c.phase!=='play'||c.answers[c.index]!==undefined||q.opts[i]===undefined)return;
+  c.answers[c.index]=q.opts[i];const ok=q.opts[i]===q.answer;render();
+  document.querySelector('.kanji-feedback .button.cta')?.scrollIntoView?.({block:'nearest'});
+  if(ok){chime('correct');buzz(18);}else buzz([30,40,30]);
+}
+function compareNext(){
+  const c=state.compare;if(c?.phase!=='play'||c.answers[c.index]===undefined)return;
+  if(c.index<c.questions.length-1)c.index++;else{c.phase='result';chime('milestone');}
+  render();window.scrollTo({top:0,behavior:'instant'});
+}
+function compareView(){
+  const c=state.compare;if(!c)return '';
+  if(c.phase==='play'){
+    const q=c.questions[c.index],picked=c.answers[c.index],done=c.answers.length,ok=picked===q.answer;
+    return `<div class="kanji-play"><div class="quiz-top"><button class="text-link" data-action="compare-setup">← 結束</button><span class="quiz-count">${done} / ${c.questions.length}</span></div>${progress(done/c.questions.length*100)}
+      <section class="kanji-card"><p class="compare-jp big" lang="ja">${compareSentence(q.jp,picked===undefined?undefined:q.answer)}</p><p class="compare-zh">${esc(q.zh)}</p>${compareOptions(q.opts,q.answer,picked,'data-compare-pick')}
+      ${picked===undefined?'':`<div class="kanji-feedback ${ok?'ok':'ng'}"><strong>${ok?'✓ 答對了':'正確答案是 '+esc(q.answer)}</strong><p class="compare-why">${esc(q.why)}</p><div class="actions"><button type="button" class="compare-chip" data-compare="${q.group}">⇄ 看這組的比較</button></div><button class="button cta full" data-action="compare-next">${c.index<c.questions.length-1?'下一題 →':'查看成果 →'}</button></div>`}</section></div>`;
+  }
+  if(c.phase==='result'){
+    const wrong=c.questions.filter((q,i)=>c.answers[i]!==q.answer),right=c.questions.length-wrong.length,groups=[...new Set(wrong.map(q=>q.group))];
+    return `<div class="summary celebrate"><div class="summary-icon">✦</div><h1>辨析完成</h1><p class="muted">答對 ${right} ／ ${c.questions.length} 題</p></div>
+      <section class="panel"><h3>${groups.length?'這幾組再看一次':'全部答對！'}</h3>${groups.length?groups.map(i=>compareListRow(compareGroups[i])).join(''):'<p class="muted" style="margin:0">這些字都分得很清楚，換個等級試試看吧。</p>'}</section>
+      <div class="actions stack" style="margin-top:16px">${wrong.length?button('↻ 重練本輪錯題','compare-retry','secondary full'):''}${button('再來一輪','compare-start','cta')}${button('回到字組','compare-setup','ghost full')}</div>`;
+  }
+  const list=compareInScope(c.scope);
+  return `<div class="page-head"><div><div class="page-date">不影響每日排程</div><h1>⇄ 易混淆字組</h1></div><button class="pill-action" data-action="home">← 首頁</button></div>
+    <section class="panel kanji-setup"><h3>等級</h3><div class="filter-row" role="group" aria-label="等級">${[...COMPARE_LEVELS,'all'].map(l=>`<button type="button" data-compare-scope="${l}" class="${c.scope===l?'active':''}">${l==='all'?'不限等級':l}</button>`).join('')}</div>
+      <h3>回合題數</h3><div class="filter-row" role="group" aria-label="回合題數">${[10,20].map(n=>`<button type="button" data-compare-count="${n}" class="${c.count===n?'active':''}">${n} 題</button>`).join('')}</div>
+      <button class="button cta" data-action="compare-start" ${list.length?'':'disabled'}>開始辨析 →</button></section>
+    <section class="panel" style="margin-top:14px"><h3>字組 ${list.length} 組</h3>${list.length?list.slice(0,c.limit).map(compareListRow).join(''):`<p class="muted" style="margin:0">${compareGroups.length?'這個等級目前沒有字組。':'字組還沒下載好，連線後再打開一次。'}</p>`}${list.length>c.limit?`<div class="actions">${button('顯示更多','compare-more','secondary full')}</div>`:''}</section>`;
+}
+function compareListRow(g){return `<button type="button" class="compare-list" data-compare="${g.index}"><b lang="ja">${esc(compareTitle(g))}</b><span class="info-pill">${esc(g.level)}</span><small>${esc(g.core)}</small></button>`;}
+
 function options(values,selected){return Object.entries(values).map(([v,label])=>`<option value="${esc(v)}" ${String(selected)===v?'selected':''}>${esc(label)}</option>`).join('');}
 
 function pushStatusUi(){
@@ -5144,6 +5308,7 @@ const VOICE_SAMPLE='毎日少しずつ日本語を勉強しています。';
 document.addEventListener('click',e=>{
   if(e.target?.dataset?.action==='ai-backdrop'){closeAi();return;}
   if(e.target?.dataset?.action==='link-backdrop'){if(!state.busy)closeLink();return;}
+  if(compareClick(e))return;
   const sb=e.target.closest?.('[data-spot]');
   if(sb&&(sb.dataset.spot!=='backdrop'||(e.target===sb&&state.pressedOn===sb))){if(!sb.disabled&&!state.busy)spotAction(sb.dataset.spot,sb);return;}
   if(e.target.closest?.('#spot-layer'))return;
@@ -5243,6 +5408,8 @@ document.addEventListener('submit',e=>{if(e.target.id==='spot-form'){e.preventDe
 document.addEventListener('compositionstart',e=>{if(e.target.id==='answer-input'){state.composing=true;clearTimeout(state.liveHintTimer);}});
 document.addEventListener('compositionend',e=>{if(e.target.id!=='answer-input')return;setTimeout(()=>{state.composing=false;if(state.page==='quiz'&&$('answer-input')===e.target)checkLiveAnswer();},0);});
 document.addEventListener('keydown',e=>{
+  if(compareOpen!==null){if(e.key==='Escape')closeCompare();return;}
+  if(state.page==='compare'&&compareKey(e))return;
   if(state.notes.link){if(e.key==='Escape'&&!state.busy)closeLink();return;}
   if(spot.open){if(e.key==='Escape'&&!e.isComposing&&e.keyCode!==229&&!state.busy&&!spotHoldsWork())closeSpot();return;}
   if(state.page==='kanji'&&state.kanji?.phase==='play'&&!['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)){
@@ -5250,7 +5417,7 @@ document.addEventListener('keydown',e=>{
     if(k.answers[k.index]&&(e.key==='Enter'||e.key===' ')){e.preventDefault();kanjiNext();return;}
   }if(e.target.id==='next-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!state.busy)next();return;}if(e.target.id==='answer-input'&&e.key==='Enter'&&(e.isComposing||state.composing||e.keyCode===229)){e.preventDefault();}});
 document.addEventListener('input',e=>{if(e.target.id==='note-search'){state.notes.search=e.target.value;$('note-results').innerHTML=noteRows();return;}if(e.target.id==='link-search'){state.notes.link.search=e.target.value;$('link-results').innerHTML=linkResultsHtml();return;}if(e.target.id==='spot-batch-text'){spot.batchText=e.target.value;return;}if(['report-note','report-category'].includes(e.target.id))state.reportDraft={category:$('report-category').value,note:$('report-note').value};if(e.target.id==='word-search'){state.search=e.target.value;state.wordLimit=WORD_PAGE_SIZE;$('word-results').innerHTML=wordRows();}if(e.target.id==='answer-input'&&!state.feedback&&!state.draft.pending){state.draft.answer=e.target.value;saveDraft();if(!e.isComposing&&!state.composing)return checkLiveAnswer();}});
-document.addEventListener('DOMContentLoaded',()=>{$('retry-button').onclick=()=>state.retry?.();document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};if(window.epopCloud)window.epopCloud.onChange=refreshData;if(!state.storage)notify('瀏覽器阻擋儲存，關閉頁面後可能無法取回此學習檔案。');task(async()=>{if(window.epopCloud&&!await window.epopCloud.init())return;state.data=await api('getDashboard');state.shownDay=day();render();});});
+document.addEventListener('DOMContentLoaded',()=>{$('retry-button').onclick=()=>state.retry?.();document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};if(window.epopCloud)window.epopCloud.onChange=refreshData;if(!state.storage)notify('瀏覽器阻擋儲存，關閉頁面後可能無法取回此學習檔案。');task(async()=>{if(window.epopCloud&&!await window.epopCloud.init())return;state.data=await api('getDashboard');state.shownDay=day();render();loadCompare();});});
 </script>
 
 <script src="./install.js"></script>
