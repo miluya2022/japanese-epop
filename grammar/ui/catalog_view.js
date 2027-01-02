@@ -1,7 +1,7 @@
 // Catalog View: browse N5–N1 lessons, search, filter by status, start any lesson, or toggle skip.
 
 import { LEVEL_ORDER } from '../core/grammar_engine.js';
-import { esc, renderStars, statusLabel, formatDueText } from './utils.js';
+import { esc, statusLabel, formatDueText } from './utils.js';
 
 export function renderCatalogView(container, ctx) {
   const { indexData, state, catalogUi, onStartLesson, onToggleSkip, onUpdateCatalogUi } = ctx;
@@ -112,7 +112,6 @@ export function renderCatalogView(container, ctx) {
                         ${isGlobalSearch ? `<span class="gm-tag">${esc(l.level)}</span>` : ''}
                         <span>Ch.${l.chapter}-${esc(l.subOrder)}</span>
                         <span class="gm-tag ${st.cls}">${st.text}</span>
-                        ${rec && rec.stars ? renderStars(rec.stars) : ''}
                         ${due ? `<span>${due}</span>` : ''}
                         ${l.trapQuizCount ? `<span>⚠️ 避雷 ${l.trapQuizCount}</span>` : ''}
                       </div>

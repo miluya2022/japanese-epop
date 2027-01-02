@@ -35,12 +35,13 @@ export function normalizeSentence(text) {
 
 /**
  * Exact reference match check (strict kanji mode: requires exact characters,
- * ignoring only whitespace and trailing period). `alt` lists other answers that count as correct.
+ * ignoring only whitespace and punctuation, such as the dash between a question and its answer). `alt` lists other answers that count as correct.
  */
 export function isExactReferenceMatch(userText, referenceJp, alt = []) {
   if (!userText || !referenceJp) return false;
-  const typed = normalizeSentence(userText);
-  return [referenceJp, ...(alt || [])].some((ref) => typed === normalizeSentence(ref));
+  const key = (s) => normalizeSentence(s).replace(/[、。，．,.？?！!「」『』—―–-]/g, '');
+  const typed = key(userText);
+  return Boolean(typed) && [referenceJp, ...(alt || [])].some((ref) => typed === key(ref));
 }
 
 const JA_WORD_SEGMENTER =
@@ -567,14 +568,25 @@ export function buildReviewSession(dueLessons, records = {}, options = {}) {
 }
 
 /**
- * Map AI grading verdict + retry state to an FSRS rating.
+ * Map AI grading verdict + number of corrections to an FSRS rating.
+ * Corrections are unlimited, so a sentence fixed once counts as Good and one that took more as Hard.
  * A grammar hint from the composition helper caps a natural sentence at Good; looking up words does not.
  */
-export function verdictToRating(verdict, usedRetry = false, usedGrammarHint = false) {
-  if (verdict === 'natural') return usedRetry || usedGrammarHint ? 'good' : 'easy';
-  if (verdict === 'correct_improvable') return usedRetry ? 'hard' : 'good';
+export function verdictToRating(verdict, retries = 0, usedGrammarHint = false) {
+  if (verdict === 'natural') return retries > 1 ? 'hard' : retries || usedGrammarHint ? 'good' : 'easy';
+  if (verdict === 'correct_improvable') return retries ? 'hard' : 'good';
   if (verdict === 'minor_issue') return 'hard';
   return 'again';
+}
+
+/**
+ * Stars for one finished round: 3 = every sentence passed in the end, however many corrections it took;
+ * 2 = some were given up; 1 = none passed. How well a lesson is remembered is its status, not its stars.
+ */
+export function roundStars(results) {
+  if (!results?.length) return 0;
+  const passed = results.filter((r) => ['natural', 'correct_improvable'].includes(r.verdict)).length;
+  return passed === results.length ? 3 : passed ? 2 : 1;
 }
 
 /**

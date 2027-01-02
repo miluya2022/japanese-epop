@@ -14,7 +14,7 @@ export function esc(str) {
 
 export function renderStars(count = 0) {
   const n = Math.max(0, Math.min(3, Number(count) || 0));
-  return `<span class="gm-stars" aria-label="熟練度 ${n} 顆星">${'⭐'.repeat(n)}${'☆'.repeat(3 - n)}</span>`;
+  return `<span class="gm-stars" aria-label="本輪表現 ${n} 顆星">${'⭐'.repeat(n)}${'☆'.repeat(3 - n)}</span>`;
 }
 
 export function statusLabel(rec) {

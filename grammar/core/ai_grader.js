@@ -4,17 +4,31 @@
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
+// The model fills the fields in this order: it quotes the grammar it found, lists the mistakes, and only then decides the verdict.
 const GRADE_RESPONSE_SCHEMA = {
   type: 'OBJECT',
   properties: {
-    verdict: {
-      type: 'STRING',
-      enum: ['natural', 'correct_improvable', 'minor_issue', 'incorrect'],
-    },
+    target_grammar_found: { type: 'STRING' },
     used_target_grammar: { type: 'BOOLEAN' },
+    issues: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          segment: { type: 'STRING' },
+          category: { type: 'STRING' },
+          explanation: { type: 'STRING' },
+        },
+        required: ['segment', 'category', 'explanation'],
+      },
+    },
     missing_common_kanji: {
       type: 'ARRAY',
       items: { type: 'STRING' },
+    },
+    verdict: {
+      type: 'STRING',
+      enum: ['natural', 'correct_improvable', 'minor_issue', 'incorrect'],
     },
     socratic_hint: { type: 'STRING' },
     corrected_sentence: { type: 'STRING' },
@@ -38,32 +52,25 @@ const GRADE_RESPONSE_SCHEMA = {
       },
       required: ['jp', 'kana', 'zh'],
     },
-    issues: {
-      type: 'ARRAY',
-      items: {
-        type: 'OBJECT',
-        properties: {
-          segment: { type: 'STRING' },
-          category: { type: 'STRING' },
-          explanation: { type: 'STRING' },
-        },
-        required: ['segment', 'category', 'explanation'],
-      },
-    },
     praise: { type: 'STRING' },
   },
   required: [
-    'verdict',
+    'target_grammar_found',
     'used_target_grammar',
+    'issues',
     'missing_common_kanji',
+    'verdict',
     'socratic_hint',
     'corrected_sentence',
     'corrected_kana',
     'natural_alternative',
-    'issues',
     'praise',
   ],
 };
+
+// Sent when the learner asks for a second look at the same sentence.
+const DISPUTE_NOTE =
+  '【請重新檢查】使用者認為這句沒有錯（例如其實有用到目標文法）。請不要沿用上次的結論，重新逐項檢查：上次判斷有誤就改判；確實有錯才維持，並把原因說得更具體。';
 
 const ROLEPLAY_PROMPT_SCHEMA = {
   type: 'OBJECT',
@@ -171,23 +178,34 @@ const text = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).
 const badFormat = () => new AiGraderError('PARSE', 'AI 回傳格式異常，請再試一次。');
 
 /** Force the types the lesson page relies on. Without a valid verdict there is nothing to grade: ask again. */
-export function normalizeGradeResult(result) {
+export function normalizeGradeResult(result, userSentence = '') {
   if (!result || typeof result !== 'object' || !VERDICTS.includes(result.verdict)) throw badFormat();
   const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, text(o?.[k])]));
+  const issues = []
+    .concat(result.issues ?? [])
+    .map((i) => (typeof i === 'string' ? pick({ explanation: i }, ['segment', 'category', 'explanation']) : pick(i, ['segment', 'category', 'explanation'])))
+    .filter((i) => i.segment || i.explanation);
+  // A word the learner did write in kanji is not missing its kanji.
+  const listed = [].concat(result.missing_common_kanji ?? []).map(text).filter(Boolean);
+  const missing = listed.filter((w) => !(/[\u3400-\u9fff々]/.test(w) && userSentence.includes(w)));
+  // A lower verdict needs something to fix: with nothing named, the learner could never get past it.
+  // Quoting the grammar from the sentence and still calling it unused is a contradiction: the quote wins.
+  const found = text(result.target_grammar_found);
+  const used = result.used_target_grammar === false && found.length > 1 && userSentence.includes(found) ? true : result.used_target_grammar;
+  const nothingWrong = !issues.length && !missing.length && used !== false;
+  const falseAlarm = nothingWrong && ['minor_issue', 'incorrect'].includes(result.verdict) && (listed.length > 0 || !text(result.socratic_hint));
+  const verdict = falseAlarm ? 'natural' : result.verdict;
   return {
-    verdict: result.verdict,
+    verdict,
     used_target_grammar:
-      typeof result.used_target_grammar === 'boolean' ? result.used_target_grammar : result.verdict !== 'incorrect',
-    missing_common_kanji: [].concat(result.missing_common_kanji ?? []).map(text).filter(Boolean),
-    socratic_hint: text(result.socratic_hint),
+      typeof used === 'boolean' ? used : result.verdict !== 'incorrect',
+    missing_common_kanji: missing,
+    socratic_hint: falseAlarm ? '' : text(result.socratic_hint),
     corrected_sentence: text(result.corrected_sentence),
     corrected_kana: text(result.corrected_kana),
     natural_alternative: pick(result.natural_alternative, ['jp', 'kana', 'zh', 'note']),
     roleplay_reply: pick(result.roleplay_reply, ['jp', 'kana', 'zh']),
-    issues: []
-      .concat(result.issues ?? [])
-      .map((i) => (typeof i === 'string' ? pick({ explanation: i }, ['segment', 'category', 'explanation']) : pick(i, ['segment', 'category', 'explanation'])))
-      .filter((i) => i.segment || i.explanation),
+    issues,
     praise: text(result.praise),
   };
 }
@@ -291,30 +309,33 @@ export function createAiClient({ getApiKey, getModel = () => DEFAULT_MODEL, fetc
     return text;
   }
 
-  async function gradeSentence({ lesson, exercise, userSentence, attempt = 1, roleplayData = null }) {
+  async function gradeSentence({ lesson, exercise, userSentence, attempt = 1, roleplayData = null, previous = null, dispute = false }) {
     const sampleLines = (lesson.examples || [])
-      .slice(0, 4)
+      .slice(0, 6)
       .map((e) => `  - ${e.jp}（${e.zh}）`)
       .join('\n');
 
     const isRoleplay = exercise.mode === 'roleplay';
     const systemPrompt = [
       '你是專業且務實的台灣籍日文文法教練，所有中文說明一律使用自然口語的繁體中文（台灣用語，不用大陸用語如「地道」改用「道地」），精簡好在手機閱讀。',
-      '【嚴格實戰評分原則】',
-      '1. 目標文法檢核：使用者必須實際且正確地用出本課目標文法。若句子本身文法沒錯，但根本沒用到本課目標文法，請設 used_target_grammar=false、verdict="incorrect"，並在 issues 說明少了哪個目標句型。',
-      '2. 常用漢字合理把關：只針對該 JLPT 等級（及更基礎等級）極常見的日常漢字詞（例：私、海、山、駅、会社、天気、学校、行く、見る、食べる、飲む、買う、話す、書く、読む），若使用者只打平假名未轉換，才將該詞加入 missing_common_kanji 並將 verdict 最高判為 "minor_issue"。但日文慣用假名書寫的詞（例：ありがとう、わかる、できる、ください、〜てしまう、〜てみる、〜けれど、〜ので、とても、すぐ、まだ、もう、いつ、どこ、だれ、きれい、おいしい、こども、ともだち、かわいい）絕對不要扣分！',
-      '3. 語意彈性：只要目標文法正確、符合情境且自然，即使與題庫參考答案用詞或禮貌/普通體略有不同，依然應給 "natural" 或 "correct_improvable"。',
+      '【評分原則：公平、看得出具體錯誤才扣分】',
+      '判斷順序：先找出真正的錯誤寫進 issues 與 missing_common_kanji，再決定 verdict。兩者都空、也用了目標文法，就一定是 "natural" 或 "correct_improvable"。',
+      '1. 目標文法檢核（從寬認定）：課名的「〜」代表任何內容，括號裡只是用法說明，不是必要條件。先在使用者句子裡找出對應本課句型的部分，原樣抄進 target_grammar_found。以下都算有用到：時態、否定、疑問、て形等活用變化；普通體或禮貌體；課名用「／」列出的任一形式；口語縮約；漢字或假名寫法不同；中間插入其他詞或調整語序；和課本例句或參考答案同一種句型。找得到就設 used_target_grammar=true，就算接續或助詞用錯也一樣（那屬於文法錯誤，不是沒用到）。整句確實找不到任何對應的部分，才設 used_target_grammar=false、target_grammar_found=""、verdict="incorrect"，並在 issues 說明少了哪個目標句型。',
+      '2. 常用漢字合理把關：只針對該 JLPT 等級（及更基礎等級）極常見的日常漢字詞（例：私、海、山、駅、会社、天気、学校、行く、見る、食べる、飲む、買う、話す、書く、読む），若使用者只打平假名未轉換，才將該詞加入 missing_common_kanji 並將 verdict 最高判為 "minor_issue"。使用者已經寫成漢字的詞不可列入。日文慣用假名書寫的詞（例：ありがとう、わかる、できる、ください、〜てしまう、〜てみる、〜けれど、〜ので、とても、すぐ、まだ、もう、いつ、どこ、だれ、きれい、おいしい、こども、ともだち、かわいい）絕對不要扣分！',
+      '3. 以下都不是錯誤，不可扣分：用詞、語序、禮貌體／普通體與參考答案不同；沒用到提示關鍵詞；省略主詞；句子簡短或內容平凡；缺句號等標點；數字寫法（2階／二階）；同一個詞的其他正確寫法；題目是一問一答（參考答案中間有「—」）時，只寫出用到目標文法的那一句。',
       '4. 四級 verdict 與各欄位必須嚴格一致（不可自相矛盾）：',
-      '   - "natural"：目標文法正確、漢字無誤、語氣自然。此時 issues 必須為 []、missing_common_kanji 必須為 []、socratic_hint 必須為 ""、corrected_sentence 保留使用者原句（僅補標點）。',
-      '   - "correct_improvable"：文法與常用漢字皆正確，但有明顯更自然的母語說法。此時 issues 必須為 []、socratic_hint 為 ""，並在 natural_alternative 寫出更自然的說法與簡短語感說明。',
-      '   - "minor_issue"：大方向對，但有 1～2 處小失誤（如助詞誤用、輕微接續小錯、或基本漢字未轉換）。此時 socratic_hint 必須直接對應 issues[0] 寫一句不破梗的精準提示（35字內），引導使用者自己修對。',
-      '   - "incorrect"：沒用到目標文法、句型接續明顯錯誤、或答非所問。此時 socratic_hint 留空 ""，issues 清楚點出問題。',
-      '5. natural_alternative 不要硬湊：如果使用者已經寫得很自然（verdict="natural"）且沒有明顯更值得學的替代說法，請將 natural_alternative 的 jp、kana、zh、note 全部填成空字串 ""，千萬不要重複原句或硬改得更怪！',
+      '   - "natural"（預設）：目標文法正確、沒有錯誤，母語者在這個情境會這樣說。還有別種說法，不是降級的理由。此時 issues 必須為 []、missing_common_kanji 必須為 []、socratic_hint 必須為 ""、corrected_sentence 保留使用者原句（僅補標點）。',
+      '   - "correct_improvable"：文法與漢字都正確，但母語者會明顯覺得彆扭或不合情境，而且你說得出原因。只是「也可以這樣說」或「這樣更好」時請給 "natural"。此時 issues 必須為 []、socratic_hint 為 ""，並在 natural_alternative 寫出更自然的說法與簡短語感說明。',
+      '   - "minor_issue"：大方向對，但有具體的小失誤（如助詞誤用、輕微接續小錯、或基本漢字未轉換）。',
+      '   - "incorrect"：沒用到目標文法、句型接續明顯錯誤、或答非所問。',
+      '   - 判為 "minor_issue" 或 "incorrect" 時，使用者會看著提示自己再修改，次數不限：socratic_hint 必填，對應 issues[0]，用一句話（35字內）指出該檢查哪裡、往哪個方向想，不可寫出正確答案；issues 要一次列出句中所有錯誤，不要留到下一次才說。',
+      '5. natural_alternative 不要硬湊：verdict="natural" 且沒有明顯更值得學的替代說法時，請將 natural_alternative 的 jp、kana、zh、note 全部填成空字串 ""，千萬不要重複原句或硬改得更怪！',
       '6. corrected_sentence 盡量保留使用者原本的意思做最小修正；corrected_kana 必須與 corrected_sentence 讀音完全一致（詞間加空白）。',
       '7. issues 每條 explanation 控制在 45 字內，直指原因；praise 寫一句具體不浮誇的鼓勵（25字內）。',
       isRoleplay
         ? '8. 本題為「情境角色微對話」：若 verdict 不是 "incorrect"（代表意思溝通成功），請填寫 roleplay_reply（jp, kana, zh），用對方角色口吻自然接話 1 句；若 verdict="incorrect" 則將 roleplay_reply 的 jp, kana, zh 全部留空 ""，不要硬接奇怪的對話。'
         : '8. 非微對話題，roleplay_reply 可省略或留空 ""。',
+      '9. 若附有「上一次作答」，先確認上次指出的問題是否已修好。都修好且沒有真正的錯誤就給 "natural" 或 "correct_improvable"，不要為了挑剔而提出上次沒說的小問題。',
     ].join('\n');
 
     const contextLines = [
@@ -336,7 +357,12 @@ export function createAiClient({ getApiKey, getModel = () => DEFAULT_MODEL, fetc
       if (exercise.answerJp) contextLines.push(`- 題庫參考答案（僅供參考，不限唯一解）：${exercise.answerJp}`);
     }
 
+    if (previous?.sentence) {
+      contextLines.push(`【上一次作答】\n${previous.sentence}`);
+      contextLines.push(`- 上次指出的問題：${(previous.issues || []).map((i) => `${i.segment}：${i.explanation}`).join('；') || previous.hint || '（無）'}`);
+    }
     contextLines.push(`【使用者第 ${attempt} 次作答】\n${userSentence}`);
+    if (dispute) contextLines.push(DISPUTE_NOTE);
 
     return normalizeGradeResult(await callGemini({
       systemPrompt,
@@ -511,13 +537,13 @@ export function createEdgeAiClient({ callEdge, getModel = () => DEFAULT_MODEL })
     }
   }
 
-  async function gradeSentence({ lesson, exercise, userSentence, attempt = 1, roleplayData = null }) {
+  async function gradeSentence({ lesson, exercise, userSentence, attempt = 1, roleplayData = null, previous = null, dispute = false }) {
     const data = await invoke('grade', {
       lesson: {
         id: lesson.id,
         level: lesson.level,
         title: lesson.title,
-        examples: (lesson.examples || []).slice(0, 4).map((e) => ({ jp: e.jp, zh: e.zh })),
+        examples: (lesson.examples || []).slice(0, 6).map((e) => ({ jp: e.jp, zh: e.zh })),
       },
       exercise: {
         mode: exercise.mode,
@@ -528,9 +554,11 @@ export function createEdgeAiClient({ callEdge, getModel = () => DEFAULT_MODEL })
       userSentence,
       attempt,
       roleplayData,
+      previous,
+      dispute,
     });
     if (!data?.result) throw new AiGraderError('EMPTY', 'AI 沒有回傳批改結果，請再試一次。');
-    return normalizeGradeResult(data.result);
+    return normalizeGradeResult(data.result, userSentence);
   }
 
   async function generateRoleplayPrompt({ lesson }) {

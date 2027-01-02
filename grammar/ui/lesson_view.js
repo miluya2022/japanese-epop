@@ -9,9 +9,10 @@ import {
   checkTileAnswer,
   isExactReferenceMatch,
   verdictToRating,
+  roundStars,
 } from '../core/grammar_engine.js';
 import { normalizeGradeResult } from '../core/ai_grader.js';
-import { esc, speakJp, stopSpeak, playChime, renderStars } from './utils.js';
+import { esc, speakJp, stopSpeak, playChime, renderStars, statusLabel } from './utils.js';
 
 const VERDICT_META = {
   natural: { icon: '🌟', title: '道地自然！', cls: 'gm-verdict-natural' },
@@ -59,6 +60,8 @@ export function createLessonController(ctx) {
     attempt: session.draftAttempt || 1,
     grading: false,
     gradeResult: session.draftGradeResult || null,
+    disputed: Boolean(session.draftDisputed), // a second look was already asked for this sentence
+    gradedText: session.draftGradedText || '', // the sentence gradeResult is about
     socraticPending: Boolean(session.draftSocraticPending),
     revealedAnswer: Boolean(session.draftRevealed),
     // Composition helper: a grammar hint caps this step's rating at Good (kept in the draft)
@@ -115,6 +118,8 @@ export function createLessonController(ctx) {
         draftInput: stepUi.inputText,
         draftAttempt: stepUi.attempt,
         draftGradeResult: stepUi.gradeResult,
+        draftGradedText: stepUi.gradedText,
+        draftDisputed: stepUi.disputed,
         draftSocraticPending: stepUi.socraticPending,
         draftRevealed: stepUi.revealedAnswer,
         draftUsedGrammarHint: stepUi.usedGrammarHint,
@@ -140,6 +145,8 @@ export function createLessonController(ctx) {
       attempt: 1,
       grading: false,
       gradeResult: null,
+      gradedText: '',
+      disputed: false,
       socraticPending: false,
       revealedAnswer: false,
       usedGrammarHint: false,
@@ -254,15 +261,16 @@ export function createLessonController(ctx) {
     if (!roleplayPromises.has(idx)) requestRoleplay(idx);
   }
 
-  function recordProductionOutcome(step, verdict, usedRetry, userSentence, correctedJp, kana, zh, usedGrammarHint = false) {
-    const rating = verdictToRating(verdict, usedRetry, usedGrammarHint);
+  function recordProductionOutcome(step, verdict, retries, userSentence, correctedJp, kana, zh, usedGrammarHint = false) {
+    const rating = verdictToRating(verdict, retries, usedGrammarHint);
     session.results.push({
       lessonId: step.lessonId || session.lessonId,
       seq: step.seq,
       mode: step.mode,
       verdict,
       rating,
-      usedRetry,
+      usedRetry: retries > 0,
+      retries,
       usedGrammarHint,
       userSentence,
       correctedJp: correctedJp || userSentence,
@@ -873,22 +881,34 @@ export function createLessonController(ctx) {
       `;
     };
 
-    // Socratic 1-retry card (when minor_issue on attempt 1)
+    // Correct it as often as needed: until the AI finds nothing wrong, or the learner gives up.
+    // The first time only a hint is shown; from the second time on, the reasons too.
     let feedbackHtml = '';
     if (result && stepUi.socraticPending && !stepUi.revealedAnswer && !stepUi.localFallbackShown) {
       feedbackHtml = `
         <div class="gm-verdict-banner gm-verdict-minor" style="margin-top:12px">
           <div class="gm-verdict-title">
-            <span>🟡 差一點！自己修一次試試看</span>
+            <span>${result.verdict === 'incorrect' ? '🔴 句型需要調整，再改改看' : '🟡 差一點！再改改看'}</span>
+            <span class="gm-tag">第 ${stepUi.attempt} 次</span>
           </div>
-          <p style="margin:6px 0 0;font-size:14.5px;font-weight:600">${esc(result.socratic_hint || '句型方向對了，再檢查看看助詞或常用漢字！')}</p>
+          <p style="margin:6px 0 0;font-size:14.5px;font-weight:600">${esc(result.socratic_hint || result.issues?.[0]?.explanation || (result.used_target_grammar ? '再檢查看看接續、助詞或常用漢字！' : `這句還沒用到本課文法「${lesson.title}」，換個方式試試看！`))}</p>
+          ${
+            stepUi.attempt > 1 && result.issues?.length
+              ? `<div class="gm-issue-list" style="margin-top:8px">${result.issues
+                  .map((iss) => `<div class="gm-issue-item"><span class="gm-issue-seg">${esc(iss.segment)}</span><div style="margin-top:3px">${esc(iss.explanation)}</div></div>`)
+                  .join('')}</div>`
+              : result.issues?.some((iss) => iss.segment && stepUi.gradedText.includes(iss.segment))
+                ? `<div style="margin-top:6px;font-size:12.5px">🔎 看看這裡：<strong>${result.issues.filter((iss) => iss.segment && stepUi.gradedText.includes(iss.segment)).map((iss) => esc(iss.segment)).join('、')}</strong></div>`
+                : ''
+          }
           ${
             result.missing_common_kanji?.length
               ? `<div style="margin-top:6px;font-size:12.5px">💡 建議轉換常用漢字的詞：<strong>${result.missing_common_kanji.map(esc).join('、')}</strong></div>`
               : ''
           }
           <div class="gm-btn-row" style="margin-top:10px">
-            <button type="button" id="gm-reveal-btn" class="gm-btn gm-btn-secondary gm-btn-sm">直接看完整解答</button>
+            ${stepUi.disputed || !stepUi.gradedText ? '' : `<button type="button" id="gm-dispute-btn" class="gm-btn gm-btn-secondary gm-btn-sm" ${stepUi.grading ? 'disabled' : ''}>🙋 我覺得沒錯，請 AI 再看一次</button>`}
+            <button type="button" id="gm-reveal-btn" class="gm-btn gm-btn-secondary gm-btn-sm">放棄這句，看完整解答</button>
           </div>
         </div>
         ${stepUi.aiError ? aiErrorCard() : ''}
@@ -1184,9 +1204,9 @@ export function createLessonController(ctx) {
       if (
         step.mode === 'guided' &&
         step.answerJp &&
-        isExactReferenceMatch(text, step.answerJp, step.alt) &&
-        !stepUi.socraticPending
+        isExactReferenceMatch(text, step.answerJp, step.alt)
       ) {
+        if (stepUi.socraticPending) stepUi.attempt += 1;
         stepUi.gradeResult = exactResult(step, text, '完美命中標準句，文法與漢字完全正確！');
         stepUi.socraticPending = false;
         playChime('ok');
@@ -1195,11 +1215,20 @@ export function createLessonController(ctx) {
         return;
       }
 
+      if (stepUi.socraticPending && text === stepUi.gradedText) {
+        notify('句子還沒有修改，改好再送出；想不到可以按「放棄這句」。');
+        return;
+      }
+
       await runAiGrading(step, lesson, text);
     });
 
     container.querySelector('#gm-ask-ai-nuance')?.addEventListener('click', async () => {
-      await runAiGrading(step, lesson, (stepUi.inputText || '').trim(), true);
+      await runAiGrading(step, lesson, (stepUi.inputText || '').trim(), { nuanceOnly: true });
+    });
+
+    container.querySelector('#gm-dispute-btn')?.addEventListener('click', async () => {
+      await runAiGrading(step, lesson, stepUi.gradedText, { dispute: true });
     });
 
     container.querySelector('#gm-reveal-btn')?.addEventListener('click', () => {
@@ -1270,11 +1299,10 @@ export function createLessonController(ctx) {
 
     container.querySelector('#gm-prod-next')?.addEventListener('click', () => {
       const verdict = result?.verdict || 'incorrect';
-      const usedRetry = stepUi.attempt > 1;
       recordProductionOutcome(
         step,
         verdict,
-        usedRetry,
+        stepUi.attempt - 1,
         stepUi.inputText.trim(),
         result?.corrected_sentence,
         result?.corrected_kana,
@@ -1285,12 +1313,12 @@ export function createLessonController(ctx) {
     });
 
     container.querySelector('#gm-local-good')?.addEventListener('click', () => {
-      recordProductionOutcome(step, 'correct_improvable', stepUi.attempt > 1 || stepUi.socraticPending, stepUi.inputText.trim(), step.answerJp, step.answerKana, step.zh);
+      recordProductionOutcome(step, 'correct_improvable', stepUi.attempt - 1 + (stepUi.socraticPending ? 1 : 0), stepUi.inputText.trim(), step.answerJp, step.answerKana, step.zh);
       advanceStep();
     });
 
     container.querySelector('#gm-local-again')?.addEventListener('click', () => {
-      recordProductionOutcome(step, 'incorrect', stepUi.attempt > 1 || stepUi.socraticPending, stepUi.inputText.trim(), step.answerJp, step.answerKana, step.zh);
+      recordProductionOutcome(step, 'incorrect', stepUi.attempt - 1 + (stepUi.socraticPending ? 1 : 0), stepUi.inputText.trim(), step.answerJp, step.answerKana, step.zh);
       advanceStep();
     });
 
@@ -1312,28 +1340,49 @@ export function createLessonController(ctx) {
     container.querySelector('#gm-followup-form')?.scrollIntoView?.({ block: 'nearest' });
   }
 
-  async function runAiGrading(step, lesson, text, forceFull = false) {
+  async function runAiGrading(step, lesson, text, { nuanceOnly = false, dispute = false } = {}) {
     const ui = stepUi; // a late result must not land on the next step
     if (ui.grading) return;
     ui.grading = true;
     ui.aiError = '';
     render();
     try {
-      const attemptNum = ui.socraticPending ? ui.attempt + 1 : ui.attempt;
+      const attemptNum = ui.socraticPending && !dispute ? ui.attempt + 1 : ui.attempt;
       const res = await aiClient.gradeSentence({
         lesson,
         exercise: step,
         userSentence: text,
         attempt: attemptNum,
         roleplayData: step.roleplayData || null,
+        previous:
+          ui.socraticPending && ui.gradeResult
+            ? { sentence: ui.gradedText, issues: ui.gradeResult.issues, hint: ui.gradeResult.socratic_hint }
+            : null,
+        dispute,
       });
       if (disposed || stepUi !== ui) return;
 
+      // The sentence already matched the reference answer: only the other way to say it is added, never a lower verdict.
+      if (nuanceOnly) {
+        const more = res.natural_alternative;
+        ui.gradeResult = {
+          ...ui.gradeResult,
+          natural_alternative: more,
+          praise: more.jp && more.jp !== text ? ui.gradeResult.praise : '這句已經很自然，AI 沒有更推薦的說法。',
+          _exactShortcut: false,
+        };
+        persistDraft();
+        return;
+      }
+
       ui.attempt = attemptNum;
       ui.gradeResult = res;
+      ui.gradedText = text;
+      ui.disputed = dispute;
+      // The result is about the disputed sentence; an edit made meanwhile is kept only while corrections go on.
+      if (dispute && !['minor_issue', 'incorrect'].includes(res.verdict)) ui.inputText = text;
 
-      // Light Socratic retry ONLY on first attempt when verdict is minor_issue
-      if (!forceFull && res.verdict === 'minor_issue' && attemptNum === 1 && res.socratic_hint) {
+      if (res.verdict === 'minor_issue' || res.verdict === 'incorrect') {
         ui.socraticPending = true;
         ui.revealedAnswer = false;
         playChime('error');
@@ -1376,7 +1425,12 @@ export function createLessonController(ctx) {
               ? `<p class="gm-subtitle" style="margin-bottom:10px">${esc(lesson.level)} · ${esc(lesson.title)}</p>`
               : ''
           }
-          ${rec ? `<div style="margin-bottom:8px">${renderStars(rec.stars)}</div>` : ''}
+          ${
+            session.results.length
+              ? `<div style="margin-bottom:4px">本輪表現 ${renderStars(roundStars(session.results))}</div>`
+              : ''
+          }
+          ${rec ? `<p class="gm-subtitle" style="margin-bottom:8px">熟練度：${statusLabel(rec).text}（之後複習也答對，就會變成已熟記）</p>` : ''}
           <div class="gm-btn-row" style="justify-content:center;gap:8px;margin-top:10px">
             <span class="gm-pill gm-pill-amber">🔥 連續 ${state.daily.streak || 1} 天</span>
             <span class="gm-pill gm-pill-teal">✍️ 本輪造句 ${session.results.length} 句</span>

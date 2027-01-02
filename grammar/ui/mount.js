@@ -338,7 +338,7 @@ export function mountGrammarModule(hostEl, bridge = {}) {
         </div>
         <div class="gm-stat-box">
           <b>${plan.stats.mastered}</b>
-          <span>⭐ 3 星熟記</span>
+          <span>⭐ 已熟記</span>
         </div>
         <div class="gm-stat-box">
           <b>${state.notebook.length}</b>
