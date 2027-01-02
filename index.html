@@ -58,6 +58,9 @@ body {
   font-size: 15px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  /* Landscape phones: keep the content clear of the notch. */
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 button, input, select, textarea { font: inherit; }
@@ -1620,7 +1623,7 @@ mark.target {
 }
 .spot-head { padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .spot-head strong { color: var(--green); font-size: 15px; }
-.spot-body { overflow-y: auto; padding: 14px 16px 18px; overscroll-behavior: contain; }
+.spot-body { overflow-y: auto; padding: 14px 16px max(18px, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
 .spot-body .actions { margin-top: 12px; }
 .spot-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; margin: 0 0 10px; }
 .spot-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
@@ -3041,7 +3044,7 @@ var Learning = (function () {
   function replay(words, events) {
     var state = emptyState(), answered = {};
     var list = events.slice().sort(function(a, b) {
-      return a.kind === 'baseline' ? -1 : b.kind === 'baseline' ? 1 : (a.at - b.at) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+      return a.kind === 'baseline' ? -1 : b.kind === 'baseline' ? 1 : (a.at - b.at) || ((a.rawAt || 0) - (b.rawAt || 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     });
     // Question IDs answered in each round, in order (see skippedBefore).
     list.forEach(function(event) {
@@ -3068,7 +3071,9 @@ var Learning = (function () {
 (function(){
   const client=window.supabase.createClient('https://lsoadcuagkqahwobfrbq.supabase.co','sb_publishable_f9vd8PlQaBdZXpgC1UCMlA_GRuqj6XR');
   const PAGE=1000,BATCH=200,OVERLAP=200,REQUEST_MS=20000,NETWORK=/fetch|network|load failed|逾時/i;
-  let lastAt=0,user,words,custom=[],notes=[],notesEdit=0,notesDue=true,customEdit=0,merged=null,db,cache,state=Learning.emptyState(),events=new Map(),results=new Map(),syncing=null,lastError='',online=true,expired=false,listening=false;
+  // A device whose clock runs ahead must not move the learner's days: the server's receipt time replaces times later than this.
+  const CLOCK_AHEAD=300000;
+  let lastAt=0,pulled=null,user,words,custom=[],notes=[],notesEdit=0,notesDue=true,customEdit=0,merged=null,db,cache,state=Learning.emptyState(),events=new Map(),results=new Map(),syncing=null,lastError='',online=true,expired=false,listening=false;
   // The signed-in account is remembered so the app still opens offline after the access token expires.
   const LAST_USER='epop-last-user';
   const remember=u=>{try{localStorage.setItem(LAST_USER,JSON.stringify({id:u.id,email:u.email||''}));}catch(e){}};
@@ -3245,14 +3250,20 @@ var Learning = (function () {
   }
   async function pullEvents(){
     // Re-reading a few rows before the cursor catches events whose earlier seq committed late.
-    const cursor=(await db.get('kv','cursor'))?.value||0;let last=Math.max(0,cursor-OVERLAP),seen=cursor,added=[];
+    // The cursor is this tab's own: another tab may already have moved the saved one past rows this tab has not read.
+    const cursor=pulled??((await db.get('kv','cursor'))?.value||0);let last=Math.max(0,cursor-OVERLAP),seen=cursor,added=[];
     for(;;){
-      const page=check(await timeout(client.from('learning_events').select('id,seq,at,kind,payload').eq('user_id',user.id).gt('seq',last).order('seq').limit(PAGE),REQUEST_MS));
-      for(const row of page){last=Math.max(last,row.seq);seen=Math.max(seen,row.seq);lastAt=Math.max(lastAt,Number(row.at)||0);if(!events.has(row.id)&&!added.some(e=>e.id===row.id))added.push({id:row.id,at:Number(row.at),kind:row.kind,payload:row.payload,synced:1});}
+      const page=check(await timeout(client.from('learning_events').select('id,seq,at,kind,payload,created_at').eq('user_id',user.id).gt('seq',last).order('seq').limit(PAGE),REQUEST_MS));
+      for(const row of page){last=Math.max(last,row.seq);seen=Math.max(seen,row.seq);
+        // rawAt keeps the order of events that share one receipt time.
+        const rawAt=Number(row.at),received=Date.parse(row.created_at),late=rawAt>received+CLOCK_AHEAD,at=late?received:rawAt,known=events.get(row.id);
+        if(known?known.at!==at&&late:!added.some(e=>e.id===row.id))added.push({id:row.id,at,...(late?{rawAt}:{}),kind:row.kind,payload:row.payload,synced:1});
+      }
       if(page.length<PAGE)break;
     }
-    if(added.length){await db.putAll('events',added);added.forEach(e=>events.set(e.id,e));}
+    if(added.length){await db.putAll('events',added);added.forEach(e=>events.set(e.id,e));lastAt=0;for(const e of events.values())if(e.at>lastAt)lastAt=e.at;}
     if(seen!==cursor)await db.put('kv',{id:'cursor',value:seen});
+    pulled=seen;
     return added.length;
   }
   // Progress saved before this version becomes a single baseline event, created once per account.
@@ -3622,6 +3633,8 @@ var Learning = (function () {
       Learning.setVocabulary(words);setTimeout(()=>Learning.prepareReadings(),2000);
       try{custom=(await cache.get('kv',customKey()))?.rows||[];}catch(e){custom=[];}merged=null;
       try{notes=(await db.get('kv','ai_notes'))?.rows||[];}catch(e){notes=[];}
+      // Read before the events, so nothing another tab saves in between is skipped.
+      pulled=(await db.get('kv','cursor'))?.value||0;
       for(const event of await db.all('events')){events.set(event.id,event);if(event.at>lastAt)lastAt=event.at;}
       rebuild();
       // Wait briefly for other devices' answers; after that, sync continues in the background.

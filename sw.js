@@ -1,4 +1,4 @@
-const CACHE='epop-ad5f35134bccbe';
+const CACHE='epop-dde91f7175cc38';
 const AUDIO_CACHE='epop-audio-v1';
 const AUDIO_ORIGIN='https://lsoadcuagkqahwobfrbq.supabase.co';
 const AUDIO_PREFIX='/storage/v1/object/public/audio/';
@@ -9,17 +9,30 @@ const ASSETS=[
   './grammar/ui/utils.js','./grammar/ui/source_viewer.js','./grammar/ui/catalog_view.js','./grammar/ui/notebook_view.js','./grammar/ui/settings_view.js','./grammar/ui/lesson_view.js','./grammar/ui/mount.js',
   './grammar/data/index.json'
 ];
-// cache:'reload' skips the browser's HTTP cache, so a new version never stores an older page.
+// SHA-256 of every file of this version, written by tools/build.py.
+const HASHES={"index.html": "55f8532cccbe65a2851c893ae9e21e371da2f3fe3c35616ae086fc3818e4ef86", "supabase.js": "ee3be8de192b97cb1d73d1e95d6b82bb1f6b658c0f97c4ef757fc331996ed3d3", "install.js": "bfd89823d084da0c501b40e763b18e098f17651d22213ffdbbf24f25033e4c33", "manifest.webmanifest": "bd3f55a7392ccb05127ae708dffb8d507018a2838dbd6de81227e92f18d81b04", "icon-192.png": "285b9bfb5fa89af235c268ed526d23daf7208440723f165aa3e55c5f3b5a2712", "icon-512.png": "9b528855ae52781af9b3a295a5718880a31cc87c1947d5f14392b9ecd1e57fcf", "logo.svg": "a0a3fe9ecb810ed60736be885ff89d91defbe377508ab4a84e0aad9511fa6e57", "grammar/core/ai_grader.js": "d11be5375bce1f0feb52e2ea957cadabbaaabe1f7efdbdb738da85f88d0da102", "grammar/core/data_loader.js": "55c5079aaccb372bfa8a26816a664167fc3c058d5ac5e701f4450a4fef4eef11", "grammar/core/grammar_engine.js": "66ed1fd14fe49bdd16771d4a224bd668ad9c290d37e323755c7a2f110dac5556", "grammar/core/storage.js": "40059aaf7a860a45727f19a9038bb4af957d117422c0f4fc40a92f07bb3f4bb4", "grammar/data/index.json": "ecf8f7fc870c37bf00e41fe882b91a253efdf0c90113e5e1b740c6596c8b4d7b", "grammar/data/n1.json": "fbd1e760494b531044af60c57b025274010852e46af10f479714cca65824626d", "grammar/data/n2.json": "8f0cb709299e8da650899ddaf55879f6e6fe2df6d5dfeb25210b5683276f659d", "grammar/data/n3.json": "957511817a0ae7ea59aa993171ed76725c5304d01b954fbf33bd7f35f7b124b0", "grammar/data/n4.json": "c01ed96743706a9208b3c2c85a698ddf776f9fbc262b1879feca61cf63388114", "grammar/data/n5.json": "274aa9e7adff81e65bf949a8ccf61e4885dab848bf73471539fe162ddad7f5b0", "grammar/styles/grammar.css": "384bba9fa1bf27006695238cfd9e95f9ac69e0aa082d7e93449b78bd29f3a607", "grammar/ui/app.js": "ce1f1a790b414ffd0d072fec8d31bf5ad7158f524d7e1b9fa39631482bf221dc", "grammar/ui/catalog_view.js": "1fb362c2743f50665fb2ccbee4fc16b41712b6bcc4b05c9bbcfb07244ea713ab", "grammar/ui/lesson_view.js": "1b64d86ff072a1b1bdf87986604c0d560d36d635a2e798cf0655ad0a4abe4acb", "grammar/ui/mount.js": "c102a9724f6dbd00afa8faec2ee27b26f71141cee0b770ea590ba3a4a5f226e0", "grammar/ui/notebook_view.js": "1c6a98d4f5c0fa96a1c9257e39540b7458e28f8c78103fc2e0820d9923ac07a2", "grammar/ui/settings_view.js": "1693089d4794c23d6672fdb0474bcb6addfea19c43582109026e56ca1afadd43", "grammar/ui/source_viewer.js": "b64756f83fd910038abf77d839530e1b51948b1317246d94ed6f24697f66a3a0", "grammar/ui/utils.js": "aee0b6840331505a83adf91e5c59dce05756d7b830bfbb3d2ea889c07960d20c"};
+// cache:'reload' skips the browser's HTTP cache, and the hash catches a CDN that still serves an older file.
+// When no right copy is found the install fails: the old version keeps working and the browser tries again later.
+async function download(cache,url){
+  const name=url.slice(2)||'index.html';
+  for(const address of [url,url+'?v=dde91f7175cc38']){
+    const response=await fetch(new Request(address,{cache:'reload'}));
+    if(!response.ok)continue;
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()));
+    if([...digest].map(b=>b.toString(16).padStart(2,'0')).join('')===HASHES[name])return cache.put(url,response);
+  }
+  throw new Error('Not the file of this version: '+name);
+}
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
-  await cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'})));
+  await Promise.all(ASSETS.map(url=>download(cache,url)));
   // Grammar levels already used offline are downloaded again for this version; a failure does not stop the update.
   for(const key of await caches.keys()){
     if(!key.startsWith('epop-')||key===CACHE||key===AUDIO_CACHE)continue;
     const old=await caches.open(key);
     for(const level of ['n1','n2','n3','n4','n5']){
       const url=`./grammar/data/${level}.json`;
-      try{if(await old.match(url)&&!await cache.match(url))await cache.addAll([new Request(url,{cache:'reload'})]);}catch(e){}
+      try{if(await old.match(url)&&!await cache.match(url))await download(cache,url);}catch(e){}
     }
   }
 })()));
